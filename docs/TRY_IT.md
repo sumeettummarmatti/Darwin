@@ -508,6 +508,18 @@ The last two were added as new processes **without changing the engine**: just a
 
 ---
 
+## Module: Performance (30 seconds)
+
+Open **Performance** in the menu.
+
+1. **You are: Rohan Das** (manager) → **My team** → **Dev Sinha**. Read the **Feedback summary**, labelled *AI draft — check before using*: every sentence has a footnote that highlights the exact words it came from, one AI sentence was removed because it had no source, and an amber note says *Most evidence is from the last 6 weeks* (a rule, not the AI).
+2. Press **Ask AI to rate**. The platform refuses: only a person may rate. Pick **4** and **Save my rating** yourself.
+3. **You are: Deepa Krishnan** (HR Head) → **Calibration**. Dark bars are real ratings, faint bars are the guideline (shown, never enforced). Press **Publish final ratings**; press it again and nothing more is published.
+4. **Improvement plans**: Manav's plan shows its goals, the check-ins booked automatically and the review date. Only HR decides passed, extended or exit; *exit* hands over exactly one involuntary exit.
+5. Optional: **You are: Tanvi Kulkarni** → **My review**. Type goal weights and watch *Weights add up to …* turn green only at 100.
+
+---
+
 ## For developers (terminal)
 
 | Command | What it shows |

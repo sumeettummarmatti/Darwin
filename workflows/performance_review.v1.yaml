@@ -1,0 +1,161 @@
+# Performance review — one run per employee per cycle. Built only from extension points:
+# this file, policies/performance.v1.yaml, five small skills and the existing hr.record connector.
+# The AI drafts a feedback summary. People approve goals, rate, calibrate and publish.
+workflow: performance_review
+version: 1
+service_line: performance
+description: Goals → approval → self review and feedback → AI summary (draft) → manager rating → calibration → published rating → acknowledgement.
+principal: agent:performance_review
+inputs:
+  person_id: { type: string }
+  cycle: { type: string, default: PRF-2026 }
+  cycle_name: { type: string, default: "Annual review 2026" }
+  goals: { type: array, default: [] }
+metrics:
+  budget_inr_per_run: 0.50
+  target_automation_rate: 0.70
+
+steps:
+  # ── goals ───────────────────────────────────────────────────────────────
+  - id: check_goals
+    title: Check the goals against the rules
+    skill: perf.goal_check
+    deterministic: true
+    args: { goals: "{{inputs.goals}}" }
+
+  - id: approve_goals
+    title: Manager approves the goals
+    reserved: true
+    action: perf.goals_approve
+    needs: [check_goals]
+    question: "Approve {{subject.display_name}}'s {{steps.check_goals.goal_count}} goals for {{inputs.cycle_name}}? Their weights add up to {{steps.check_goals.weight_total}}."
+    packet_from: [check_goals]
+
+  - id: record_goals
+    title: Save the agreed goals
+    connector: hr.record
+    action: record_event
+    needs: [approve_goals]
+    args: { person_id: "{{subject.id}}", event: performance.goals_agreed, payload: { cycle: "{{inputs.cycle}}", goals: "{{steps.check_goals.goals}}" } }
+    idempotency_key: "perf:{{inputs.cycle}}:{{subject.id}}:goals:v1"
+
+  # ── evidence (people write it) ──────────────────────────────────────────
+  - id: self_review
+    title: Employee writes a self review
+    skill: perf.ask_person
+    deterministic: true
+    needs: [record_goals]
+    escalate_to_roles: [employee]
+    args:
+      task: self_review
+      title: "Write your self review"
+      question: "How did {{inputs.cycle_name}} go against your agreed goals? Write your self review."
+      summary: "Your manager will read this next to feedback from colleagues."
+      fields: { self_review: text }
+
+  - id: collect_feedback
+    title: Manager adds feedback comments
+    skill: perf.ask_person
+    deterministic: true
+    needs: [record_goals]
+    escalate_to_roles: [reporting_manager]
+    args:
+      task: feedback
+      title: "Add feedback comments"
+      question: "Add your own comments and the peer comments you collected for {{subject.display_name}}, each with its date."
+      summary: "The AI summary quotes these comments. It never sees surnames or dates."
+      fields: { comments: list }
+
+  # ── AI draft and rule check ─────────────────────────────────────────────
+  - id: summarise
+    title: AI drafts a feedback summary
+    skill: perf.feedback_summary
+    needs: [self_review, collect_feedback]
+    args:
+      goals: "{{steps.check_goals.goals}}"
+      self_review: "{{get(steps.self_review, 'self_review', '')}}"
+      comments: "{{get(steps.collect_feedback, 'comments', [])}}"
+
+  - id: recency_check
+    title: Check how recent the evidence is
+    skill: perf.recency_check
+    deterministic: true
+    needs: [collect_feedback]
+    args: { comments: "{{get(steps.collect_feedback, 'comments', [])}}" }
+
+  # ── people rate ─────────────────────────────────────────────────────────
+  - id: manager_rating
+    title: Manager chooses a rating
+    reserved: true
+    action: perf.rate
+    needs: [summarise, recency_check]
+    question: "What rating do you give {{subject.display_name}} for {{inputs.cycle_name}}? The AI summary is a draft: check it against the quoted comments."
+    packet_from: [check_goals, summarise, recency_check]
+    decision_fields: { rating: integer }
+
+  - id: check_manager_rating
+    title: Check the rating is on the scale
+    skill: policy.compute
+    deterministic: true
+    needs: [manager_rating]
+    args: { pack: performance, facts: { check: rating, rating: "{{get(steps.manager_rating, 'rating')}}" } }
+
+  - id: calibrate
+    title: Calibration
+    reserved: true
+    action: perf.calibrate
+    needs: [check_manager_rating]
+    question: "Calibrate {{subject.display_name}}: their manager rated {{steps.manager_rating.rating}} ({{steps.check_manager_rating.rating_label}}). Keep it, or set the calibrated rating?"
+    packet_from: [check_manager_rating, recency_check]
+    decision_fields: { calibrated_rating: integer }
+
+  - id: publish
+    title: Publish the final rating
+    reserved: true
+    action: perf.final_rating
+    needs: [calibrate]
+    question: "Publish {{subject.display_name}}'s final rating for {{inputs.cycle_name}}? Calibrated rating: {{get(steps.calibrate, 'calibrated_rating') or steps.manager_rating.rating}}."
+    packet_from: [check_manager_rating]
+    decision_fields: { final_rating: integer }
+    export:
+      final_rating: "get(outputs, 'final_rating') or get(steps.calibrate, 'calibrated_rating') or steps.manager_rating.rating"
+
+  - id: compute_final
+    title: Label the final rating
+    skill: policy.compute
+    deterministic: true
+    needs: [publish]
+    args: { pack: performance, facts: { check: rating, rating: "{{facts.final_rating}}" } }
+
+  - id: record_final
+    title: Save the published rating
+    connector: hr.record
+    action: record_event
+    needs: [compute_final]
+    args:
+      person_id: "{{subject.id}}"
+      event: performance.final_rating
+      payload: { cycle: "{{inputs.cycle}}", rating: "{{facts.final_rating}}", label: "{{steps.compute_final.rating_label}}" }
+    idempotency_key: "perf:{{inputs.cycle}}:{{subject.id}}:final:v1"
+
+  # ── the employee sees it ────────────────────────────────────────────────
+  - id: acknowledge
+    title: Employee acknowledges the rating
+    skill: perf.ask_person
+    deterministic: true
+    needs: [record_final]
+    escalate_to_roles: [employee]
+    args:
+      task: acknowledge
+      title: "Read your final rating"
+      question: "Your final rating for {{inputs.cycle_name}} is {{facts.final_rating}} ({{steps.compute_final.rating_label}}). Confirm you have read it; you can add a comment."
+      summary: "Acknowledging means you have read it, not that you agree."
+      fields: { comment: text }
+
+  - id: record_acknowledgement
+    title: Save the acknowledgement
+    connector: hr.record
+    action: record_event
+    needs: [acknowledge]
+    args: { person_id: "{{subject.id}}", event: performance.acknowledged, payload: { cycle: "{{inputs.cycle}}", comment: "{{get(steps.acknowledge, 'comment', '')}}" } }
+    idempotency_key: "perf:{{inputs.cycle}}:{{subject.id}}:ack:v1"

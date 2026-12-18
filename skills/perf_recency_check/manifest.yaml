@@ -1,0 +1,10 @@
+skill: perf.recency_check
+version: 1
+kind: deterministic
+description: >
+  Rule-based recency check shown next to the feedback summary. Counts how many dated comments fall
+  inside the pack's recent window; the pack decides whether that share is high enough to flag.
+inputs: [args.comments]
+outputs: { recency_flag: boolean, recent_share_pct: number, evidence_total: integer, evidence_recent: integer }
+capabilities: [compute]
+policy_tags: [tier0, performance]

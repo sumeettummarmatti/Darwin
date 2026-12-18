@@ -1,0 +1,102 @@
+# Performance improvement plan (PIP). HR starts it, the platform schedules the check-ins,
+# people decide the outcome. An "exit" outcome hands over exactly one involuntary exit.
+#
+# Handover note: there is no involuntary-exit workflow in this branch (exit.v1 is resignation only and
+# starts with exit.accept_resignation). So an "exit" outcome records one keyed `exit.involuntary_requested`
+# event on the person's record. The key is per person, so a retry, a second PIP or a second click can never
+# create a second exit. The exit line picks it up; discipline.terminate (HR Head, then Legal) still applies.
+workflow: pip
+version: 1
+service_line: performance
+description: Improvement plan — HR starts it, check-ins are scheduled automatically, people decide passed / extended / exit.
+principal: agent:pip
+inputs:
+  person_id: { type: string }
+  cycle: { type: string, default: PRF-2026 }
+  reason: { type: string, default: "" }
+  final_rating: { type: integer }
+  goals: { type: array, default: [] }
+  start_date: { type: date, default: "{{today}}" }
+metrics:
+  budget_inr_per_run: 0.10
+  target_automation_rate: 0.70
+
+steps:
+  - id: plan
+    title: Lay out the plan by rule
+    skill: perf.pip_plan
+    deterministic: true
+    args: { goals: "{{inputs.goals}}", start_date: "{{inputs.start_date}}", final_rating: "{{inputs.final_rating}}" }
+
+  - id: initiate
+    title: HR starts the improvement plan
+    reserved: true
+    action: discipline.pip_initiate
+    needs: [plan]
+    question: "Start a {{steps.plan.duration_days}}-day improvement plan for {{subject.display_name}} from {{steps.plan.start_date}} to {{steps.plan.end_date}}, with a check-in every {{steps.plan.checkin_every_days}} days?"
+    packet_from: [plan]
+
+  - id: record_plan
+    title: Save the plan on the record
+    connector: hr.record
+    action: record_event
+    needs: [initiate]
+    args:
+      person_id: "{{subject.id}}"
+      event: performance.pip_started
+      payload: { cycle: "{{inputs.cycle}}", run: "{{run.id}}", start: "{{steps.plan.start_date}}", end: "{{steps.plan.end_date}}", goals: "{{steps.plan.goals}}" }
+    idempotency_key: "pip:{{run.id}}:{{subject.id}}:start:v1"
+
+  - id: schedule_checkins
+    title: Schedule the check-ins
+    connector: calendar
+    action: create_event
+    needs: [initiate]
+    foreach: "{{steps.plan.checkins}}"
+    args: { title: "Improvement plan check-in", at: "{{item}}", attendees: ["{{subject.email}}"] }
+    idempotency_key: "pip:{{run.id}}:{{subject.id}}:checkin:{{item}}:v1"
+
+  - id: review_meeting
+    title: Book the end-of-plan review
+    connector: calendar
+    action: create_event
+    needs: [schedule_checkins, record_plan]
+    schedule_at: "{{steps.plan.end_date}} 10:00"
+    args: { title: "Improvement plan review", at: "{{steps.plan.end_date}}", attendees: ["{{subject.email}}"] }
+    idempotency_key: "pip:{{run.id}}:{{subject.id}}:review:v1"
+
+  - id: outcome
+    title: Decide the outcome
+    reserved: true
+    action: perf.pip_outcome
+    needs: [review_meeting]
+    question: "The improvement plan for {{subject.display_name}} ended on {{steps.plan.end_date}}. What is the outcome: passed, extended or exit?"
+    packet_from: [plan]
+    decision_fields: { outcome: string }
+
+  - id: check_outcome
+    title: Check what the outcome sets in motion
+    skill: policy.compute
+    deterministic: true
+    needs: [outcome]
+    args: { pack: performance, facts: { check: pip_outcome, outcome: "{{get(steps.outcome, 'outcome')}}" } }
+
+  - id: record_outcome
+    title: Save the outcome
+    connector: hr.record
+    action: record_event
+    needs: [check_outcome]
+    args: { person_id: "{{subject.id}}", event: performance.pip_closed, payload: { run: "{{run.id}}", outcome: "{{steps.check_outcome.outcome_label}}" } }
+    idempotency_key: "pip:{{run.id}}:{{subject.id}}:outcome:v1"
+
+  - id: exit_handoff
+    title: Hand over an involuntary exit
+    connector: hr.record
+    action: record_event
+    needs: [record_outcome]
+    when: "steps.check_outcome.starts_exit == True"
+    args:
+      person_id: "{{subject.id}}"
+      event: exit.involuntary_requested
+      payload: { source: improvement_plan, pip_run: "{{run.id}}", next_decision: discipline.terminate, decided_by: "{{steps.outcome.decided_by}}" }
+    idempotency_key: "pip-exit:{{subject.id}}:involuntary:v1"
