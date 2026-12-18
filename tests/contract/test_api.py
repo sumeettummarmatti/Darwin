@@ -1,23 +1,9 @@
 """API contract smoke test over the FastAPI app (in-process)."""
 
-import pytest
-from fastapi.testclient import TestClient
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("SETU_VAR", str(tmp_path))
-    monkeypatch.setenv("SETU_WORKER", "0")
-    from apps.api import server
-    server.holder.kernel = None
-    with TestClient(server.app) as c:
-        yield c
-    if server.holder.kernel:
-        server.holder.kernel.store.close()
-    server.holder.kernel = None
-
-
-def test_bootstrap_runs_queue_and_metrics(client):
+def test_bootstrap_runs_queue_and_metrics(client, login_as):
+    login_as("USR-101")
     boot = client.get("/api/bootstrap").json()
     assert {w["name"] for w in boot["workflows"]} >= {"onboarding", "exit", "leave", "helpdesk"}
     run = client.post("/api/runs", json={"workflow": "onboarding", "subject_id": "EMP-4821", "user_id": "USR-101"}).json()
@@ -33,13 +19,17 @@ def test_bootstrap_runs_queue_and_metrics(client):
     assert client.get("/api/audit/verify").json()["ok"]
 
 
-def test_chat_intents(client):
+def test_chat_intents(client, login_as):
+    login_as("USR-4821")
     r = client.post("/api/intent", json={"user_id": "USR-4821", "text": "What do I need to bring on day one?"}).json()
     assert r["intent"] == "helpdesk.answer" and r["citations"][0]["clause"] == "ONB-C1"
+    login_as("USR-3310")
     r = client.post("/api/intent", json={"user_id": "USR-3310", "text": "How many casual leaves do I have?"}).json()
     assert "casual" in r["reply"] and r["tier"] == 0
+    login_as("USR-2207")
     r = client.post("/api/intent", json={"user_id": "USR-2207", "text": "I have been harassed by a colleague"}).json()
     assert r["intent"] == "route_only"
+    login_as("USR-101")
     redacted = client.get("/api/queue", params={"user_id": "USR-101"}).json()
     assert any(i.get("redacted") for i in redacted)
 
