@@ -74,8 +74,8 @@ def test_clock_skew_does_not_fire_scheduled_steps_early(kernel):
     decide_open(kernel, action="exit.accept_resignation", user="USR-101", run_id=run_id)
     kernel.clock.advance(-3600 * 24 * 3)       # skew backwards
     settle(kernel)
-    assert kernel.orchestrator.steps(run_id)["revoke_access_card"]["status"] == "scheduled"
-    assert not kernel.mocks.records("access", "revocation")
+    assert kernel.orchestrator.steps(run_id)["open_clearance"]["status"] == "scheduled"     # exit v2: cards open before the last day
+    assert kernel.queue.open_for_step(run_id, "clearance_it") is None
 
 
 def test_concurrent_advancers_do_not_repeat_a_model_call(kernel):
