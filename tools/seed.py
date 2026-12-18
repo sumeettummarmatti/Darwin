@@ -108,7 +108,24 @@ def seed(kernel: "Kernel", *, joiners: int = 8, leavers: int = 6) -> dict[str, A
 
     from tools.seed_fairhire import seed_fairhire  # the sourcing line seeds its own synthetic signals
     fairhire = seed_fairhire(kernel)
-    return {"employees": 4 + 60 + joiners, "population_sample": population[:5], "fairhire": fairhire}
+
+    # Each Round 2 module seeds its own demo data in tools/seed_modules/<module>.py (a `seed(kernel)` function),
+    # so modules never edit this file.
+    modules = seed_modules(kernel)
+    return {"employees": 4 + 60 + joiners, "population_sample": population[:5], "fairhire": fairhire, "modules": modules}
+
+
+def seed_modules(kernel: "Kernel") -> dict[str, Any]:
+    import importlib
+    import pkgutil
+
+    import tools.seed_modules as package
+
+    out: dict[str, Any] = {}
+    for info in sorted(pkgutil.iter_modules(package.__path__), key=lambda m: m.name):
+        if not info.name.startswith("_"):
+            out[info.name] = importlib.import_module(f"tools.seed_modules.{info.name}").seed(kernel)
+    return out
 
 
 def reset_and_seed() -> dict[str, Any]:
