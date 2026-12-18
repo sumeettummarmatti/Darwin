@@ -113,6 +113,21 @@ def test_involuntary_always_needs_hr_head_then_legal(kernel):
     assert entry.approver_role == ["hr_head", "legal"] and entry.mode == "sequential"
 
 
+def test_improvement_plan_handoff_becomes_an_involuntary_case_still_decided_by_hr_head_and_legal(kernel):
+    kernel.sor.event("EMP-5021", svc.HANDOFF_EVENT, {"source": "improvement_plan", "pip_run": "run_x"}, "agent:pip@v1")
+    pending = [h for h in svc.pending_handoffs(kernel) if h["person_id"] == "EMP-5021"]
+    assert len(pending) == 1 and pending[0]["reason"] == "performance"
+    h = pending[0]
+    case = svc.start_case(kernel, user_id="USR-103", person_id=h["person_id"], exit_type=h["exit_type"], reason=h["reason"],
+                          evidence_note=h["evidence_note"])
+    again = svc.start_case(kernel, user_id="USR-103", person_id=h["person_id"], exit_type=h["exit_type"], reason=h["reason"],
+                           evidence_note=h["evidence_note"])
+    assert again["already_open"] and again["id"] == case["id"]           # a double click starts one case
+    assert not [x for x in svc.pending_handoffs(kernel) if x["person_id"] == "EMP-5021"]
+    item = kernel.queue.open_for_step(case["run_id"], "terminate")
+    assert item["approver_roles"] == ["hr_head", "legal"]
+
+
 def test_cant_complete_needs_a_reason_from_policy_and_shows_on_the_card(kernel):
     case = _voluntary(kernel)
     with pytest.raises(svc.ExitError, match="from the list"):
@@ -239,7 +254,7 @@ def test_api_routes(tmp_path, monkeypatch):
         assert r.status_code == 200
         assert client.get("/api/exit_v2/cases/EXC-1005").json()["tasks"][0]["state"] == "done"
         login(HR_OPS)
-        r = client.post("/api/exit_v2/cases", json={"person_id": "EMP-5030"})
+        r = client.post("/api/exit_v2/cases", json={"person_id": "EMP-5045"})
         assert r.status_code == 403                    # HR Ops can clear, not start an exit
     server.holder.kernel.store.close()
     server.holder.kernel = None

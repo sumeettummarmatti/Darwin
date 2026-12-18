@@ -63,6 +63,12 @@ def start_exit(body: dict[str, Any] = Body(...), user: dict = Depends(current_us
                  letter_text=body.get("letter_text") or "", requested_last_day=body.get("requested_last_day") or None)
 
 
+@router.get("/handoffs")
+def handoffs(user: dict = Depends(current_user)) -> list[dict[str, Any]]:
+    """Improvement plans that ended in exit, waiting for HR to start the involuntary case."""
+    return _call(svc.pending_handoffs, kernel())
+
+
 @router.get("/cases")
 def cases(user: dict = Depends(current_user)) -> list[dict[str, Any]]:
     return _call(svc.list_cases, kernel())

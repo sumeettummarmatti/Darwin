@@ -4,7 +4,7 @@ Each case is played out on the platform clock: the seed moves the clock back, st
 decide and acknowledge on the days they would have, and puts the clock back where it was. So every timestamp,
 receipt and audit entry is real, and the dashboard computes everything from them.
 
-People are from the generated population (EMP-5001 onward); the story cast (Rahul, Meera, Tanvi) is left alone.
+People are from the generated population (EMP-5031 onward, clear of the performance demo people); the story cast (Rahul, Meera, Tanvi) is left alone.
 """
 from __future__ import annotations
 
@@ -18,32 +18,32 @@ TEAM_USER = {"clearance_it": "USR-109", "clearance_admin": "USR-112", "clearance
 
 # (case, person, story). Days are relative to "now"; negative is the past. Each event is (day, what, details).
 CASES: list[dict[str, Any]] = [
-    {"person": "EMP-5001", "type": "voluntary", "lwd": -10, "story": "closed on time (day 2)",
+    {"person": "EMP-5031", "type": "voluntary", "lwd": -10, "story": "closed on time (day 2)",
      "events": [(-14, "accept", {}), (-12, "done", "clearance_it"), (-12, "done", "clearance_admin"),
                 (-11, "done", "clearance_hr_ops"), (-8, "done", "payroll_sign_off"), (-8, "send_letters", {})]},
-    {"person": "EMP-5002", "type": "voluntary", "lwd": -6, "story": "closed on time (day 1)",
+    {"person": "EMP-5032", "type": "voluntary", "lwd": -6, "story": "closed on time (day 1)",
      "events": [(-9, "accept", {}), (-8, "done", "clearance_it"), (-7, "done", "clearance_admin"),
                 (-7, "done", "clearance_hr_ops"), (-5, "done", "payroll_sign_off")]},
-    {"person": "EMP-5003", "type": "voluntary", "lwd": -12, "story": "F&F signed late (day 5): HR Ops was slow",
+    {"person": "EMP-5033", "type": "voluntary", "lwd": -12, "story": "F&F signed late (day 5): HR Ops was slow",
      "events": [(-16, "accept", {}), (-14, "done", "clearance_it"), (-14, "done", "clearance_admin"),
                 (-8, "done", "clearance_hr_ops"), (-7, "done", "payroll_sign_off")]},
-    {"person": "EMP-5004", "type": "voluntary", "lwd": -2, "story": "amber: HR Ops has not updated",
+    {"person": "EMP-5034", "type": "voluntary", "lwd": -2, "story": "amber: HR Ops has not updated",
      "events": [(-6, "accept", {}), (-4, "done", "clearance_it"), (-3, "done", "clearance_admin")]},
-    {"person": "EMP-5005", "type": "voluntary", "lwd": -4, "story": "breached: laptop not returned",
+    {"person": "EMP-5035", "type": "voluntary", "lwd": -4, "story": "breached: laptop not returned",
      "events": [(-7, "accept", {}), (-6, "done", "clearance_admin"), (-5, "done", "clearance_hr_ops"),
                 (-4, "cant", ("clearance_it", "laptop_not_returned", ""))]},
-    {"person": "EMP-5006", "type": "involuntary", "reason": "absconding", "lwd": -6,
+    {"person": "EMP-5036", "type": "involuntary", "reason": "absconding", "lwd": -6,
      "note": "No attendance for 14 working days; two registered letters to the address on file returned undelivered.",
      "story": "breached: absconding, ID card and laptop not recovered",
      "events": [(-12, "terminate", {}), (-8, "done", "clearance_hr_ops"),
                 (-6, "cant", ("clearance_it", "absconding", "")),
                 (-5, "cant", ("clearance_admin", "employee_unreachable", ""))]},
-    {"person": "EMP-5007", "type": "involuntary", "reason": "performance", "lwd": 14,
+    {"person": "EMP-5037", "type": "involuntary", "reason": "performance", "lwd": 14,
      "note": "Improvement plan from August to November closed with targets missed; two documented reviews with the manager.",
      "story": "waiting on Legal after the HR Head approved", "events": [(-1, "hr_head_only", {})]},
-    {"person": "EMP-5008", "type": "voluntary", "lwd": -1, "story": "on time: waiting on Payroll",
+    {"person": "EMP-5038", "type": "voluntary", "lwd": -1, "story": "on time: waiting on Payroll",
      "events": [(-5, "accept", {}), (-3, "done", "clearance_it"), (-3, "done", "clearance_admin"), (-2, "done", "clearance_hr_ops")]},
-    {"person": "EMP-5009", "type": "voluntary", "lwd": 6, "story": "before the last day: cards open in three days",
+    {"person": "EMP-5039", "type": "voluntary", "lwd": 6, "story": "before the last day: cards open in three days",
      "events": [(-1, "accept", {})]},
 ]
 

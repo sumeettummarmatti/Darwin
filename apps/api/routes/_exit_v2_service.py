@@ -156,6 +156,32 @@ def start_case(k: Any, *, user_id: str, person_id: str, exit_type: str = "volunt
     return case_view(k, _case_row(k, case_id))
 
 
+HANDOFF_EVENT = "exit.involuntary_requested"     # recorded by the pip workflow when an improvement plan ends in exit
+
+
+def pending_handoffs(k: Any) -> list[dict[str, Any]]:
+    """Improvement plans that ended in "exit" and have no exit case yet.
+
+    The pip workflow only records the hand-off; it never starts an exit. HR starts the involuntary case from
+    here (reason prefilled as performance), and discipline.terminate (HR Head, then Legal) still decides it.
+    """
+    ensure_tables(k)
+    out = []
+    for e in k.store.query("SELECT * FROM lifecycle_events WHERE event=? ORDER BY seq", (HANDOFF_EVENT,)):
+        if k.store.one("SELECT id FROM exit_v2_cases WHERE person_id=? AND created_at>=?", (e["person_id"], e["at"])):
+            continue
+        if any(h["person_id"] == e["person_id"] for h in out):
+            continue
+        person = k.sor.person(e["person_id"]) or {"display_name": e["person_id"], "attrs": {}}
+        payload = loads(e["payload"], {})
+        out.append({"person_id": e["person_id"], "employee": person["display_name"], "role_title": person["attrs"].get("role_title"),
+                    "requested_at": e["at"], "source": payload.get("source"), "pip_run": payload.get("pip_run"),
+                    "exit_type": "involuntary", "reason": "performance",
+                    "evidence_note": "The improvement plan closed with the outcome: exit. See the plan's record for the goals, "
+                                     "reviews and the people who decided it."})
+    return out
+
+
 # ── reading a case ──────────────────────────────────────────────────────────────
 
 def _latest_item(k: Any, run_id: str, step_id: str) -> dict[str, Any] | None:
