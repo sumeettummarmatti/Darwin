@@ -11,6 +11,9 @@ users:
   - { id: USR-106, name: Farah Khan,      title: Data Protection Officer, roles: [dpo], org_units: ["*"] }
   - { id: USR-107, name: Ishaan Bose,     title: Ethics Officer & POSH Committee, roles: [ethics_officer, posh_committee], org_units: ["*"] }
   - { id: USR-109, name: Kabir Singh,     title: IT Lead, roles: [it_lead], org_units: ["*"] }
+  - { id: USR-112, name: Nikhil Joshi,    title: Admin & Facilities Lead, roles: [admin_ops], org_units: ["*"] }
+  - { id: USR-113, name: Pooja Nair,      title: HR Operations, roles: [hr_ops], org_units: ["*"] }
+  - { id: USR-114, name: Sameer Kapoor,   title: Head of Engineering, roles: [dept_head], org_units: [ENG, DATA] }
   - { id: USR-3310, name: Rahul Menon,    title: Platform Engineer (employee self-service), roles: [employee], org_units: [ENG], person_id: EMP-3310 }
   - { id: USR-4821, name: Meera Iyer,     title: Senior Analyst (joining), roles: [employee], org_units: [DATA], person_id: EMP-4821 }
   - { id: USR-2207, name: Tanvi Kulkarni, title: Product Designer (employee self-service), roles: [employee], org_units: [PRODUCT], person_id: EMP-2207 }
