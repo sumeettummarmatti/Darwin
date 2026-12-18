@@ -13,3 +13,4 @@ apps/web/dist/
 .env
 .claude/settings.local.json
 *.egg-info/
+.claude/worktrees/
