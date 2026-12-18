@@ -544,3 +544,14 @@ Open **Performance** in the menu.
 ---
 
 **In one line:** the AI suggests, the rules decide, people approve, and everything is checked, done once and written down.
+
+---
+
+## Module: Exit cases and clearance (30 seconds)
+
+1. **You are: Priya Raman** (HR) → **Exit cases**. Six open exits; F&F on time 67% of 3 signed; two late rows in red say why
+   in one line ("Waiting 9x hours on IT: laptop not returned"). Click **Employee absconding** in *Why cards are stuck* to filter.
+2. **You are: Kabir Singh** (IT) → **Exit tasks**. Press **Mark done** on a laptop card, or **Can't complete** and pick a reason.
+3. **You are: Vikram Shah** (Finance) → **Exit tasks**: Payroll's card stays *locked* until IT, Admin and HR Ops are done.
+4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
+5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.

@@ -252,3 +252,19 @@ A full review cycle (goals → approval → self review and feedback → AI summ
 | `tests/workflows/test_performance.py` | Happy path, AI refused every rating action, weights ≠ 100 refused by the pack, off-scale rating, unspanned and rating-like summary sentences dropped, publish under a 5x retry storm publishes once, check-ins under a timeout storm booked once each, PIP exit hands over exactly one exit (even across two plans). |
 
 Wall-clock time: 02:13 to 02:32 IST on 2026-12-19 (about 19 minutes, including the merge of sign-in from `main`).
+
+## Module: Exit v2 (clearance cards and the F&F clock)
+
+Wall-clock time: about 21 minutes by the system clock (02:13 to 02:34 IST, 2026-12-19), plus two merges of `main`.
+
+Files added: `workflows/exit.v2.yaml`, `policies/exit_clearance.v1.yaml`, `skills/exit_draft_letters/`,
+`apps/api/routes/exit_v2.py` + `_exit_v2_service.py`, `tools/seed_modules/exit_v2.py`,
+`apps/web/src/pages/ExitTasks.tsx`, `apps/web/src/pages/ExitCases.tsx` (registered in `modules.ts`), `tests/workflows/test_exit_v2.py`.
+Changed: `tests/workflows/test_exit.py` and one chaos test now assert v2 steps (new runs pick the highest workflow version).
+
+- Clearance cards are reserved steps (`exit.clearance_it/_admin/_hr_ops`): "Mark done" is a queue decision with a receipt.
+  "Can't complete" is stored in the module's table with a reason from the pack, because the queue cannot hold "blocked".
+- `payroll_sign_off` needs all three cards; email suspension runs automatically after IT confirms (v1 key kept).
+- Involuntary: `discipline.terminate`, HR Head then Legal, always both. The pack has no switch for it on purpose.
+- Reminders: `_exit_v2_service.sweep()` sends one mail per open card per day, key `exit:<case>:<task>:<kind>:<day>:v2`.
+- PIP hand-off: `exit.involuntary_requested` events appear in **Start an exit** prefilled with reason *performance*.
