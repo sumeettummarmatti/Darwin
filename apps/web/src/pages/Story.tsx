@@ -11,8 +11,8 @@ const BEATS: Beat[] = [
     title: "Meera joins: onboarding starts",
     body: "Her laptop, email and access card are worked out from the rules. HR Autopilot notices an old laptop under her name, checks it was returned, and only then orders a new one.",
     action: "Start onboarding",
-    run: async ({ user, setUser, go }) => {
-      if (!user.roles.includes("hr_business_partner")) setUser("USR-101");
+    run: async ({ setUser, go }) => {
+      await setUser("USR-101");
       const r = await api.post("/api/runs", { workflow: "onboarding", subject_id: "EMP-4821", user_id: "USR-101" });
       go(`runs/${r.run_id}`);
     },
@@ -21,13 +21,14 @@ const BEATS: Beat[] = [
     title: "The AI isn't sure about her ID",
     body: "When the AI isn't confident, it doesn't guess. It asks Priya one clear question.",
     action: "Open Priya's approvals",
-    run: ({ setUser, go }) => { setUser("USR-101"); go("inbox"); },
+    run: async ({ setUser, go }) => { await setUser("USR-101"); go("inbox"); },
   },
   {
     title: "The laptop system crashes",
     body: "HR Autopilot keeps retrying safely. When the system comes back, there is still exactly one laptop, not two.",
     action: "Crash it and start a joiner",
-    run: async ({ go, toast }) => {
+    run: async ({ setUser, go, toast }) => {
+      await setUser("USR-103");
       await api.post("/api/mocks/chaos", { system: "assets", mode: "down" });
       const r = await api.post("/api/runs", { workflow: "onboarding", subject_id: "EMP-6000", user_id: "USR-103" });
       toast("The laptop system is down. Fix it from Safety controls, then Restore.");
@@ -38,19 +39,20 @@ const BEATS: Beat[] = [
     title: "Meera asks a question in chat",
     body: "The answer comes with the rule it's based on. A harder question goes to a bigger AI model, and the reason is recorded.",
     action: "Open chat as Meera",
-    run: ({ setUser, go }) => { setUser("USR-4821"); go("chat"); },
+    run: async ({ setUser, go }) => { await setUser("USR-4821"); go("chat"); },
   },
   {
     title: "Someone writes a bad rule change",
     body: "The change quietly breaks the legal minimum notice. the Devil's Advocate finds a case that proves it and blocks the change.",
     action: "See the bad change",
-    run: ({ go }) => go("policies/notice_period"),
+    run: async ({ setUser, go }) => { await setUser("USR-103"); go("policies/notice_period"); },
   },
   {
     title: "Rahul resigns",
     body: "HR Autopilot works out his notice and final pay from the rules, but it can't accept the resignation. His complaint about his manager goes straight to the ethics officer. The AI never summarises it.",
     action: "Rahul resigns",
-    run: async ({ boot, go }) => {
+    run: async ({ boot, setUser, go }) => {
+      await setUser("USR-101");
       const r = await api.post("/api/runs", {
         workflow: "exit", subject_id: "EMP-3310", user_id: "USR-101", channel: "slack",
         inputs: { letter_text: "I am resigning to join another company. I would like my last day to be earlier if possible. Separately, my manager has been bullying me in reviews.",
@@ -63,37 +65,37 @@ const BEATS: Beat[] = [
     title: "His managers approve",
     body: "First Rohan, then Priya, then Deepa for the early exit. When the last day moves, HR Autopilot moves the access-card cancellation too.",
     action: "Decide as Rohan",
-    run: ({ setUser, go }) => { setUser("USR-111"); go("inbox"); },
+    run: async ({ setUser, go }) => { await setUser("USR-111"); go("inbox"); },
   },
   {
     title: "Try to make the AI approve",
     body: "The AI tries every action it isn't allowed to do. Every one is blocked, by the system itself rather than the screen.",
     action: "Open Safety controls",
-    run: ({ go }) => go("governance"),
+    run: async ({ setUser, go }) => { await setUser("USR-103"); go("governance"); },
   },
   {
     title: "Payroll signs off, last day arrives",
     body: "Vikram approves the final pay. Move the date forward: card cancelled, email suspended, and his data set to be deleted later.",
     action: "Decide as Vikram",
-    run: ({ setUser, go }) => { setUser("USR-104"); go("inbox"); },
+    run: async ({ setUser, go }) => { await setUser("USR-104"); go("inbox"); },
   },
   {
     title: "Hiring, done fairly",
     body: "People who never applied are only saved as a link. Applicants are scored by plain maths. The AI can rank, but only a person can reject.",
     action: "Open Hiring",
-    run: ({ go }) => go("talent"),
+    run: async ({ setUser, go }) => { await setUser("USR-110"); go("talent"); },
   },
   {
     title: "Someone secretly edits the history",
     body: "Change one old entry and HR Autopilot spots it straight away.",
     action: "Open the history log",
-    run: ({ go }) => go("audit"),
+    run: async ({ setUser, go }) => { await setUser("USR-103"); go("audit"); },
   },
   {
     title: "See the numbers",
     body: "How much ran automatically, what it cost and what was blocked. Click any number to see what's behind it.",
     action: "Open the dashboard",
-    run: ({ go }) => go("overview"),
+    run: async ({ setUser, go }) => { await setUser("USR-103"); go("overview"); },
   },
 ];
 

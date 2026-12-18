@@ -14,7 +14,7 @@ HR Autopilot runs as **one Docker container** (FastAPI kernel + built React cons
 | Container | `setu`, image `setu:latest`, restart `unless-stopped` |
 | Port | `127.0.0.1:8100` → container `8000` — never exposed publicly |
 | Hostname | `setu.139-84-220-87.sslip.io` via the existing reverse proxy, TLS from the same mechanism the other project uses |
-| Access | HTTP basic auth at the proxy (the console has no login of its own) |
+| Access | HTTP basic auth at the proxy, then the console's own sign-in (demo accounts; set `SETU_DEMO_PASSWORD` and `SETU_SESSION_SECRET` in `/opt/setu/.env`) |
 
 ## 1. Prepare (once)
 

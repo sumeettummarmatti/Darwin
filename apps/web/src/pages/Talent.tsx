@@ -17,18 +17,20 @@ export default function Talent() {
   const out = (id: string) => steps[id]?.outputs || {};
 
   async function source() {
-    setUser("USR-110");
+    await setUser("USR-110");
     await api.post("/api/runs", { workflow: "sourcing", subject_id: null, user_id: "USR-110" });
     toast("Searching for candidates as Ananya.");
     reloadRuns();
   }
   async function assess(id: string) {
+    await setUser("USR-110"); // the recruiter runs the assessment
     const r = await api.post("/api/runs", { workflow: "sourcing_assess", subject_id: id, user_id: "USR-110" });
     const d = await api.get(`/api/runs/${r.run_id}`);
     const item = d.queue[0];
     setProbe((p) => ({ ...p, [id]: item ? item.packet.summary : "Not blocked. This is a bug." }));
   }
   async function reply(id: string, kind: string) {
+    await setUser("USR-110");
     await api.post("/api/runs", { workflow: "sourcing_reply", subject_id: id, user_id: "USR-110", inputs: { reply: kind } });
     toast(kind === "objection" ? "They said stop. Link deleted, and they'll never be contacted again." : "They're interested. Their consent is saved.");
     reloadPointers();
@@ -109,7 +111,7 @@ export default function Talent() {
                 <div className="row">
                   <span className={`tag ${campaign?.status === "done" ? "ok" : "seal"}`}>{campaign?.status === "done" ? "Approved" : campaign?.status === "awaiting_human" ? "Waiting for Ananya" : plainStatus(campaign?.status) || "—"}</span>
                   {steps["send_notices"]?.outputs?.executed !== undefined && <span className="tag agent">{steps["send_notices"].outputs.executed} messages sent</span>}
-                  {campaign?.status === "awaiting_human" && <button className="btn small seal" onClick={() => { setUser("USR-110"); go("inbox"); }}>Approve as Ananya</button>}
+                  {campaign?.status === "awaiting_human" && <button className="btn small seal" onClick={async () => { await setUser("USR-110"); go("inbox"); }}>Approve as Ananya</button>}
                 </div>
               </div>
               {discarded.length > 0 && (

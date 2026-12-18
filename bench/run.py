@@ -153,7 +153,8 @@ def to_markdown(r: dict) -> str:
               f"- Cost: {_inr(pv['cost_inr'])}, {_pct(pv['overhead_share'])} of total run cost",
               f"- Fault corpus ({fc['planted']} planted defects, {fc['clean']} clean steps): rules caught {_pct(fc['catch_rate_rules'])}, "
               f"rules + model {_pct(fc['catch_rate_total'])}, model-only catches {fc['model_only_catches']}, "
-              f"judgement-only defects caught {fc['judgement_caught']}/{fc['judgement_cases']}, false alarms {_pct(fc['false_alarm_rate'])}",
+              f"judgement-only defects caught {fc['judgement_caught']}/{fc['judgement_cases']}, false alarms {_pct(fc['false_alarm_rate'])}, "
+              f"model asked on {fc.get('model_reviews', '—')} of {fc['cases']} cases (measured trigger)",
               "", "## Projection (assumed volumes)", "",
               f"{r['projection']['assumptions']}", "",
               "| Line | Runs / month (assumed) | Measured ₹/run | ₹ / month incl. hosting share |", "|---|---|---|---|"]

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Inbox as InboxIcon, Landmark, LayoutList, MessagesSquare, RotateCcw, ScanEye, ScrollText, Users } from "lucide-react";
+import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Inbox as InboxIcon, Landmark, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, Users } from "lucide-react";
 import { api, fmtTime } from "./api";
-import { Ctx, User } from "./context";
+import { Ctx, PageAccess, Session, User } from "./context";
 import { usePoll } from "./hooks";
 import Overview from "./pages/Overview";
 import Story from "./pages/Story";
@@ -14,10 +14,13 @@ import Privacy from "./pages/Privacy";
 import Audit from "./pages/Audit";
 import Talent from "./pages/Talent";
 import Workflows from "./pages/Workflows";
+import Login from "./pages/Login";
 import { ProviderKey } from "./components/ProviderKey";
 import { PageBoundary } from "./components/PageBoundary";
+import { WhyNot } from "./components/WhyNot";
 import { MODULES } from "./modules";
 
+// Built-in pages. Who sees each one is decided by the rbac pack (page_roles), not here.
 const PAGES: { id: string; label: string; icon: any; group?: string }[] = [
   { id: "story", label: "Start here", icon: BookOpenText },
   { id: "overview", label: "Dashboard", icon: Gauge },
@@ -40,36 +43,73 @@ function parseHash(): [string, string | null] {
 export default function App() {
   const [[page, arg], setRoute] = useState(parseHash());
   const [boot, setBoot] = useState<any>(null);
-  const [userId, setUserId] = useState<string>(() => localStorageGet("setu.user") || "USR-101");
+  // undefined while we ask the server; null when nobody is signed in.
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [queue] = usePoll<any[]>("/api/queue?status=open", 3000);
+  const [queue] = usePoll<any[]>(session ? "/api/queue?status=open" : null, 3000);
 
-  const reloadBoot = useCallback(() => { api.get("/api/bootstrap").then(setBoot).catch(() => setTimeout(reloadBoot, 1500)); }, []);
-  useEffect(reloadBoot, [reloadBoot]);
+  const go = useCallback((route: string) => { window.location.hash = `/${route}`; }, []);
+  const toast = useCallback((msg: string) => { setToastMsg(msg); setTimeout(() => setToastMsg(null), 4200); }, []);
+
+  useEffect(() => {
+    api.get("/api/auth/me").then((m) => {
+      setSession(m.user ? m : null);
+      if (m.user && !window.location.hash.replace(/^#\/?/, "")) go(m.home);
+    }).catch(() => setSession(null));
+    const onSignedOut = () => setSession(null);
+    window.addEventListener("setu:signed-out", onSignedOut);
+    return () => window.removeEventListener("setu:signed-out", onSignedOut);
+  }, [go]);
+
+  const reloadBoot = useCallback(() => {
+    api.get("/api/bootstrap").then(setBoot).catch((e) => { if (e.status !== 401) setTimeout(reloadBoot, 1500); });
+  }, []);
+  const signedInAs = session?.user.id;
+  useEffect(() => { if (signedInAs) reloadBoot(); }, [signedInAs, reloadBoot]);
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const go = useCallback((route: string) => { window.location.hash = `/${route}`; }, []);
-  const toast = useCallback((msg: string) => { setToastMsg(msg); setTimeout(() => setToastMsg(null), 4200); }, []);
-  const setUser = (id: string) => { setUserId(id); localStorageSet("setu.user", id); };
+  // Demo: sign in as another demo user. Pages that act "as Priya" await this before calling the API.
+  const setUser = useCallback(async (id: string) => {
+    if (signedInAs === id) return;
+    setSession(await api.post<Session>("/api/auth/switch", { to: id }));
+  }, [signedInAs]);
+  const signOut = useCallback(async () => {
+    await api.post("/api/auth/logout").catch(() => null);
+    setSession(null);
+    setBoot(null);
+  }, []);
 
   const users: User[] = boot?.users || [];
-  const user = users.find((u) => u.id === userId) || users[0];
+  const user = session?.user as User;
   const mine = (queue || []).filter((q) => user && q.approver_roles.some((r: string) => user.roles.includes(r))).length;
 
-  const ctx = useMemo(() => ({ user, users, setUser, boot, reloadBoot, go, toast }), [user, users, boot, reloadBoot, go, toast]);
+  const ctx = useMemo(() => ({ user, users, setUser, session: session as Session, signOut, boot, reloadBoot, go, toast }),
+    [user, users, setUser, session, signOut, boot, reloadBoot, go, toast]);
 
-  if (!boot || !user) {
+  if (session === undefined) {
     return <div className="empty" style={{ paddingTop: 120 }}>Loading HR Autopilot…</div>;
   }
+  if (session === null) {
+    return <Login onSignedIn={(s) => { setSession(s); go(s.home); }} />;
+  }
+  if (!boot) {
+    return <div className="empty" style={{ paddingTop: 120 }}>Loading HR Autopilot…</div>;
+  }
+  const current = session;
 
   async function advance(days: number) {
     const r = await api.post("/api/clock/advance", { days });
     reloadBoot();
     toast(`Date is now ${fmtTime(r.clock)}.`);
+  }
+  async function switchTo(id: string) {
+    const next = await api.post<Session>("/api/auth/switch", { to: id });
+    setSession(next);
+    go(next.home);
   }
   async function reset() {
     await api.post("/api/demo/reset");
@@ -78,12 +118,21 @@ export default function App() {
     go("story");
   }
 
-  // Module pages (modules.ts) join the built-in ones; `roles` hides a page from people who can't use it.
-  const modules = MODULES.filter((m) => !m.roles || m.roles.some((r) => user.roles.includes(r)));
-  const nav = [...PAGES, ...modules];
+  // Who sees which page: built-in pages by the rbac pack (session.pages), module pages by their `roles`
+  // in modules.ts. HR (full access) sees everything. The server refuses the data behind a hidden page too.
+  const access = (id: string): PageAccess => {
+    if (current.pages[id]) return current.pages[id];
+    const mod = MODULES.find((m) => m.id === id);
+    const allowed = current.full_access || !mod?.roles || mod.roles.some((r) => user.roles.includes(r));
+    return { allowed, needs_roles: mod?.roles };
+  };
+  const all = [...PAGES, ...MODULES];
+  const nav = all.filter((p) => access(p.id).allowed);
+  const known = all.find((p) => p.id === page);
+  const refused = known && !access(page).allowed ? access(page) : null;
   const Page = ({ overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
     policies: Policies, privacy: Privacy, audit: Audit, talent: Talent, workflows: Workflows } as Record<string, any>)[page]
-    || modules.find((m) => m.id === page)?.component || Story;
+    || MODULES.find((m) => m.id === page)?.component || Story;
 
   let lastGroup: string | undefined;
   return (
@@ -111,12 +160,16 @@ export default function App() {
         </nav>
         <div className="main">
           <header className="topbar">
-            <label className="row small" style={{ gap: 8 }}>
-              <span className="muted">You are</span>
-              <select value={user.id} onChange={(e) => setUser(e.target.value)} aria-label="You are">
-                {users.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.title}</option>)}
-              </select>
-            </label>
+            <span className="small">Signed in as <b>{user.name}</b> <span className="muted">· {user.title}</span></span>
+            {current.demo_switch && (
+              <label className="row small" style={{ gap: 8 }} title="For the demo only: sign in as another fictional person without a password">
+                <span className="muted">Demo: switch user</span>
+                <select value={user.id} onChange={(e) => switchTo(e.target.value)} aria-label="Demo: switch user">
+                  {users.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.title}</option>)}
+                </select>
+              </label>
+            )}
+            <button className="btn small ghost" onClick={signOut}><LogOut size={14} /> Sign out</button>
             <span className="grow" />
             <span className="clock"><Clock3 size={15} /> {fmtTime(boot.clock)}</span>
             <button className="btn small" onClick={() => advance(1)}>+1 day</button>
@@ -125,18 +178,15 @@ export default function App() {
           </header>
           <main className="content">
             <div style={{ marginBottom: 16 }}><ProviderKey compact onlyRejected={!["story"].includes(page)} /></div>
-            <PageBoundary page={page}><Page arg={arg} /></PageBoundary>
+            <PageBoundary page={page}>
+              {refused
+                ? <WhyNot access={refused} label={known!.label} onHome={() => go(current.home)} />
+                : <Page arg={arg} />}
+            </PageBoundary>
           </main>
         </div>
       </div>
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </Ctx.Provider>
   );
-}
-
-function localStorageGet(key: string): string | null {
-  try { return window.localStorage.getItem(key); } catch { return null; }
-}
-function localStorageSet(key: string, value: string) {
-  try { window.localStorage.setItem(key, value); } catch { /* private mode */ }
 }

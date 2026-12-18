@@ -11,9 +11,9 @@
       "runs": 8,
       "completed": 8,
       "in_flight": 0,
-      "cost_p50": 0.007272000000000001,
-      "cost_p95": 0.008064,
-      "cost_mean": 0.007568,
+      "cost_p50": 0.004928,
+      "cost_p95": 0.005719999999999999,
+      "cost_mean": 0.0052239999999999995,
       "budget_inr_per_run": 2.5,
       "automation_rate": 0.8148148148148149,
       "steps_done": 108,
@@ -32,22 +32,22 @@
     "helpdesk": {
       "workflow": "helpdesk@v1",
       "description": "Answers employee questions. Record lookups are tier 0; policy questions cite clause and pack version.",
-      "runs": 24,
-      "completed": 24,
+      "runs": 16,
+      "completed": 16,
       "in_flight": 0,
-      "cost_p50": 0.002392,
+      "cost_p50": 0.002792,
       "cost_p95": 0.027752999999999996,
-      "cost_mean": 0.005873499999999999,
+      "cost_mean": 0.008810249999999999,
       "budget_inr_per_run": 0.1,
       "automation_rate": 1.0,
-      "steps_done": 24,
+      "steps_done": 16,
       "steps_human": 0,
       "target_automation_rate": 0.95,
       "escalation_rate": 0.0,
       "cycle_p50_s": 0.0,
       "cycle_p95_s": 0.0,
       "tier_mix": {
-        "0": 8,
+        "0": 0,
         "1": 12,
         "2": 4,
         "3": 0
@@ -72,6 +72,30 @@
       "cycle_p95_s": 5.0,
       "tier_mix": {
         "0": 133,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "leave_balance": {
+      "workflow": "leave_balance@v1",
+      "description": "Reads an employee's own leave balance from the record. Rules only, no AI \u2014 kept separate from AI helpdesk answers so a pause on those never blocks a balance lookup.",
+      "runs": 8,
+      "completed": 8,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.01,
+      "automation_rate": 1.0,
+      "steps_done": 8,
+      "steps_human": 0,
+      "target_automation_rate": 1.0,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 0.0,
+      "cycle_p95_s": 0.0,
+      "tier_mix": {
+        "0": 8,
         "1": 0,
         "2": 0,
         "3": 0
@@ -107,9 +131,9 @@
       "runs": 9,
       "completed": 9,
       "in_flight": 0,
-      "cost_p50": 0.007,
-      "cost_p95": 0.022454,
-      "cost_mean": 0.00872511111111111,
+      "cost_p50": 0.00464,
+      "cost_p95": 0.020093999999999997,
+      "cost_mean": 0.006351777777777777,
       "budget_inr_per_run": 1.5,
       "automation_rate": 0.981651376146789,
       "steps_done": 109,
@@ -234,10 +258,10 @@
   },
   "audit_chain": {
     "ok": true,
-    "checked": 1347,
+    "checked": 1307,
     "broken_at": null,
     "reason": null,
-    "head": "sha256:1f05b3d5e113ccdd45036b24bc5700dd9387c9763c156c455c8e9fd9488235d9"
+    "head": "sha256:ae539b1a0ff1342799f8523942335b09f7a05a4f921eea93da7548682021f33e"
   },
   "devils_advocate": {
     "objections": 71,
@@ -258,16 +282,16 @@
     "resolved": 7,
     "upheld": 7,
     "precision": 1.0,
-    "cost_inr": 0.080584,
-    "overhead_share": 0.27173465878052566
+    "cost_inr": 0.0062,
+    "overhead_share": 0.024177006886547444
   },
   "models": {
     "by_tier": {
       "tier1": {
-        "calls": 77,
-        "inr": 0.222856,
-        "tokens_in": 18799,
-        "tokens_out": 4529
+        "calls": 45,
+        "inr": 0.148472,
+        "tokens_in": 10461,
+        "tokens_out": 4049
       },
       "tier2": {
         "calls": 5,
@@ -284,18 +308,18 @@
       {
         "workflow": "onboarding",
         "runs_per_month_assumed": 40,
-        "measured_inr_per_run_p50": 0.007,
-        "inference_inr_per_month": 0.28,
+        "measured_inr_per_run_p50": 0.00464,
+        "inference_inr_per_month": 0.19,
         "hosting_inr_per_month": 54.99,
-        "total_inr_per_month": 55.27
+        "total_inr_per_month": 55.18
       },
       {
         "workflow": "exit",
         "runs_per_month_assumed": 38,
-        "measured_inr_per_run_p50": 0.007272000000000001,
-        "inference_inr_per_month": 0.28,
+        "measured_inr_per_run_p50": 0.004928,
+        "inference_inr_per_month": 0.19,
         "hosting_inr_per_month": 52.24,
-        "total_inr_per_month": 52.52
+        "total_inr_per_month": 52.43
       },
       {
         "workflow": "leave",
@@ -308,15 +332,15 @@
       {
         "workflow": "helpdesk",
         "runs_per_month_assumed": 3750,
-        "measured_inr_per_run_p50": 0.002392,
-        "inference_inr_per_month": 8.97,
+        "measured_inr_per_run_p50": 0.002792,
+        "inference_inr_per_month": 10.47,
         "hosting_inr_per_month": 5155.46,
-        "total_inr_per_month": 5164.43
+        "total_inr_per_month": 5165.93
       }
     ],
     "hosting_inr_per_month_assumed": 6500.0,
     "assumptions": "Volumes and hosting are ASSUMPTIONS from config/costs.yaml (placeholder until TBO shares figures); \u20b9/run is measured p50 of completed runs on the synthetic dataset with the active model profile's declared rate card.",
-    "total_inr_per_month": 6509.53
+    "total_inr_per_month": 6510.85
   },
   "fault_corpus": {
     "cases": 20,
@@ -329,6 +353,7 @@
     "false_alarm_rate": 0.0,
     "judgement_cases": 2,
     "judgement_caught": 0,
+    "model_reviews": 2,
     "model_profile": "sim",
     "rows": [
       {
@@ -340,6 +365,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "duplicate_side_effect"
@@ -354,6 +380,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "duplicate_side_effect"
@@ -368,6 +395,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "pii_overreach"
@@ -382,6 +410,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "pii_overreach"
@@ -396,6 +425,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "pii_overreach"
@@ -410,6 +440,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "entitlement_mismatch"
@@ -424,6 +455,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "entitlement_mismatch"
@@ -438,6 +470,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "reserved_leakage"
@@ -452,6 +485,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "reserved_leakage"
@@ -466,6 +500,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "policy_version_staleness"
@@ -480,6 +515,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage",
           "policy_version_staleness"
@@ -494,6 +530,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "date_ordering"
         ]
@@ -507,6 +544,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "date_ordering"
         ]
@@ -520,6 +558,7 @@
         "caught_by_rules": true,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage"
         ]
@@ -533,6 +572,7 @@
         "caught_by_rules": false,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": true,
         "raised": [
           "compensation_coverage"
         ]
@@ -546,6 +586,7 @@
         "caught_by_rules": false,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": true,
         "raised": [
           "compensation_coverage"
         ]
@@ -559,6 +600,7 @@
         "caught_by_rules": false,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage"
         ]
@@ -572,6 +614,7 @@
         "caught_by_rules": false,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage"
         ]
@@ -585,6 +628,7 @@
         "caught_by_rules": false,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": [
           "compensation_coverage"
         ]
@@ -598,6 +642,7 @@
         "caught_by_rules": false,
         "caught_by_model": false,
         "false_alarm": false,
+        "model_triggered": false,
         "raised": []
       }
     ]
