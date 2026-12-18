@@ -213,3 +213,24 @@ None of these needs an edit to a shared file:
 3. **Reserved decisions:** the Round 2 actions are already in `policies/reserved_decisions.v5.yaml`. Need a new one?
    Ask the owner of that file rather than adding a v6 in parallel.
 4. **Engine:** if it seems to need `core/`, write it in `docs/CORE_REQUESTS.md` first.
+5. **Who is asking:** every `/api/*` route sits behind sign-in. Take the signed-in person with
+   `from apps.api.auth import current_user` and `user: dict = Depends(current_user)` (id, name, roles, org_units,
+   person_id) instead of trusting a `user_id` in the request. A `user_id` that is still sent must match the session or
+   the request is refused with 403. To keep a route from some roles, add it to `route_roles` in the next `policies/rbac.vN.yaml`.
+
+## Sign-in and roles
+
+- **Accounts:** the synthetic demo users in `data/seed/users.yaml`. One demo password for all of them, from
+  `SETU_DEMO_PASSWORD` (default `demo1234`), held only as a PBKDF2 hash. The session is an HMAC-signed cookie
+  (`SETU_SESSION_SECRET`, random per process if unset; 12 hours). Standard library only.
+- **The guard** (`apps/api/auth.py`, an app-wide FastAPI dependency): no session → 401; a `user_id` that is not the
+  session user → 403 (`session-wins`); a route in the rbac pack's `route_roles` that none of your roles may call → 403
+  with `why: {rule, pack, needs_roles}`. Public: `GET /api/health`, `GET /api/auth/accounts`, `GET /api/auth/me`,
+  `POST /api/auth/login`, `POST /api/auth/logout`. `tests/contract/test_auth.py` calls every `/api/*` route signed out
+  and fails if a new one answers.
+- **Pages and homes:** `policies/rbac.v3.yaml` has `page_roles` (built-in pages), `home_page` (where each role lands)
+  and `full_access_roles` (HR sees everything). Module pages use their `roles` in `modules.ts`. A hidden page opened by
+  link shows "Why can't I see this?" with the rule ID and pack version.
+- **Demo: switch user** (`POST /api/auth/switch`) signs in as another demo user without the password so judges can
+  change roles quickly. Turn it off with `SETU_DEMO_SWITCH=0`. Basic auth at the proxy stays in front of all of this.
+

@@ -9,9 +9,12 @@ A fixed taxonomy of objection classes keeps it cheap and measurable:
 Gates:
 
 * **A — pre-commit** (runtime): before an irreversible connector action. The
-  deterministic checks run in code first; a tier-1 model reviews only the
-  judgement-shaped residue, and only while Devil's Advocate has spent < 8% of the
-  workflow budget. Over budget it degrades to rules-only and logs that.
+  deterministic checks decide every class a rule can decide, on their own. A
+  tier-1 model is asked only behind a measured trigger declared in the
+  devils_advocate.review manifest (``trigger:``): the run carries facts no rule
+  on this step read. Its objections count only when their evidence names one of
+  those facts, and only while Devil's Advocate has spent < 8% of the workflow
+  budget. Over budget it degrades to rules-only and logs that.
 * **B — policy change**: property-based adversarial cases over a pack's
   declared input domains; finds statutory-floor breaches before activation.
 * **C — extension time**: the governance lint behind ``hrx validate``.
@@ -147,25 +150,66 @@ class DevilsAdvocate:
                                             f"This was worked out with old rules ({ref}). Newer rules ({current.ref}) now apply.",
                                             [ref, current.ref], "recompute_under_current_pack"))
 
-        # Model residue — judgement-shaped questions only, inside the 8% budget.
-        model_used, degraded, cost = False, False, 0.0
+        # Model residue. Everything above is decided by rules alone. The model is asked only
+        # when a measured trigger fires: the run carries facts that no rule on this step read.
+        # It may speak only about those facts; any other objection is dropped (see _grounded).
+        model_used, degraded, cost, dropped = False, False, 0.0, 0
+        unchecked = self.unchecked_facts(step, scope)
+        triggered = self.model_triggered(unchecked)
         budget = (run.get("budget_inr") or 0) * BUDGET_SHARE
         spent = self.spent_inr(run["id"])
-        if model_review is not None:
+        if model_review is not None and triggered:
             if budget and spent < budget:
                 extra, cost = model_review({
                     "workflow": wf.ref, "step": step.id, "action": f"{connector.name}.{step.action}",
                     "arg_keys": sorted(args.keys()), "rules_objections": [o.cls for o in objections],
-                    "classes_to_consider": checked,
+                    "classes_to_consider": checked, "unchecked_facts": _fact_view(unchecked),
                 }, budget - spent)
-                objections += extra
+                kept = [o for o in extra if _grounded(o, unchecked)]
+                dropped = len(extra) - len(kept)
+                objections += kept
                 model_used = True
             else:
                 degraded = True
         verdict = "OBJECT" if objections else "CLEAR"
-        result = GateResult(verdict, objections, checked + (["model_residue"] if model_used else []), model_used, degraded, cost)
-        self._log(run["id"], step.id, "A", result)
+        checked_all = checked + (["model_residue"] if model_used else [])
+        result = GateResult(verdict, objections, checked_all, model_used, degraded, cost)
+        self._log(run["id"], step.id, "A", result,
+                  extra={"model_triggered": triggered, "unchecked_facts": sorted(unchecked), "model_objections_dropped": dropped})
         return result
+
+    # ── Gate A: when the model may look ───────────────────────────────────────
+
+    def unchecked_facts(self, step: StepDef, scope: dict[str, Any]) -> dict[str, Any]:
+        """Run facts that no deterministic check on this step reads.
+
+        A fact is *checked* when the step's arguments, invariants or ``when:`` condition
+        read it (the rules above then decide on it), or when it is a reserved fact (a person
+        decided it). What is left is the only thing a model could add a view on.
+        """
+        facts = scope.get("facts") or {}
+        read: set[str] = set()
+        expressions = list(template_expressions(step.args)) + [inv["check"] for inv in step.invariants]
+        if step.when is not None:
+            expressions.append(step.when.source)
+        for source in expressions:
+            try:
+                names = Expression(source).names()
+            except ExpressionError:
+                continue
+            read |= {n.split(".")[1] for n in names if n.startswith("facts.")}
+        reserved = set(self.registry.reserved.raw.get("reserved_facts") or []) if self.registry.reserved else set()
+        return {name: value for name, value in facts.items() if name not in read and name not in reserved}
+
+    def model_triggered(self, unchecked: dict[str, Any]) -> bool:
+        """The measured trigger, declared in skills/devils_advocate_review/manifest.yaml (``trigger:``).
+
+        No declared trigger means the model never runs: rules-only is the safe default.
+        """
+        spec = self.registry.skills.get("devils_advocate.review")
+        trigger = (spec.raw.get("trigger") or {}) if spec is not None else {}
+        minimum = trigger.get("unchecked_facts_at_least")
+        return minimum is not None and len(unchecked) >= int(minimum)
 
     def check_schedule(self, *, run_id: str, step_id: str, scheduled_for: str, should_be: str) -> Objection | None:
         """date_ordering — the governing date moved after this step was scheduled."""
@@ -186,7 +230,8 @@ class DevilsAdvocate:
         with self.store.tx() as conn:
             conn.execute("UPDATE objections SET resolution=?, upheld=? WHERE id=?", (resolution, None if upheld is None else int(upheld), objection_id))
 
-    def _log(self, run_id: str | None, step_id: str | None, gate: str, result: GateResult) -> list[str]:
+    def _log(self, run_id: str | None, step_id: str | None, gate: str, result: GateResult,
+             extra: dict[str, Any] | None = None) -> list[str]:
         ids = []
         with self.store.tx() as conn:
             for o in result.objections:
@@ -203,7 +248,7 @@ class DevilsAdvocate:
             outcome="objected" if result.objections else "cleared", run_id=run_id, step_id=step_id,
             inputs={"checked": result.checked}, inr=0.0,
             detail={"objections": [o.as_dict() for o in result.objections], "objection_ids": ids,
-                    "model_used": result.model_used, "degraded_to_rules_only": result.degraded},
+                    "model_used": result.model_used, "degraded_to_rules_only": result.degraded, **(extra or {})},
         ))
         result.objection_ids = ids  # type: ignore[attr-defined]
         return ids
@@ -334,6 +379,36 @@ class DevilsAdvocate:
                              for f in flags], ["proxy_bias"])
         self._log(run_id, "gate_d", "D", result)
         return flags
+
+
+_ENUM_LIKE = re.compile(r"[a-z][a-z0-9_]{0,39}")
+
+
+def _fact_view(facts: dict[str, Any]) -> dict[str, Any]:
+    """What the model may see of the unchecked facts: numbers, yes/no and status words only.
+
+    Anything else (free text, dates, nested data) is shown as present but not sent.
+    """
+    view: dict[str, Any] = {}
+    for name, value in facts.items():
+        if isinstance(value, (bool, int, float)) or (isinstance(value, str) and _ENUM_LIKE.fullmatch(value)):
+            view[name] = value
+        else:
+            view[name] = "«present, not shown»"
+    return view
+
+
+def _grounded(objection: Objection, unchecked: dict[str, Any]) -> bool:
+    """A model objection counts only if its evidence names a fact no rule read.
+
+    Anything else is a class the rules already decided, so the model's view is dropped:
+    the same principle as FairHire's "a claim with no span is discarded".
+    """
+    for item in objection.evidence:
+        name = str(item).removeprefix("facts.")
+        if name in unchecked:
+            return True
+    return False
 
 
 _RULE_SMELL = re.compile(r"\b\d+\s*(?:days?|months?|years?|weeks?|%|percent|lakh|rupees|inr|₹)\b|₹\s*\d", re.IGNORECASE)

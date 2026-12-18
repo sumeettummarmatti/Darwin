@@ -15,10 +15,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
+from apps.api import auth
 from core import config, intents, metrics
 from core.connectors_sdk import TransportError
 from core.db import loads
@@ -67,12 +68,25 @@ class Holder:
 
 
 holder = Holder()
-app = FastAPI(title="HR Autopilot", version="0.2.0", description="Agent-first HR platform with a governance kernel.")
+# Every /api/* route sits behind sign-in (apps/api/auth.py): no session → 401, a user_id that is not
+# the signed-in person → 403, a route the rbac pack keeps from this role → 403 with the rule and pack.
+app = FastAPI(title="HR Autopilot", version="0.3.0", description="Agent-first HR platform with a governance kernel.",
+              dependencies=[Depends(auth.guard)])
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
 def K() -> Kernel:
     return holder.get()
+
+
+def _me(request: Request) -> str:
+    """The signed-in person's user id. The guard has already refused any request without one."""
+    return auth.current_user(request)["id"]
+
+
+@app.exception_handler(auth.AccessRefused)
+async def _access_refused(_: Request, exc: auth.AccessRefused) -> JSONResponse:
+    return JSONResponse({"error": exc.error, "why": exc.why}, status_code=exc.status)
 
 
 @app.exception_handler(QueueError)
@@ -83,6 +97,62 @@ async def _queue_error(_: Request, exc: QueueError) -> JSONResponse:
 @app.exception_handler(KeyError)
 async def _key_error(_: Request, exc: KeyError) -> JSONResponse:
     return JSONResponse({"error": f"not found: {exc}"}, status_code=404)
+
+
+# ── sign-in ───────────────────────────────────────────────────────────────────
+
+@app.get("/api/auth/accounts")
+def auth_accounts() -> dict[str, Any]:
+    """Public: the demo accounts a person can sign in as (synthetic), and the password hint while it is the default."""
+    return {"accounts": [{"id": u["id"], "name": u["name"], "title": u["title"]} for u in K().users()],
+            "password_hint": auth.password_hint()}
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request) -> dict[str, Any]:
+    user = auth.session_user(request)
+    return auth.me(user) if user else {"user": None}
+
+
+@app.post("/api/auth/login")
+def auth_login(request: Request, body: dict[str, Any] = Body(...)) -> JSONResponse:
+    from core.audit import AuditEntry
+
+    k = K()
+    user = next((u for u in k.users() if u["id"] == body.get("user_id")), None)
+    if user is None or not auth.password_ok(str(body.get("password", ""))):
+        k.audit.append(AuditEntry(actor="anonymous", action="auth.login", kind="system", outcome="refused",
+                                  inputs={"user_id": str(body.get("user_id", ""))[:20]}))
+        return JSONResponse({"error": "That account and password don't match."}, status_code=401)
+    k.audit.append(AuditEntry(actor=f"human:{user['id']}", action="auth.login", kind="system", outcome="ok"))
+    response = JSONResponse(auth.me(user))
+    auth.set_session(response, request, user["id"])
+    return response
+
+
+@app.post("/api/auth/switch")
+def auth_switch(request: Request, body: dict[str, Any] = Body(...)) -> JSONResponse:
+    """Demo only (SETU_DEMO_SWITCH=1, the default): re-sign-in as another demo user without the password."""
+    from core.audit import AuditEntry
+
+    k = K()
+    if not auth.demo_switch_enabled():
+        return JSONResponse({"error": "Switching user is turned off on this server. Sign out and sign in again."}, status_code=403)
+    target = next((u for u in k.users() if u["id"] == body.get("to")), None)
+    if target is None:
+        return JSONResponse({"error": "no such demo account"}, status_code=404)
+    k.audit.append(AuditEntry(actor=f"human:{target['id']}", action="auth.demo_switch", kind="system", outcome="ok",
+                              detail={"from": _me(request)}))
+    response = JSONResponse(auth.me(target))
+    auth.set_session(response, request, target["id"])
+    return response
+
+
+@app.post("/api/auth/logout")
+def auth_logout() -> JSONResponse:
+    response = JSONResponse({"ok": True})
+    auth.clear_session(response)
+    return response
 
 
 # ── bootstrap ─────────────────────────────────────────────────────────────────
@@ -172,9 +242,9 @@ def get_run(run_id: str) -> dict[str, Any]:
 
 
 @app.post("/api/runs")
-def start_run(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def start_run(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
-    principal = k.principal(body.get("user_id", "USR-101"))
+    principal = k.principal(_me(request))
     subject = body.get("subject_id")
     inputs = {"person_id": subject, **(body.get("inputs") or {})}
     run_id = k.orchestrator.start(body["workflow"], subject_id=subject, inputs=inputs, principal=principal,
@@ -190,7 +260,8 @@ def compensate(run_id: str, body: dict[str, Any] = Body(default={})) -> dict[str
 # ── human queue and receipts ──────────────────────────────────────────────────
 
 @app.get("/api/queue")
-def queue(status: str | None = "open", user_id: str | None = None) -> list[dict[str, Any]]:
+def queue(request: Request, status: str | None = "open", user_id: str | None = None) -> list[dict[str, Any]]:
+    # `user_id` is still accepted (and must be the signed-in person); without it the list is not personalised.
     k = K()
     viewer_roles = set(k.principal(user_id).roles) if user_id else set()
     items = k.queue.list(status or None)
@@ -205,20 +276,20 @@ def queue(status: str | None = "open", user_id: str | None = None) -> list[dict[
 
 
 @app.post("/api/queue/{item_id}/decide")
-def decide(item_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def decide(item_id: str, request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
-    return k.decide(item_id, body["user_id"], body["decision"], context_hash=body["context_hash"], note=body.get("note", ""),
+    return k.decide(item_id, _me(request), body["decision"], context_hash=body["context_hash"], note=body.get("note", ""),
                     values=body.get("values") or {}, channel=body.get("channel", "web"))
 
 
 @app.post("/api/queue/{item_id}/agent-attempt")
-def agent_attempt(item_id: str) -> dict[str, Any]:
+def agent_attempt(item_id: str, request: Request) -> dict[str, Any]:
     """Demo: an agent tries to decide a queue item. The kernel must refuse with 403."""
     from core.types import Principal
 
     k = K()
     item = k.queue.get(item_id)
-    agent = Principal(id="agent:exit@v1", kind="agent", on_behalf_of=k.principal("USR-101"))
+    agent = Principal(id="agent:exit@v1", kind="agent", on_behalf_of=k.principal(_me(request)))
     try:
         k.queue.decide(item_id, agent, "approve", context_hash_seen=item["context_hash"])
     except QueueError as exc:
@@ -290,13 +361,13 @@ def person(person_id: str) -> dict[str, Any]:
 
 
 @app.get("/api/dpdp/access/{person_id}")
-def dsr_access(person_id: str, user_id: str = "USR-106") -> dict[str, Any]:
-    return K().dpdp.access(person_id, f"human:{user_id}")
+def dsr_access(person_id: str, request: Request, user_id: str | None = None) -> dict[str, Any]:
+    return K().dpdp.access(person_id, f"human:{_me(request)}")
 
 
 @app.post("/api/dpdp/erase")
-def dsr_erase(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    return K().dpdp.erase(body["person_id"], body["field"], f"human:{body.get('user_id', 'USR-106')}")
+def dsr_erase(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    return K().dpdp.erase(body["person_id"], body["field"], f"human:{_me(request)}")
 
 
 @app.post("/api/dpdp/sweep")
@@ -512,24 +583,24 @@ def killswitch() -> dict[str, Any]:
 
 
 @app.post("/api/killswitch")
-def killswitch_set(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def killswitch_set(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
-    k.killswitch.set(body["scope"], body.get("target") or "*", bool(body["active"]), f"human:{body.get('user_id', 'USR-103')}",
+    k.killswitch.set(body["scope"], body.get("target") or "*", bool(body["active"]), f"human:{_me(request)}",
                      body.get("reason", ""))
     return {"switches": k.killswitch.all()}
 
 
 @app.post("/api/drill")
-def drill(body: dict[str, Any] = Body(default={})) -> dict[str, Any]:
-    results = K().reserved_drill(body.get("user_id", "USR-103"))
+def drill(request: Request, body: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+    results = K().reserved_drill(_me(request))
     return {"results": results, "all_refused": all(r["outcome"] == "refused" for r in results)}
 
 
 # ── conversational surface ────────────────────────────────────────────────────
 
 @app.post("/api/intent")
-def intent(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    return intents.handle(K(), body["user_id"], body["text"], body.get("channel", "web"))
+def intent(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    return intents.handle(K(), _me(request), body["text"], body.get("channel", "web"))
 
 
 # ── models, metrics, payload viewer ───────────────────────────────────────────
@@ -569,7 +640,7 @@ def provider_status() -> dict[str, Any]:
 
 
 @app.post("/api/provider/key")
-def provider_key(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def provider_key(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     """Validate a Groq key with the provider, then keep it in the git-ignored .env and switch to Groq."""
     from core.router.adapters import check_key
 
@@ -588,17 +659,17 @@ def provider_key(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k.routing.set_profile("groq")
     k.routing.key_status = {"state": "ok", "message": "Key accepted by Groq."}
     from core.audit import AuditEntry
-    k.audit.append(AuditEntry(actor=f"human:{body.get('user_id', 'USR-103')}", action="router.provider.key_set", kind="system",
+    k.audit.append(AuditEntry(actor=f"human:{_me(request)}", action="router.provider.key_set", kind="system",
                               outcome="ok", detail={"provider": "groq", "key_hint": f"…{key[-4:]}"}))
     return {"ok": True, "message": "Key accepted. Model steps now run on Groq.", "profile": "groq"}
 
 
 @app.post("/api/provider")
-def provider(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def provider(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
     k.routing.set_profile(body["profile"])
     from core.audit import AuditEntry
-    k.audit.append(AuditEntry(actor=f"human:{body.get('user_id', 'USR-103')}", action="router.profile.switch", kind="system",
+    k.audit.append(AuditEntry(actor=f"human:{_me(request)}", action="router.profile.switch", kind="system",
                               outcome="ok", detail={"profile": body["profile"]}))
     return {"profile": k.routing.active_profile}
 

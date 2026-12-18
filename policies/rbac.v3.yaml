@@ -1,0 +1,136 @@
+# Role → domain permissions, plus (v3) what each role sees in the console and which API
+# routes it may call. Pages and routes not listed here are open to every signed-in user;
+# module pages carry their own `roles` in apps/web/src/modules.ts and their routes check themselves.
+# An agent inherits domain permissions from the human it acts for,
+# intersected with its capability allow-list and its workflow step's scope.
+pack: rbac
+version: 3
+effective_from: 2026-01-01
+owner: hr_head
+description: Which roles may cause actions in which systems, see which console pages and call which API routes.
+
+defaults:
+  domain: null
+  page: null
+  route: null
+  home: false
+
+tables:
+  role_domains:
+    hr_business_partner: [it, admin, directory, payroll, mail, calendar, esign, onboarding, exit, leave, helpdesk, hr_record]
+    hr_head:             [it, admin, directory, payroll, mail, calendar, esign, onboarding, exit, leave, helpdesk, sourcing, hr_record]
+    finance_controller:  [payroll]
+    hiring_manager:      [sourcing, mail, calendar]
+    talent_acquisition_lead: [sourcing, mail, calendar, hr_record]
+    reporting_manager:   [calendar, leave]
+    employee:            [leave, helpdesk, calendar, hr_record]
+    it_lead:             [it]
+    legal:               []
+    dpo:                 []
+    ethics_officer:      []
+    posh_committee:      []
+    admin_ops:           [admin]
+    hr_ops:              [hr_record, exit, onboarding]
+    dept_head:           [hr_record]
+    candidate:           []
+
+  # HR sees every page and may call every route.
+  full_access_roles:
+    hr_head: true
+    hr_business_partner: true
+
+  # Console pages. "*" = every signed-in user. A page missing here is open to all.
+  page_roles:
+    story:      ["*"]
+    chat:       ["*"]
+    inbox:      ["*"]
+    overview:   [finance_controller, dept_head, hr_ops]
+    runs:       [hr_ops, it_lead, admin_ops, finance_controller, talent_acquisition_lead, hiring_manager, reporting_manager, dept_head]
+    talent:     [talent_acquisition_lead, hiring_manager, dept_head]
+    governance: [legal, dpo, ethics_officer]
+    workflows:  [hr_ops]
+    policies:   [legal, finance_controller, hr_ops, dpo]
+    privacy:    [dpo, legal]
+    audit:      [legal, dpo, ethics_officer, finance_controller]
+
+  # Where each role lands after signing in. A person with several roles lands on the first match.
+  home_page:
+    employee: chat
+    hr_head: overview
+    hr_business_partner: overview
+    reporting_manager: inbox
+    hiring_manager: inbox
+    dept_head: inbox
+    talent_acquisition_lead: talent
+    it_lead: inbox
+    admin_ops: inbox
+    hr_ops: inbox
+    finance_controller: inbox
+    legal: inbox
+    ethics_officer: inbox
+    posh_committee: inbox
+    dpo: privacy
+    default: story
+
+  # API routes that change governance or read sensitive history, as "METHOD /path/template".
+  # Only full-access roles plus the roles listed may call them. Unlisted routes: any signed-in user.
+  route_roles:
+    "POST /api/policies/{name}/activate":   []
+    "POST /api/workflows/{name}/activate":  []
+    "POST /api/reserved":                   []
+    "POST /api/provider":                   []
+    "POST /api/provider/key":               []
+    "POST /api/audit/tamper":               []
+    "POST /api/audit/repair":               []
+    "POST /api/demo/reset":                 ["*"]
+    "POST /api/killswitch":                 [legal, dpo, ethics_officer]
+    "POST /api/drill":                      [legal, dpo, ethics_officer]
+    "POST /api/runs/{run_id}/compensate":   [hr_ops]
+    "GET /api/audit":                       [legal, dpo, ethics_officer, finance_controller]
+    "GET /api/model-calls":                 [legal, dpo]
+    "GET /api/dpdp/access/{person_id}":     [dpo]
+    "POST /api/dpdp/erase":                 [dpo]
+    "POST /api/dpdp/sweep":                 [dpo]
+    "POST /api/dpdp/cross-purpose":         [dpo]
+
+derive:
+  - id: RBAC-001
+    name: allowed
+    when: "domain != None"
+    expr: "domain in lookup('role_domains', role, [])"
+  - id: RBAC-002
+    name: page_allowed
+    when: "page != None"
+    expr: "in_table('full_access_roles', role) or '*' in lookup('page_roles', page, ['*']) or role in lookup('page_roles', page, [])"
+  - id: RBAC-003
+    name: route_allowed
+    when: "route != None"
+    expr: "in_table('full_access_roles', role) or not in_table('route_roles', route) or '*' in lookup('route_roles', route) or role in lookup('route_roles', route)"
+  - id: RBAC-004
+    name: home_page
+    when: "home"
+    expr: "lookup('home_page', role)"
+
+tests:
+  - { given: { role: admin_ops, domain: admin }, expect: { allowed: true }, name: "admin ops can act in the admin system" }
+  - { given: { role: candidate, domain: hr_record }, expect: { allowed: false }, name: "a candidate reaches no internal system" }
+  - { given: { role: hr_business_partner, domain: it }, expect: { allowed: true } }
+  - { given: { role: hiring_manager, domain: payroll }, expect: { allowed: false } }
+  - { given: { role: employee, domain: it }, expect: { allowed: false }, name: "an employee cannot provision IT assets" }
+  - { given: { role: unknown_role, domain: it }, expect: { allowed: false }, name: "unknown roles get nothing" }
+  - { given: { role: employee, page: chat }, expect: { page_allowed: true }, name: "everyone can chat" }
+  - { given: { role: employee, page: audit }, expect: { page_allowed: false }, name: "an employee does not see the history log" }
+  - { given: { role: hr_business_partner, page: audit }, expect: { page_allowed: true }, name: "HR sees every page" }
+  - { given: { role: dpo, page: privacy }, expect: { page_allowed: true } }
+  - { given: { role: it_lead, page: governance }, expect: { page_allowed: false }, name: "IT does not see safety controls" }
+  - { given: { role: employee, page: exit-tasks }, expect: { page_allowed: true }, name: "module pages are gated by their own roles" }
+  - { given: { role: employee, route: "POST /api/reserved" }, expect: { route_allowed: false }, name: "only HR edits the reserved list" }
+  - { given: { role: legal, route: "POST /api/policies/{name}/activate" }, expect: { route_allowed: false } }
+  - { given: { role: hr_head, route: "POST /api/policies/{name}/activate" }, expect: { route_allowed: true } }
+  - { given: { role: dpo, route: "POST /api/dpdp/erase" }, expect: { route_allowed: true } }
+  - { given: { role: employee, route: "POST /api/demo/reset" }, expect: { route_allowed: true }, name: "anyone can reset the demo" }
+  - { given: { role: employee, route: "POST /api/intent" }, expect: { route_allowed: true }, name: "unlisted routes are open to signed-in users" }
+  - { given: { role: employee, home: true }, expect: { home_page: chat } }
+  - { given: { role: hr_head, home: true }, expect: { home_page: overview } }
+  - { given: { role: legal, home: true }, expect: { home_page: inbox } }
+  - { given: { role: candidate, home: true }, expect: { home_page: story } }

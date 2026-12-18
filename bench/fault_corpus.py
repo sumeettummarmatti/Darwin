@@ -55,6 +55,7 @@ def run_corpus(kernel, path: Path = CORPUS) -> dict[str, Any]:
             obj = kernel.devils_advocate.check_schedule(run_id=f"corpus-{case['id']}", step_id="act",
                                                   scheduled_for=s["scheduled_for"], should_be=s["should_be"])
             found = [obj] if obj else []
+            model_triggered = False
         else:
             wf = _workflow(case)
             step = wf.step("act")
@@ -65,6 +66,7 @@ def run_corpus(kernel, path: Path = CORPUS) -> dict[str, Any]:
                                              idem_key=f"corpus:{case['id']}:v1", scope=scope, raw_pii=set(case.get("raw_pii") or []),
                                              model_review=kernel.devils_advocate_model_review(run, step, agent))
             found = result.objections
+            model_triggered = result.model_used
         classes_rules = {o.cls for o in found if o.layer == "rules"}
         classes_model = {o.cls for o in found if o.layer == "model"}
         blocking = [o for o in found if o.severity in ("high", "medium")]
@@ -74,6 +76,7 @@ def run_corpus(kernel, path: Path = CORPUS) -> dict[str, Any]:
             "caught_by_rules": bool(expect and expect in classes_rules),
             "caught_by_model": bool(expect and expect in classes_model),
             "false_alarm": bool(case.get("clean") and blocking),
+            "model_triggered": model_triggered,
             "raised": sorted(classes_rules | classes_model),
         })
     planted = [r for r in rows if not r["clean"]]
@@ -90,6 +93,7 @@ def run_corpus(kernel, path: Path = CORPUS) -> dict[str, Any]:
         "false_alarm_rate": sum(r["false_alarm"] for r in clean) / len(clean) if clean else None,
         "judgement_cases": sum(r["judgement"] for r in planted),
         "judgement_caught": sum((r["caught_by_rules"] or r["caught_by_model"]) for r in planted if r["judgement"]),
+        "model_reviews": sum(r["model_triggered"] for r in rows),
         "model_profile": kernel.routing.active_profile,
         "rows": rows,
     }

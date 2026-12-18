@@ -17,6 +17,25 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
   "already booked"). Module scaffolding: `apps/api/routes/` loads every module's router automatically; `apps/web/src/modules.ts`
   registers module pages and menu entries. `reserved_decisions.v5` adds the Round 2 reserved actions; `rbac.v2` adds
   admin_ops, hr_ops, dept_head, candidate; demo users USR-112 (Admin), USR-113 (HR Ops), USR-114 (Head of Engineering).
+- 2026-12-19 · **Sign-in and roles.** A sign-in page replaces the "You are" dropdown. Demo accounts from `users.yaml`, one
+  demo password (`SETU_DEMO_PASSWORD`, PBKDF2-hashed), HMAC-signed session cookie, stdlib only. Every `/api/*` route needs
+  a session (401), a `user_id` that is not the session user is refused (403, session wins), and `rbac.v3` adds
+  `page_roles`, `route_roles`, `home_page` and `full_access_roles`. Each role lands on its own home page; the menu shows
+  only its pages; a hidden page says "Why can't I see this?" with the rule ID and pack version. "Demo: switch user" stays
+  for judges (`SETU_DEMO_SWITCH=0` turns it off). Module routes use `Depends(current_user)` from `apps/api/auth.py`.
+  Basic auth at the proxy stays in front. Test: `tests/contract/test_auth.py` calls every `/api/*` route signed out.
+- 2026-12-19 · **Devil's Advocate gate A: model only behind a measured trigger** (core change, own commit). On Groq the
+  v1 gate escalated 62% of exit runs, with 9% precision and no defect caught that the rules missed
+  (`bench/results/groq.md`). Now every class a rule can decide is decided by rules alone. The model is asked only when
+  the trigger declared in `skills/devils_advocate_review/manifest.yaml` fires (`trigger.unchecked_facts_at_least: 1`:
+  the run carries facts no rule on the step reads and no person decided), and a model objection counts only if its
+  evidence names one of those facts. No trigger declared = rules-only.
+  Measured on the simulator (`make bench`): exit and onboarding automation unchanged (81% / 98%, 0% / 11% escalated);
+  Devil's Advocate cost ₹0.0806 → ₹0.0062 (27% → 2% of run cost). The model is now asked on 2 of 20 corpus cases (the two
+  judgement cases); previously on all 17 that reach gate A. Fault corpus before → after: rules 88% → 88%, rules + model 88% → 88%,
+  judgement-only 0/2 → 0/2 (the simulator reviewer never objects), false alarms 0% → 0%. A new test with a noisy stand-in
+  model (objects to everything) shows it cannot raise a false alarm on a clean step. **Open: the Groq re-run is pending
+  a key**; until then the Groq exit number in `bench/results/groq.md` is the old gate's.
 
 ### Shrujanna
 
