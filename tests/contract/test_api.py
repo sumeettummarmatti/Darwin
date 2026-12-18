@@ -80,3 +80,10 @@ def test_workflow_editor_checks_like_hrx_validate(client):
     # Saving without bumping the version is refused, so running processes keep their version.
     refused = client.post("/api/workflows/exit/activate", json={"yaml": added}).json()
     assert not refused["ok"] and "version" in refused["reason"]
+
+
+def test_module_routes_load_automatically_before_the_web_console(client):
+    """A file in apps/api/routes/ is served without editing server.py, and is not swallowed by the SPA catch-all."""
+    r = client.get("/api/modules")
+    assert r.status_code == 200
+    assert "modules" in r.json()["modules"]

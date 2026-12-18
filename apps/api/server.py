@@ -656,6 +656,15 @@ def mock_http(system: str, op: str, payload: dict[str, Any] = Body(default={})) 
         return JSONResponse({"error": str(exc)}, status_code=exc.status)
 
 
+# ── module routes (apps/api/routes/*.py, loaded automatically) ────────────────
+# Each HR module adds its own file there; this file does not change per module.
+# Must stay above the web console's catch-all route.
+
+from apps.api.routes import include_module_routers  # noqa: E402
+
+LOADED_MODULES = include_module_routers(app)
+
+
 # ── the web console (built SPA) ───────────────────────────────────────────────
 
 @app.get("/{path:path}", include_in_schema=False)
