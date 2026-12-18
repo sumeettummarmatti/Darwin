@@ -1,7 +1,7 @@
 """Exit v2 API: exit cases, clearance task cards, the F&F dashboard.
 
-The logic lives in `_exit_v2_service.py`; this file is the HTTP surface. `user_id` is taken the same way as
-`/api/queue` and `/api/intent` take it, so the login work can tighten it in one place later.
+The logic lives in `_exit_v2_service.py`; this file is the HTTP surface. Who is acting is always the signed-in
+person (`Depends(current_user)`); a `user_id` in a request is ignored here and refused by the guard if it differs.
 """
 from __future__ import annotations
 
@@ -10,9 +10,10 @@ import threading
 import time
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import Response
 
+from apps.api.auth import current_user
 from apps.api.routes import _exit_v2_service as svc
 from apps.api.routes import kernel
 
@@ -53,56 +54,56 @@ router.add_event_handler("startup", _start_sweeper)
 
 
 @router.post("/cases")
-def start_exit(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def start_exit(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> dict[str, Any]:
     """Start a voluntary exit for someone, or raise an involuntary one (reason + evidence note)."""
     k = kernel()
-    return _call(svc.start_case, k, user_id=body.get("user_id", "USR-101"), person_id=body["person_id"],
+    return _call(svc.start_case, k, user_id=user["id"], person_id=body["person_id"],
                  exit_type=body.get("exit_type", "voluntary"), reason=body.get("reason") or None,
                  evidence_note=body.get("evidence_note") or "", proposed_last_day=body.get("proposed_last_day") or None,
                  letter_text=body.get("letter_text") or "", requested_last_day=body.get("requested_last_day") or None)
 
 
 @router.get("/cases")
-def cases() -> list[dict[str, Any]]:
+def cases(user: dict = Depends(current_user)) -> list[dict[str, Any]]:
     return _call(svc.list_cases, kernel())
 
 
 @router.get("/cases/{case_id}")
-def case(case_id: str) -> dict[str, Any]:
+def case(case_id: str, user: dict = Depends(current_user)) -> dict[str, Any]:
     return _call(svc.case_detail, kernel(), case_id)
 
 
 @router.get("/tasks")
-def my_tasks(user_id: str = "USR-109") -> dict[str, Any]:
-    """Clearance cards for the teams this user belongs to (IT, Admin, HR Ops, Payroll)."""
-    return _call(svc.my_tasks, kernel(), user_id)
+def my_tasks(user: dict = Depends(current_user)) -> dict[str, Any]:
+    """Clearance cards for the teams the signed-in person belongs to (IT, Admin, HR Ops, Payroll)."""
+    return _call(svc.my_tasks, kernel(), user["id"])
 
 
 @router.post("/cases/{case_id}/tasks/{task}")
-def acknowledge(case_id: str, task: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def acknowledge(case_id: str, task: str, body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> dict[str, Any]:
     """Mark a card done, or say it can't be completed and why (a reason from the exit_clearance policy)."""
-    return _call(svc.acknowledge, kernel(), user_id=body["user_id"], case_id=case_id, task=task,
+    return _call(svc.acknowledge, kernel(), user_id=user["id"], case_id=case_id, task=task,
                  outcome=body.get("outcome", "done"), reason=body.get("reason"), reason_text=body.get("reason_text") or "",
                  note=body.get("note") or "", idempotency_key=body.get("idempotency_key"))
 
 
 @router.post("/cases/{case_id}/letters/send")
-def send_letters(case_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    return _call(svc.send_letters, kernel(), user_id=body["user_id"], case_id=case_id)
+def send_letters(case_id: str, user: dict = Depends(current_user)) -> dict[str, Any]:
+    return _call(svc.send_letters, kernel(), user_id=user["id"], case_id=case_id)
 
 
 @router.post("/sweep")
-def sweep() -> dict[str, int]:
+def sweep(user: dict = Depends(current_user)) -> dict[str, int]:
     """Run the F&F reminder sweep now (it also runs on its own every few seconds)."""
     return _call(svc.sweep, kernel())
 
 
 @router.get("/dashboard")
-def dashboard() -> dict[str, Any]:
+def dashboard(user: dict = Depends(current_user)) -> dict[str, Any]:
     return _call(svc.dashboard, kernel())
 
 
 @router.get("/dashboard.csv")
-def dashboard_csv() -> Response:
+def dashboard_csv(user: dict = Depends(current_user)) -> Response:
     text = _call(svc.dashboard_csv, kernel())
     return Response(text, media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="exit-cases.csv"'})

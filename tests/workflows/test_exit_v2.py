@@ -217,18 +217,29 @@ def test_api_routes(tmp_path, monkeypatch):
     from apps.api import server
     server.holder.kernel = None
     with TestClient(server.app) as client:
+        def login(user_id):
+            assert client.post("/api/auth/login", json={"user_id": user_id, "password": "demo1234"}).status_code == 200
+
+        assert client.get("/api/exit_v2/dashboard").status_code == 401
+        login("USR-103")
         dash = client.get("/api/exit_v2/dashboard").json()
         assert dash["cards"]["open_exits"] == 6
         assert client.get("/api/exit_v2/dashboard.csv").headers["content-type"].startswith("text/csv")
-        cards = client.get("/api/exit_v2/tasks", params={"user_id": IT}).json()["cards"]
+        login(IT)
+        cards = client.get("/api/exit_v2/tasks").json()["cards"]
         blocked = next(c for c in cards if c["case_id"] == "EXC-1005")
         assert blocked["state"] == "blocked"
-        r = client.post("/api/exit_v2/cases/EXC-1005/tasks/clearance_it", json={"user_id": ADMIN, "outcome": "done"})
-        assert r.status_code == 403
-        r = client.post("/api/exit_v2/cases/EXC-1005/tasks/clearance_it", json={"user_id": IT, "outcome": "done"})
+        # A user_id that is not the signed-in person is refused by the guard.
+        assert client.post("/api/exit_v2/cases/EXC-1005/tasks/clearance_it", json={"user_id": ADMIN, "outcome": "done"}).status_code == 403
+        login(ADMIN)
+        r = client.post("/api/exit_v2/cases/EXC-1005/tasks/clearance_it", json={"outcome": "done"})
+        assert r.status_code == 403                    # Admin cannot clear IT's card
+        login(IT)
+        r = client.post("/api/exit_v2/cases/EXC-1005/tasks/clearance_it", json={"outcome": "done"})
         assert r.status_code == 200
         assert client.get("/api/exit_v2/cases/EXC-1005").json()["tasks"][0]["state"] == "done"
-        r = client.post("/api/exit_v2/cases", json={"user_id": "USR-113", "person_id": "EMP-5030"})
+        login(HR_OPS)
+        r = client.post("/api/exit_v2/cases", json={"person_id": "EMP-5030"})
         assert r.status_code == 403                    # HR Ops can clear, not start an exit
     server.holder.kernel.store.close()
     server.holder.kernel = None
