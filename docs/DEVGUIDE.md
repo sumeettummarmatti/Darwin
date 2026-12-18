@@ -197,3 +197,19 @@ Then add `collect_materials` to `mark_exited`'s `needs:`.
 - [ ] Pack has tests; no rule in a prompt; no model in a deterministic step
 - [ ] Reserved actions in the registry; idempotency keys on every side effect
 - [ ] Synthetic data only, fixtures included
+
+---
+
+## Adding a whole module (Round 2)
+
+A module (exit tasks, performance, recruitment, …) is the usual workflow + rules file + skill, plus its own API routes and screen.
+None of these needs an edit to a shared file:
+
+1. **API routes:** create `apps/api/routes/<module>.py` with `router = APIRouter(prefix="/api/<module>")`. The server loads it
+   automatically, ahead of the web console. Use `from apps.api.routes import kernel` to reach the platform. See
+   `apps/api/routes/modules.py` for the smallest example; `GET /api/modules` lists what loaded.
+2. **Screen:** add `apps/web/src/pages/<Module>.tsx` and one entry in `apps/web/src/modules.ts`
+   (`id`, `label`, `icon`, optional `group` and `roles`). The menu and page switch pick it up.
+3. **Reserved decisions:** the Round 2 actions are already in `policies/reserved_decisions.v5.yaml`. Need a new one?
+   Ask the owner of that file rather than adding a v6 in parallel.
+4. **Engine:** if it seems to need `core/`, write it in `docs/CORE_REQUESTS.md` first.

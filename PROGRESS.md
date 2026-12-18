@@ -6,6 +6,24 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## Round 2 (from 2026-12-19): team of two
+
+Plan: `HR_Autopilot_TEAM_PLAN.md` (shared outside the repo). Sumeet owns `core/`, shared files and platform features;
+Shrujanna owns modules built as workflow + rules + skill + screen. Engine change requests go in `docs/CORE_REQUESTS.md`.
+
+### Sumeet
+
+- 2026-12-19 · M0 done: chat fixes committed (balance lookups survive a paused helpdesk; repeated leave requests say
+  "already booked"). Module scaffolding: `apps/api/routes/` loads every module's router automatically; `apps/web/src/modules.ts`
+  registers module pages and menu entries. `reserved_decisions.v5` adds the Round 2 reserved actions; `rbac.v2` adds
+  admin_ops, hr_ops, dept_head, candidate; demo users USR-112 (Admin), USR-113 (HR Ops), USR-114 (Head of Engineering).
+
+### Shrujanna
+
+- (start here)
+
+---
+
 ## Status at a glance
 
 | | |
