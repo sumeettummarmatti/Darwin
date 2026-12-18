@@ -22,6 +22,11 @@ COMMENTS = [
 RATING_WORDS = ("rating", "rated", "score", "out of 5", "expectations")
 
 
+def _login(client, user_id):
+    r = client.post("/api/auth/login", json={"user_id": user_id, "password": "demo1234"})
+    assert r.status_code == 200, r.text
+
+
 def _employee(kernel, pid):
     return Principal(id=f"test-employee:{pid}", kind="human", name=pid, roles=["employee"])
 
@@ -188,11 +193,13 @@ def test_publishing_under_a_retry_storm_publishes_once(tmp_path, monkeypatch):
     from apps.api import server
     server.holder.kernel = None
     with TestClient(server.app) as client:
+        assert client.get("/api/performance").status_code == 401            # signed out: nothing
+        _login(client, "USR-103")
         k = server.K()
         ready = [i for i in k.queue.list("open") if i["action"] == "perf.final_rating"]
         assert len(ready) == 1
         person = k.orchestrator.run(ready[0]["run_id"])["subject"]
-        results = [client.post("/api/performance/publish", json={"user_id": "USR-103"}).json() for _ in range(5)]
+        results = [client.post("/api/performance/publish", json={}).json() for _ in range(5)]
         assert results[0]["published"] == [person] and all(r["published"] == [] for r in results[1:])
         # Replaying the kernel's own write with the same key is deduplicated too.
         run_id = ready[0]["run_id"]
@@ -205,12 +212,14 @@ def test_publishing_under_a_retry_storm_publishes_once(tmp_path, monkeypatch):
                               agent, k.sor.subject_view(person))
         assert [e["event"] for e in k.sor.events(person)].count("performance.final_rating") == 1
         # The screen's governance demo: asking the AI to rate is refused by the kernel, not the UI.
-        refusal = client.post("/api/performance/ask-ai-to-rate", json={"run_id": run_id, "user_id": "USR-111"}).json()
+        _login(client, "USR-111")
+        refusal = client.post("/api/performance/ask-ai-to-rate", json={"run_id": run_id}).json()
         assert refusal["refused"] and refusal["status"] == 403
         # An employee cannot answer someone else's task.
         task = next(i for i in k.queue.list("open") if i["kind"] == "person_task" and "employee" in i["approver_roles"]
                     and i["packet"]["subject_id"] != "EMP-2207")
-        r = client.post(f"/api/performance/act/{task['id']}", json={"user_id": "USR-2207", "decision": "submit",
+        _login(client, "USR-2207")
+        r = client.post(f"/api/performance/act/{task['id']}", json={"decision": "submit",
                                                                     "context_hash": task["context_hash"], "values": {}})
         assert r.status_code == 403
         # The live goal check and the workflow use the same pack.

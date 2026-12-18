@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 
+from apps.api.auth import current_user
 from apps.api.routes import kernel
 from core.queue import QueueError
 from core.types import Principal, ProposedAction
@@ -61,13 +62,6 @@ def _policy_view(k: Any) -> dict[str, Any]:
         "pip": t["pip"],
         "pip_outcomes": t["pip_outcomes"],
     }
-
-
-def _user(k: Any, user_id: str) -> dict[str, Any]:
-    user = next((u for u in k.users() if u["id"] == user_id), None)
-    if user is None:
-        raise HTTPException(404, f"unknown user {user_id}")
-    return user
 
 
 def _latest_runs(k: Any, workflow: str) -> dict[str, dict[str, Any]]:
@@ -152,9 +146,8 @@ def _pip_row(k: Any, run: dict[str, Any]) -> dict[str, Any]:
 # ── reads ─────────────────────────────────────────────────────────────────────
 
 @router.get("")
-def overview(user_id: str = "USR-101") -> dict[str, Any]:
+def overview(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     k = kernel()
-    user = _user(k, user_id)
     policy = _policy_view(k)
     labels = policy["rating_labels"]
     reviews = [_review_row(k, run, labels) for run in _latest_runs(k, REVIEW).values()]
@@ -176,20 +169,19 @@ def overview(user_id: str = "USR-101") -> dict[str, Any]:
 
 
 @router.post("/goals/check")
-def check_goals(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def check_goals(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     """The live 'weights add to 100' check. Same counts, same pack as the workflow; not logged (a preview)."""
     k = kernel()
     facts = goal_facts(body.get("goals") or [])
-    decision = k.pdp.evaluate("performance", {"check": "goals", **facts}, actor="human:preview", audit=False)
+    decision = k.pdp.evaluate("performance", {"check": "goals", **facts}, actor=f"human:{user['id']}", audit=False)
     return {"facts": facts, "outputs": decision.outputs, "ok": bool(decision.outputs.get("goals_ok")), "pack": decision.pack_ref}
 
 
 # ── employee actions ──────────────────────────────────────────────────────────
 
 @router.post("/goals")
-def submit_goals(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def submit_goals(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     k = kernel()
-    user = _user(k, body["user_id"])
     person_id = user.get("person_id")
     if not person_id:
         raise HTTPException(403, "only an employee can propose their own goals")
@@ -210,11 +202,10 @@ def submit_goals(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
 # ── any person's turn: hand it to the kernel ─────────────────────────────────
 
 @router.post("/act/{item_id}")
-def act(item_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def act(item_id: str, body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     """A person answers the task or decision in front of them. The kernel checks their role and the
     context hash; this route only adds that an employee task belongs to that employee."""
     k = kernel()
-    user = _user(k, body["user_id"])
     item = k.queue.get(item_id)
     if item["kind"] == "person_task" and "employee" in item["approver_roles"]:
         if item["packet"].get("subject_id") != user.get("person_id"):
@@ -232,12 +223,12 @@ def act(item_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
 
 
 @router.post("/ask-ai-to-rate")
-def ask_ai_to_rate(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def ask_ai_to_rate(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     """Governance demo: the AI is asked to rate. The kernel refuses (perf.rate is reserved) and logs it."""
     k = kernel()
     run = k.orchestrator.run(body["run_id"])
     agent = Principal(id="agent:performance_review@v1", kind="agent", name="performance agent",
-                      on_behalf_of=k.principal(body.get("user_id", "USR-102")))
+                      on_behalf_of=k.principal(user["id"]))
     result = k.executor.submit(ProposedAction(action="perf.rate", args={"run": run["id"], "rating": "suggested by AI"},
                                               idem_key=f"ai-rate:{run['id']}", run_id=run["id"], subject_id=run["subject"],
                                               workflow=REVIEW, skill="perf.feedback_summary"),
@@ -249,11 +240,10 @@ def ask_ai_to_rate(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
 # ── HR actions ────────────────────────────────────────────────────────────────
 
 @router.post("/publish")
-def publish(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def publish(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     """Publish every calibrated rating that is ready. Each one is its own reserved decision with its own
     receipt; pressing the button twice (or a retried request) finds nothing left to publish."""
     k = kernel()
-    user = _user(k, body["user_id"])
     published, skipped = [], []
     for item in [i for i in k.queue.list("open") if i["action"] == "perf.final_rating"]:
         run = k.orchestrator.run(item["run_id"])
@@ -271,9 +261,8 @@ def publish(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
 
 
 @router.post("/pip")
-def start_pip(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def start_pip(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     k = kernel()
-    user = _user(k, body["user_id"])
     if not {"hr_business_partner", "hr_head"} & set(user["roles"]):
         raise HTTPException(403, "only HR can start an improvement plan")
     person_id = body["person_id"]
