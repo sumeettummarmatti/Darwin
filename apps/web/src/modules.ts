@@ -1,0 +1,23 @@
+// HR modules register their screens here. Add one entry per page; App.tsx reads this
+// list to build the navigation and the page switch, so a new module never edits App.tsx.
+//
+// Example:
+//   import ExitTasks from "./pages/ExitTasks";
+//   import { ClipboardCheck } from "lucide-react";
+//   { id: "exit-tasks", label: "Exit tasks", icon: ClipboardCheck, group: "Work", component: ExitTasks,
+//     roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller", "hr_business_partner"] },
+//
+// `roles` (optional): only people with at least one of these roles see the page in the menu.
+// Leave it out to show the page to everyone. The backend still checks every request.
+import type { ComponentType } from "react";
+
+export type ModulePage = {
+  id: string;
+  label: string;
+  icon: ComponentType<{ size?: number }>;
+  group?: string;
+  component: ComponentType<{ arg: string | null }>;
+  roles?: string[];
+};
+
+export const MODULES: ModulePage[] = [];

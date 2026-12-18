@@ -16,6 +16,7 @@ import Talent from "./pages/Talent";
 import Workflows from "./pages/Workflows";
 import { ProviderKey } from "./components/ProviderKey";
 import { PageBoundary } from "./components/PageBoundary";
+import { MODULES } from "./modules";
 
 const PAGES: { id: string; label: string; icon: any; group?: string }[] = [
   { id: "story", label: "Start here", icon: BookOpenText },
@@ -77,8 +78,12 @@ export default function App() {
     go("story");
   }
 
-  const Page = { overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
-    policies: Policies, privacy: Privacy, audit: Audit, talent: Talent, workflows: Workflows }[page] || Story;
+  // Module pages (modules.ts) join the built-in ones; `roles` hides a page from people who can't use it.
+  const modules = MODULES.filter((m) => !m.roles || m.roles.some((r) => user.roles.includes(r)));
+  const nav = [...PAGES, ...modules];
+  const Page = ({ overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
+    policies: Policies, privacy: Privacy, audit: Audit, talent: Talent, workflows: Workflows } as Record<string, any>)[page]
+    || modules.find((m) => m.id === page)?.component || Story;
 
   let lastGroup: string | undefined;
   return (
@@ -86,7 +91,7 @@ export default function App() {
       <div className="shell">
         <nav className="nav" aria-label="Main">
           <div className="brand"><span className="wordmark">HR Autopilot</span></div>
-          {PAGES.map((p) => {
+          {nav.map((p) => {
             const header = p.group && p.group !== lastGroup ? <div key={p.group} className="section">{p.group}</div> : null;
             if (p.group) lastGroup = p.group;
             const Icon = p.icon;
