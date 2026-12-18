@@ -6,9 +6,17 @@ async function call<T = Json>(method: string, path: string, body?: unknown): Pro
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
+    credentials: "same-origin", // the session cookie
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data && (data.error || data.detail)) || `${res.status} ${res.statusText}`);
+  if (!res.ok) {
+    // A 401 means the session ended (expired, signed out elsewhere, server restarted): show the sign-in page.
+    if (res.status === 401 && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("setu:signed-out"));
+    const err: Error & { status?: number; why?: any } = new Error((data && (data.error || data.detail)) || `${res.status} ${res.statusText}`);
+    err.status = res.status;
+    err.why = data?.why; // for a refusal: the rbac rule and pack version that decided it
+    throw err;
+  }
   return data as T;
 }
 
