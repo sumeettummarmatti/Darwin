@@ -1,0 +1,245 @@
+# Exit v2: the process as TBO described it (Round 2, module exit_v2).
+#
+# The platform starts new runs on the highest version of a workflow, so every new exit uses this file;
+# runs already started on v1 finish on v1 (a run keeps the version it started with).
+#
+# Voluntary:   manager, then HR accept the resignation -> notice period by rule -> clearance cards -> F&F.
+# Involuntary: HR raises the case with a reason and an evidence note -> HR Head, then Legal (always both,
+#              discipline.terminate in the reserved registry) -> clearance cards -> F&F.
+#
+# Clearance cards are people's tasks, not system calls: IT, Admin and HR Ops each confirm their own card
+# (exit.clearance_it / _admin / _hr_ops). Payroll's F&F sign-off unlocks only when all three are done.
+# Numbers (lead time, F&F target, amber day, reasons) live in policies/exit_clearance.v1.yaml.
+# Reminders and escalations on the F&F clock are sent by the exit_v2 module (apps/api/routes/_exit_v2_service.py).
+workflow: exit
+version: 2
+service_line: exit
+description: Resignation or termination, through clearance by IT, Admin and HR Ops, to a final settlement signed by Payroll.
+principal: agent:exit
+trigger:
+  events: [exit.resignation_submitted, exit.involuntary_raised]
+  intents: [exit.resign]
+inputs:
+  person_id: { type: string }
+  exit_type: { type: string, default: voluntary }          # voluntary | involuntary
+  reason: { type: string, default: null }                   # involuntary only: a code from exit_clearance
+  evidence_note: { type: string, default: "" }              # involuntary only: HR's note for HR Head and Legal
+  proposed_last_day: { type: date, default: "{{today}}" }   # involuntary only: HR's proposal; the deciders set it
+  letter_text: { type: string, default: "" }
+  resignation_date: { type: date, default: "{{today}}" }
+  requested_last_day: { type: date, default: null }
+metrics:
+  budget_inr_per_run: 2.50
+  target_automation_rate: 0.60
+
+steps:
+  # ── intake ──────────────────────────────────────────────────────────────
+  - id: check_case
+    title: Check the case against the exit rules
+    skill: policy.compute
+    deterministic: true
+    args:
+      pack: exit_clearance
+      facts:
+        exit_type: "{{inputs.exit_type}}"
+        reason: "{{inputs.reason}}"
+        evidence_note_chars: "{{len(inputs.evidence_note or '')}}"
+
+  - id: screen_letter
+    title: Screen letter for route-only matters
+    skill: intake.screen
+    deterministic: true
+    args: { text: "{{inputs.letter_text}}" }        # empty for an involuntary case: nothing to route
+
+  - id: route_grievance
+    title: Route grievance and stop
+    route_only: true
+    action: grievance.complaint
+    when: "steps.screen_letter.route_only == True"
+    needs: [screen_letter]
+    args: { source_ref: "{{run.id}}:letter_text" }
+
+  # ── voluntary: prepare, then the manager and HR accept ────────────────────
+  - id: compute_notice
+    title: Compute notice period by rule
+    skill: policy.compute
+    deterministic: true
+    when: "inputs.exit_type == 'voluntary'"
+    needs: [check_case]
+    args:
+      pack: notice_period
+      facts:
+        employment_type: "{{subject.employment_type}}"
+        grade: "{{subject.grade}}"
+        state: "{{subject.location}}"
+        contract_notice_days: "{{subject.contract_notice_days}}"
+        resignation_date: "{{inputs.resignation_date}}"
+        requested_last_day: "{{inputs.requested_last_day}}"
+        basic_monthly: "{{subject.basic_monthly}}"
+
+  - id: compute_settlement_preview
+    title: Preview settlement by rule (gratuity, encashment)
+    skill: policy.compute
+    deterministic: true
+    when: "inputs.exit_type == 'voluntary'"
+    needs: [compute_notice]
+    args:
+      pack: settlement
+      facts:
+        date_of_joining: "{{subject.date_of_joining}}"
+        last_working_day: "{{steps.compute_notice.last_working_day}}"
+        basic_monthly: "{{subject.basic_monthly}}"
+        earned_leave_balance: "{{get(subject.leave_balance, 'earned', 0)}}"
+
+  - id: prepare_packet
+    title: Prepare decision packet
+    skill: exit.prepare_packet
+    when: "inputs.exit_type == 'voluntary'"
+    needs: [compute_notice, compute_settlement_preview]
+
+  - id: accept_resignation
+    title: Accept resignation
+    reserved: true
+    action: exit.accept_resignation            # the reporting manager, then HR
+    when: "inputs.exit_type == 'voluntary'"
+    needs: [prepare_packet]
+    question: "Accept {{subject.display_name}}'s resignation with a last working day of {{steps.compute_notice.last_working_day}}?"
+    packet_from: [compute_notice, compute_settlement_preview, prepare_packet]
+    decision_fields: { last_working_day: date }
+    export:
+      last_working_day: "outputs.last_working_day if get(outputs, 'last_working_day') else steps.compute_notice.last_working_day"
+
+  - id: notice_buyout
+    title: Notice-period buyout
+    reserved: true
+    action: exit.notice_buyout_agree
+    when: "inputs.exit_type == 'voluntary' and inputs.requested_last_day != None and get(steps.compute_notice, 'shortfall_days', 0) > 0"
+    needs: [accept_resignation]
+    question: "Agree a buyout of {{steps.compute_notice.shortfall_days}} notice days (₹{{steps.compute_notice.buyout_amount}}) so {{subject.display_name}} can leave on {{inputs.requested_last_day}}?"
+    packet_from: [compute_notice]
+    export:
+      last_working_day: "inputs.requested_last_day"
+      notice_buyout_days: "steps.compute_notice.shortfall_days"
+
+  # ── involuntary: HR Head, then Legal. Always both. ──────────────────────
+  - id: terminate
+    title: End employment (involuntary)
+    reserved: true
+    action: discipline.terminate               # hr_head, then legal: sequential, no policy relaxes it
+    when: "inputs.exit_type == 'involuntary'"
+    needs: [check_case]
+    question: "End {{subject.display_name}}'s employment for {{lower(steps.check_case.reason_label)}}, with a last working day of {{inputs.proposed_last_day}}?"
+    summary: "HR raised this case. Evidence note: {{inputs.evidence_note}}"
+    packet_from: [check_case]
+    decision_fields: { last_working_day: date }
+    export:
+      last_working_day: "outputs.last_working_day if get(outputs, 'last_working_day') else inputs.proposed_last_day"
+
+  # ── clearance: three people's cards, opened together ────────────────────
+  - id: open_clearance
+    title: Open the clearance cards for IT, Admin and HR Ops
+    connector: hr.record
+    action: record_event
+    needs: [check_case, accept_resignation, terminate]
+    schedule_at: "{{add_days(facts.last_working_day, -steps.check_case.clearance_lead_days)}} 00:00"
+    args:
+      person_id: "{{subject.id}}"
+      event: exit.clearance_opened
+      payload: { last_working_day: "{{facts.last_working_day}}" }
+    idempotency_key: "exit:{{subject.id}}:clearance_open:v2"
+
+  - id: clearance_it
+    title: Collect laptop and accessories
+    reserved: true
+    action: exit.clearance_it
+    needs: [open_clearance]
+    question: "Have you collected {{subject.display_name}}'s laptop and accessories (last working day {{facts.last_working_day}})?"
+    summary: "IT clearance. When you confirm, HR Autopilot suspends the email account after the last working day."
+    packet_from: [check_case]
+
+  - id: clearance_admin
+    title: Deactivate access card and collect ID
+    reserved: true
+    action: exit.clearance_admin
+    needs: [open_clearance]
+    question: "Have you deactivated {{subject.display_name}}'s access card and collected the ID card (last working day {{facts.last_working_day}})?"
+    summary: "Admin clearance."
+    packet_from: [check_case]
+
+  - id: clearance_hr_ops
+    title: Exit interview and documents
+    reserved: true
+    action: exit.clearance_hr_ops
+    needs: [open_clearance]
+    question: "Is {{subject.display_name}}'s exit interview done and are the exit documents complete (last working day {{facts.last_working_day}})?"
+    summary: "HR Ops clearance."
+    packet_from: [check_case]
+
+  # ── automatic system step after IT confirms ─────────────────────────────
+  - id: suspend_email
+    title: Suspend (not delete) email after the last working day
+    connector: directory
+    action: suspend_account
+    needs: [clearance_it]
+    schedule_at: "{{facts.last_working_day}} 23:30"
+    args: { employee_ref: "{{subject.email}}", effective_at: "{{facts.last_working_day}}T23:30" }
+    idempotency_key: "exit:{{subject.id}}:email:v1"
+
+  # ── settle: Payroll unlocks only after IT, Admin and HR Ops ─────────────
+  - id: compute_settlement
+    title: Compute final settlement by rule
+    skill: policy.compute
+    deterministic: true
+    needs: [accept_resignation, notice_buyout, terminate]
+    args:
+      pack: settlement
+      facts:
+        date_of_joining: "{{subject.date_of_joining}}"
+        last_working_day: "{{facts.last_working_day}}"
+        basic_monthly: "{{subject.basic_monthly}}"
+        earned_leave_balance: "{{get(subject.leave_balance, 'earned', 0)}}"
+
+  - id: prepare_settlement
+    title: Prepare settlement draft in payroll
+    connector: payroll
+    action: prepare_settlement
+    needs: [compute_settlement, clearance_it, clearance_admin, clearance_hr_ops]
+    args:
+      employee_ref: "{{subject.id}}"
+      bank_account_token: "{{subject.bank_account_token}}"
+      gratuity: "{{steps.compute_settlement.gratuity_amount}}"
+      leave_encashment: "{{steps.compute_settlement.leave_encashment}}"
+      total: "{{steps.compute_settlement.settlement_total}}"
+      due_by: "{{steps.compute_settlement.fnf_due_by}}"
+    idempotency_key: "exit:{{subject.id}}:settlement:v1"
+
+  - id: payroll_sign_off
+    title: Payroll F&F sign-off
+    reserved: true
+    action: payroll.sign_off
+    needs: [prepare_settlement, clearance_it, clearance_admin, clearance_hr_ops]
+    question: "Sign off the final settlement of ₹{{steps.compute_settlement.settlement_total}} for {{subject.display_name}}? IT, Admin and HR Ops have all cleared."
+    packet_from: [compute_settlement]
+
+  # ── close: letters are drafted and held for HR to send ──────────────────
+  - id: draft_letters
+    title: Draft relieving and experience letters (held for HR to send)
+    skill: exit.draft_letters
+    deterministic: true
+    needs: [payroll_sign_off]
+
+  - id: mark_exited
+    title: Mark exited in the record
+    connector: hr.record
+    action: mark_exited
+    needs: [payroll_sign_off, suspend_email, draft_letters]
+    args: { person_id: "{{subject.id}}", last_working_day: "{{facts.last_working_day}}" }
+    idempotency_key: "exit:{{subject.id}}:exited:v1"
+
+  - id: start_retention
+    title: Start DPDP retention clocks
+    connector: hr.record
+    action: start_retention
+    needs: [mark_exited]
+    args: { person_id: "{{subject.id}}", from_date: "{{facts.last_working_day}}" }
+    idempotency_key: "exit:{{subject.id}}:retention:v1"
