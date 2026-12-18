@@ -58,6 +58,36 @@ CREATE TABLE IF NOT EXISTS suppression_list (
     identity_hash TEXT PRIMARY KEY, reason TEXT NOT NULL, at TEXT NOT NULL
 );
 
+-- ── organisation: company → legal entity → branch; departments; positions ───
+-- Additive. `people.attrs` keeps org_unit / location / grade / manager_id for the
+-- workflows that read them; core/org.py keeps both in step when it places a person.
+CREATE TABLE IF NOT EXISTS org_companies (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS org_entities (       -- legal entities (registration numbers are synthetic)
+    id TEXT PRIMARY KEY, company_id TEXT NOT NULL, name TEXT NOT NULL, country TEXT NOT NULL,
+    state TEXT, pan TEXT, tan TEXT, pf_registration TEXT, kind TEXT
+);
+CREATE TABLE IF NOT EXISTS org_branches (
+    id TEXT PRIMARY KEY, entity_id TEXT NOT NULL, name TEXT NOT NULL, city TEXT NOT NULL,
+    state TEXT, state_code TEXT, country TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS org_departments (
+    id TEXT PRIMARY KEY, company_id TEXT NOT NULL, name TEXT NOT NULL,
+    code TEXT NOT NULL UNIQUE,      -- the org_unit code workflows and access checks already use (ENG, FIN…)
+    head_person_id TEXT
+);
+CREATE TABLE IF NOT EXISTS org_positions (
+    id TEXT PRIMARY KEY, department_id TEXT NOT NULL, title TEXT NOT NULL, grade TEXT NOT NULL, band TEXT,
+    UNIQUE (department_id, title, grade)
+);
+CREATE TABLE IF NOT EXISTS org_placements (     -- where each person sits; one row per person
+    person_id TEXT PRIMARY KEY, entity_id TEXT, branch_id TEXT, department_id TEXT,
+    position_id TEXT, manager_id TEXT, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS org_placements_manager ON org_placements(manager_id);
+CREATE INDEX IF NOT EXISTS org_placements_department ON org_placements(department_id);
+
 -- ── workflow state ───────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS workflow_runs (
     id TEXT PRIMARY KEY, workflow TEXT NOT NULL, version INTEGER NOT NULL,
