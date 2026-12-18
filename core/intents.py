@@ -100,6 +100,13 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
 
     if intent == "leave.apply":
         slots = parse_leave(text, date.fromisoformat(kernel.clock.today()))
+        key = f"leave:{person_id}:{slots['leave_type']}:{slots['start_date']}:v1"   # the workflow's own receipt number
+        already = kernel.store.one("SELECT 1 AS x FROM outbox WHERE idem_key=? AND status='done'", (key,))
+        if already:
+            left = (subject.get("attrs", {}).get("leave_balance") or {}).get(slots["leave_type"])
+            left_text = f" You have {left:g} {slots['leave_type']} days left." if isinstance(left, (int, float)) else ""
+            return {**base, "reply": f"You already have {slots['leave_type']} leave booked from {slots['start_date']}, "
+                                     f"so nothing new was booked.{left_text}"}
         run_id = kernel.orchestrator.start("leave", subject_id=person_id, principal=user, channel=channel,
                                            inputs={"person_id": person_id, **slots})
         run = kernel.orchestrator.run(run_id)
@@ -110,7 +117,8 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
         # The rule reference travels as a citation, so the reply itself stays plain.
         rules = [{"clause": f"leave rules ({', '.join(evaluation.get('rule_ids', []))})", "pack": evaluation.get("policy")}]
         if run["status"] == "completed":
-            left = evaluation.get("balance_after")
+            booked = (steps.get("book_leave") or {}).get("outputs") or {}
+            left = booked.get("balance_after", evaluation.get("balance_after"))   # the record's figure, after booking
             left_text = f" You have {left:g} {slots['leave_type']} days left." if isinstance(left, (int, float)) else ""
             reply = f"Done. {days} {day_word} of {slots['leave_type']} leave booked from {slots['start_date']}.{left_text}"
         else:
@@ -121,12 +129,20 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
         return {**base, "run_id": run_id, "slots": slots, "reply": reply, "citations": rules}
 
     kind = "leave_balance" if intent == "helpdesk.leave_balance" else "policy"
-    run_id = kernel.orchestrator.start("helpdesk", subject_id=person_id, principal=user, channel=channel,
-                                       inputs={"person_id": person_id, "question": text, "kind": kind})
+    if kind == "leave_balance":   # rules only, in its own workflow: an AI-answer pause never blocks it
+        run_id = kernel.orchestrator.start("leave_balance", subject_id=person_id, principal=user, channel=channel,
+                                           inputs={"person_id": person_id})
+    else:
+        run_id = kernel.orchestrator.start("helpdesk", subject_id=person_id, principal=user, channel=channel,
+                                           inputs={"person_id": person_id, "question": text, "kind": kind})
     run = kernel.orchestrator.run(run_id)
     steps = kernel.orchestrator.steps(run_id)
     step = steps["leave_balance" if kind == "leave_balance" else "answer"]
     out = step["outputs"] or {}
+    if step["status"] == "paused" or run["status"] == "paused":
+        return {**base, "run_id": run_id, "escalated": True, "reply": (
+            "Automatic answers are paused right now by a safety switch, so I've passed your question to HR "
+            "and they'll reply here.")}
     if step["status"] != "done":
         return {**base, "run_id": run_id, "escalated": True, "reply": (
             "I couldn't answer that confidently from HR policy, so I've passed it to HR and they'll reply here. "

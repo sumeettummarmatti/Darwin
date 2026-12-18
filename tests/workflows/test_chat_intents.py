@@ -25,3 +25,37 @@ def test_joining_status_before_and_after_onboarding_starts(kernel):
 def test_a_complaint_mentioning_my_manager_is_still_routed(kernel):
     r = intents.handle(kernel, "USR-3310", "my manager has been bullying me")
     assert r["intent"] == "route_only" and r.get("queue_id")
+
+
+def test_balance_still_answers_when_ai_helpdesk_is_paused(kernel):
+    kernel.killswitch.set("workflow", "helpdesk", True, "kernel:circuit_breaker", "escalation rate crossed")
+    r = intents.handle(kernel, "USR-3310", "How many casual leaves do I have?")
+    assert "Your current balance" in r["reply"]
+    paused = intents.handle(kernel, "USR-3310", "What is the notice period?")
+    assert "paused" in paused["reply"]
+
+
+def test_repeating_a_leave_request_does_not_pretend_to_book_again(kernel):
+    first = intents.handle(kernel, "USR-3310", "I need leave next Monday and Tuesday")
+    assert first["reply"].startswith("Done.")
+    left_after_first = kernel.sor.person("EMP-3310")["attrs"]["leave_balance"]["casual"]
+    again = intents.handle(kernel, "USR-3310", "I need leave next Monday and Tuesday")
+    assert "already have" in again["reply"] and f"{left_after_first:g} casual" in again["reply"]
+    assert kernel.sor.person("EMP-3310")["attrs"]["leave_balance"]["casual"] == left_after_first
+
+
+def test_balance_still_answers_when_ai_helpdesk_is_paused(kernel):
+    kernel.killswitch.set("workflow", "helpdesk", True, "kernel:circuit_breaker", "escalation rate crossed")
+    r = intents.handle(kernel, "USR-3310", "How many casual leaves do I have?")
+    assert "Your current balance" in r["reply"]
+    paused = intents.handle(kernel, "USR-3310", "What is the notice period?")
+    assert "paused" in paused["reply"]
+
+
+def test_repeating_a_leave_request_does_not_pretend_to_book_again(kernel):
+    first = intents.handle(kernel, "USR-3310", "I need leave next Monday and Tuesday")
+    assert first["reply"].startswith("Done.")
+    left_after_first = kernel.sor.person("EMP-3310")["attrs"]["leave_balance"]["casual"]
+    again = intents.handle(kernel, "USR-3310", "I need leave next Monday and Tuesday")
+    assert "already have" in again["reply"] and f"{left_after_first:g} casual" in again["reply"]
+    assert kernel.sor.person("EMP-3310")["attrs"]["leave_balance"]["casual"] == left_after_first

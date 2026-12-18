@@ -1,0 +1,18 @@
+workflow: leave_balance
+version: 1
+service_line: helpdesk
+description: Reads an employee's own leave balance from the record. Rules only, no AI — kept separate from AI helpdesk answers so a pause on those never blocks a balance lookup.
+principal: agent:helpdesk
+trigger:
+  intents: [helpdesk.leave_balance]
+inputs:
+  person_id: { type: string }
+metrics:
+  budget_inr_per_run: 0.01
+  target_automation_rate: 1.0
+
+steps:
+  - id: leave_balance
+    title: Read leave balance from the record
+    skill: helpdesk.leave_balance
+    deterministic: true
