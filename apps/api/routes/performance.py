@@ -81,8 +81,11 @@ def _open_item(k: Any, run_id: str) -> dict[str, Any] | None:
     if not items:
         return None
     i = items[0]
+    entry = k.registry.reserved.entries.get(i["action"] or "")
+    sequential = bool(entry and entry.mode == "sequential")
     return {"id": i["id"], "kind": i["kind"], "action": i["action"], "title": i["title"], "question": i["question"],
             "context_hash": i["context_hash"], "approver_roles": i["approver_roles"],
+            "next_role": i["approver_roles"][len(i["approvals"])] if sequential else None,
             "approvals": [{"name": a["name"], "decision": a["decision"]} for a in i["approvals"]],
             "task": (i["packet"] or {}).get("task"), "summary": (i["packet"] or {}).get("summary")}
 
@@ -157,6 +160,12 @@ def overview(user_id: str = "USR-101") -> dict[str, Any]:
     reviews = [_review_row(k, run, labels) for run in _latest_runs(k, REVIEW).values()]
     reviews.sort(key=lambda r: r["name"])
     pips = [_pip_row(k, run) for run in _latest_runs(k, PIP).values()]
+    if not set(user["roles"]) - {"employee"}:
+        # An employee sees only their own review, and not the working notes behind it.
+        hidden = {"comments": [], "summary": None, "recency": None, "manager_rating": None, "calibrated_rating": None,
+                  "proposed_rating": None}
+        reviews = [{**r, **hidden} for r in reviews if r["person_id"] == user.get("person_id")]
+        pips = [p for p in pips if p["person_id"] == user.get("person_id")]
     me = None
     if user.get("person_id"):
         person = k.sor.person(user["person_id"])

@@ -10,6 +10,8 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
+import { TrendingUp } from "lucide-react";
+import Performance from "./pages/Performance";
 
 export type ModulePage = {
   id: string;
@@ -20,4 +22,6 @@ export type ModulePage = {
   roles?: string[];
 };
 
-export const MODULES: ModulePage[] = [];
+export const MODULES: ModulePage[] = [
+  { id: "performance", label: "Performance", icon: TrendingUp as ModulePage["icon"], group: "Work", component: Performance },
+];
