@@ -1,13 +1,20 @@
 skill: devils_advocate.review
-version: 1
+version: 2
 kind: model
 description: >
-  Devil's Advocate gate A's model residue. Sees only the plan's shape (action names, argument keys, the
-  rules layer's findings) — never personal data — and asks the judgement-shaped question the
-  deterministic checks cannot: "find the reason this must not run".
-inputs: [plan.workflow, plan.step, plan.action, plan.arg_keys, plan.rules_objections, plan.classes_to_consider]
+  Devil's Advocate gate A's model residue. Every objection class a rule can decide is decided by rules
+  alone; this reviewer is asked only when the measured trigger below fires, and only about facts no rule on
+  the step read. It sees the plan's shape and those facts (numbers, yes/no and status words only) — never
+  personal data. An objection whose evidence does not name one of those facts is dropped by the kernel.
+inputs: [plan.workflow, plan.step, plan.action, plan.arg_keys, plan.rules_objections, plan.classes_to_consider, plan.unchecked_facts]
 outputs: { verdict: string, objections: array, confidence: number }
 model_tier: 1
 escalate_to_tier: 1
 capabilities: [recommend]
-prompt_version: 1
+prompt_version: 2
+# Measured trigger (CLAUDE.md cost rules). v1 reviewed every run's first irreversible step; on Groq that
+# escalated 62% of exit runs with 9% precision and caught no defect the rules missed (bench/results/groq.md).
+# Now: ask the model only when the run carries at least this many facts that no rule on the step read.
+# Remove the key and the model never runs: gate A is then rules-only.
+trigger:
+  unchecked_facts_at_least: 1
