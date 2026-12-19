@@ -92,6 +92,13 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Interviews** (`_interviews_service.py`, `Interviews.tsx`): own rounds only; others' feedback is hidden until yours is in; the offer
   preview renders the workflow's own `send_offer` text.
 - If a browser check shows old code, a leftover server of ours may hold port 8012: check with `lsof -iTCP:8012`, then stop it.
+- **iCloud warning**: the repo sits on a Desktop that syncs to iCloud, and the disk is about 98% full, so macOS offloads project files
+  and tests or builds hang at 0% CPU. Check with `find .venv -type f -flags +dataless | wc -l`. Keep the Python and node tools outside
+  Desktop (a venv and a copy of `apps/web` in a temporary folder), then copy the built `dist` back.
+- **REA**: version 7.1.0 is in `~/rea`, linked from `~/Desktop/rea`. The session must be restarted (or `/mcp` reconnected) to get its tools.
+- **Demo check**: the links are the 17 on the interactive-demos page. Time and attendance: start of the employee leave part and the first
+  manager steps (task box, check-in requests, overtime) seen. Built from it: rules per leave type, approvals grouped by kind.
+  Still missing from it: handing approvals to someone while away, and deciding several requests at once.
 - **Background jobs**: `apps/api/background.py` (outside `core/`). Add a job there if it is safe to call twice.
 - A rule file dated later than the test clock does not apply yet: date new versions 2026-12-01.
 - `intents.v6` recognises "keeps harassing me" and similar, which v5 missed.
