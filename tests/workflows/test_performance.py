@@ -28,7 +28,7 @@ def _login(client, user_id):
 
 
 def _employee(kernel, pid):
-    return Principal(id=f"test-employee:{pid}", kind="human", name=pid, roles=["employee"])
+    return Principal(id=f"test-employee:{pid}", kind="human", name=pid, roles=["employee"], person_id=pid)
 
 
 def _submit(kernel, run_id, role, who, values):
