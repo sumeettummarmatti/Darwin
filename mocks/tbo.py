@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS calls (
 """
 
 CHAOS_MODES = ("error_500", "timeout_after_commit", "ack_no_commit", "down")
-READ_OPS = {"allocations_for", "returns_for", "cards_for", "signals", "applicants"}
+READ_OPS = {"allocations_for", "returns_for", "cards_for", "signals", "applicants", "free_busy"}
 
 
 def _now() -> str:
@@ -79,6 +79,9 @@ class TboMocks:
             ("payroll", "deactivate"): self._payroll_deactivate,
             ("mail", "send"): self._send_mail,
             ("calendar", "create_event"): self._create_event,
+            ("calendar", "free_busy"): self._free_busy,
+            ("calendar", "book_slot"): self._book_slot,
+            ("calendar", "cancel_slot"): self._cancel_slot,
             ("sourcing", "signals"): self._signals,
             ("sourcing", "applicants"): self._applicants,
             ("esign", "send_envelope"): self._send_envelope,
@@ -339,6 +342,47 @@ class TboMocks:
     def _create_event(self, p: dict[str, Any]) -> dict[str, Any]:
         rec = self._insert("calendar", "event", dict(p), p.get("reference"))
         return {"event_id": rec["id"]}
+
+    # ── interview calendar (free/busy, book, cancel) ─────────────────────────
+    # Times are local "YYYY-MM-DDTHH:MM" strings, so text order is time order.
+
+    def _open_bookings(self) -> list[dict[str, Any]]:
+        return self._rows("SELECT * FROM records WHERE system='calendar' AND kind='booking' AND status='open'")
+
+    def _free_busy(self, p: dict[str, Any]) -> dict[str, Any]:
+        wanted = set(p.get("interviewers") or [])
+        busy: dict[str, list[list[str]]] = {i: [] for i in wanted}
+        for b in self._open_bookings():
+            d = b["data"]
+            if d["end"] <= p.get("from", "") or d["start"] >= p.get("to", "9999"):
+                continue
+            for person in set(d.get("interviewers") or []) & wanted:
+                busy[person].append([d["start"], d["end"]])
+        return {"busy": {k: sorted(v) for k, v in busy.items()}}
+
+    def _book_slot(self, p: dict[str, Any]) -> dict[str, Any]:
+        """Refuses a double booking (409), like a real calendar with 'decline conflicts' on."""
+        same = [b for b in self._open_bookings() if b["reference"] == p.get("reference")]
+        if same:
+            return {"booking_id": same[0]["id"]}
+        for b in self._open_bookings():
+            d = b["data"]
+            clash = set(d.get("interviewers") or []) & set(p.get("interviewers") or [])
+            if clash and d["start"] < p["end"] and p["start"] < d["end"]:
+                raise TransportError(f"calendar conflict: {sorted(clash)} already booked {d['start']}–{d['end']}", status=409)
+        rec = self._insert("calendar", "booking", dict(p), p.get("reference"))
+        return {"booking_id": rec["id"]}
+
+    def _cancel_slot(self, p: dict[str, Any]) -> dict[str, Any]:
+        booking_id = p.get("booking_id")
+        rows = self._rows("SELECT * FROM records WHERE id=? AND system='calendar' AND kind='booking'", (booking_id,))
+        if not rows:
+            raise TransportError(f"no booking {booking_id}", status=404)
+        self._exec("UPDATE records SET status='cancelled' WHERE id=?", (booking_id,))
+        receipt = {"booking_id": booking_id, "cancelled_at": _now(), "was": {k: rows[0]["data"].get(k) for k in ("start", "end", "round")},
+                   "reason": p.get("reason", "")}
+        rec = self._insert("calendar", "cancellation", receipt, p.get("reference"), status="closed")
+        return {"cancellation_id": rec["id"], **receipt}
 
     def _send_envelope(self, p: dict[str, Any]) -> dict[str, Any]:
         rec = self._insert("esign", "envelope", dict(p), p.get("reference"))
