@@ -46,6 +46,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   own reports inside a budget, the HR Head then Finance approve, payroll uses the new pay from its start date. Demo salaries
   all sit at the middle of their range, so every guideline looks alike until ratings are published.
 
+- **Helpdesk tickets** (`Tickets.tsx`, `_ticket_service.py`, `tickets.v1`): topic, team and time target by rule, replies, closing,
+  a score, opening again. Private wording is refused and sent to Speak up, and is never stored.
+
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
 Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll, attendance).
@@ -60,7 +63,8 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
 
 ## Next
 1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
-2. The rest of the build order in `docs/SUITE_PARITY.md`.
+2. Wave 2 next: journeys, new-joiner portal and bulk start, company feed and recognition. Then Wave 3 and the helper bot
+   (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
 ## Good to know
 - Full tests take about 5 minutes: `.venv/bin/python -m pytest -p no:hypothesispytest -q`, then `hrx validate` and `hrx test`.

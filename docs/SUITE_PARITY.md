@@ -20,7 +20,7 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Journeys | templates of timed tasks for life events | none | **new module** |
 | Engagement | company feed, groups, recognition, events | none | **new module** |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
-| Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant | tickets and analytics |
+| Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
 | Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions | storyboards, scheduled reports |
 | Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat and waiting cards | guided cards for each new module |
 | Studio / agents | build apps and agents without code | workflow blocks, rules editor | form builder |
