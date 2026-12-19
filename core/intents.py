@@ -66,7 +66,9 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
     user = kernel.principal(user_id)
     profile = next((u for u in kernel.users() if u["id"] == user_id), {})
     person_id = profile.get("person_id")
-    decision = kernel.pdp.evaluate("intents", {"text": text}, actor=user.label)
+    # The policy engine logs the facts it is given. Here the fact is the person's own words (perhaps a complaint), so
+    # that entry is off; "intent.received" below records the pack, the rule that fired and the length instead.
+    decision = kernel.pdp.evaluate("intents", {"text": text}, actor=user.label, audit=False)
     intent = decision.outputs.get("intent")
     base = {"intent": intent, "rule_ids": decision.rule_ids, "policy": decision.pack_ref, "channel": channel}
     kernel.audit.append(AuditEntry(actor=user.label, action="intent.received", kind="step", outcome="ok",
@@ -185,7 +187,7 @@ def _module_answer(kernel: "Kernel", actor: str, decision: Any, screen: str, pro
     kernel.audit.append(AuditEntry(actor=actor, action="intent.answered", kind="step", outcome="ok" if reader else "no_reader",
                                    policy_versions=[decision.pack_ref], rule_ids=decision.rule_ids, tier=0, inr=0.0,
                                    inputs={"intent": intent, "source": "record" if reader else "none"}))
-    return {**answer, "tier": 0, "link": answer.get("link") or link}
+    return {**answer, "tier": 0, "link": answer.get("link", link)}   # a reader may pass None: no screen to open
 
 
 def _profile_reply(subject: dict[str, Any]) -> str:
