@@ -39,9 +39,9 @@ def _mail(kernel, case_id):
     return [m for m in kernel.mocks.records("mail", "message") if f"exit:{case_id}:" in (m.get("reference") or "")]
 
 
-def test_new_exits_run_on_v2(kernel):
+def test_new_exits_run_on_the_latest_version(kernel):
     case = svc.start_case(kernel, user_id="USR-101", person_id="EMP-3310")
-    assert kernel.orchestrator.run(case["run_id"])["version"] == 2
+    assert kernel.orchestrator.run(case["run_id"])["version"] == 3
 
 
 def test_voluntary_happy_path_to_letters_and_close(kernel):
