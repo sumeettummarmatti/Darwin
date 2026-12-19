@@ -14,6 +14,7 @@ export const FEATURES: Record<string, Feature> = {
   journeys: { about: "Guided plans for a new role, a new team or a new child", words: "journey milestone onboarding promotion parent baby pregnant child adoption maternity paternity plan tasks return first time manager" },
   joiners: { about: "Get ready for day one, or start onboarding for many people", words: "onboarding new joiner hire preboarding first day welcome bulk laptop" },
   together: { about: "Company news, polls, events, and thanking a colleague", words: "feed post recognition recognise appreciate award kudos thanks poll event news social announcement" },
+  "one-to-ones": { about: "Meet your manager, keep notes, and plan what to learn", words: "one on one 1:1 meeting talk manager agenda feedback development plan goal learn" },
   tickets: { about: "Ask a team for help and follow the answer", words: "ticket helpdesk support issue problem laptop access letter it admin raise" },
   chat: { about: "Ask HR anything, or book leave", words: "leave holiday balance question assistant resign helpdesk" },
   "teams-preview": { about: "The same assistant inside Microsoft Teams", words: "microsoft teams message card" },

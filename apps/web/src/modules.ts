@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -21,6 +21,7 @@ import ExitTasks from "./pages/ExitTasks";
 import Attendance from "./pages/Attendance";
 import Leave from "./pages/Leave";
 import Pay from "./pages/Pay";
+import OneToOnes from "./pages/OneToOnes";
 import Together from "./pages/Together";
 import Joiners from "./pages/Joiners";
 import Journeys from "./pages/Journeys";
@@ -79,6 +80,7 @@ export const MODULES: ModulePage[] = [
   { id: "people", label: "People", icon: Users as Icon, group: "Lifecycle", order: 40, component: People },
   { id: "org-chart", label: "Org chart", icon: Network as Icon, group: "Lifecycle", order: 50, component: OrgChart },
   { id: "performance", label: "Performance", icon: TrendingUp as Icon, group: "Lifecycle", order: 60, component: Performance },
+  { id: "one-to-ones", label: "One-to-ones", icon: Handshake as Icon, group: "Lifecycle", order: 62, component: OneToOnes },
   { id: "pay-review", label: "Pay review", icon: Scale as Icon, group: "Lifecycle", order: 65, component: PayReview,
     roles: ["reporting_manager", "hiring_manager", "dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
   { id: "career", label: "My career", icon: Route as Icon, group: "Lifecycle", order: 70, component: Career },

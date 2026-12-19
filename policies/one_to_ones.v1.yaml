@@ -1,0 +1,39 @@
+# One-to-ones and development plans. Both people see the agenda and the actions. Each also has notes of their own that
+# nobody else can open, HR included. Nothing here is read by a review, a rating or an AI.
+pack: one_to_ones
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: How often to meet, what a meeting holds, and what makes a development goal.
+
+defaults:
+  days_ahead: null
+  days_since: null
+  open_goals: null
+  steps: null
+  length: null
+
+tables:
+  limits: { furthest_ahead: 90, longest_text: 500, most_goals: 3, most_steps: 6 }
+  # A manager is reminded when this many days pass without a meeting.
+  remind_after: { days: 30 }
+  starters:
+    items: ["What went well since we last spoke?", "What is in your way?", "What would you like to learn next?", "What should I do differently?"]
+
+derive:
+  - { id: OO-001, name: overdue, when: "days_since != None", expr: "days_since > lookup('remind_after', 'days')" }
+
+guards:
+  - { id: OO-G1, assert: "days_ahead == None or (days_ahead >= 0 and days_ahead <= lookup('limits', 'furthest_ahead'))", error: "choose a day from today to three months ahead" }
+  - { id: OO-G2, assert: "length == None or (length >= 1 and length <= lookup('limits', 'longest_text'))", error: "write something, up to five hundred characters" }
+  - { id: OO-G3, assert: "open_goals == None or open_goals < lookup('limits', 'most_goals')", error: "three goals at a time is enough; finish one first" }
+  - { id: OO-G4, assert: "steps == None or (steps >= 1 and steps <= lookup('limits', 'most_steps'))", error: "give the goal one to six steps" }
+
+tests:
+  - { name: "next week", given: { days_ahead: 7 }, expect: {} }
+  - { name: "yesterday", given: { days_ahead: -1 }, expect_error: "from today" }
+  - { name: "thirty days is fine", given: { days_since: 30 }, expect: { overdue: false } }
+  - { name: "a day more is not", given: { days_since: 31 }, expect: { overdue: true } }
+  - { name: "nothing written", given: { length: 0 }, expect_error: "write something" }
+  - { name: "a fourth goal", given: { open_goals: 3, steps: 2 }, expect_error: "three goals" }
+  - { name: "a goal with no steps", given: { open_goals: 0, steps: 0 }, expect_error: "one to six steps" }
