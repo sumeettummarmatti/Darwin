@@ -231,16 +231,18 @@ select, input[type="text"], input[type="date"], input:not([type]) { border: 1px 
 .beat h3 { margin: 0 0 2px; font-size: 16px; }
 .beat p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 70ch; }
 
+.nav .menu-button { display: none; width: auto; border: 1px solid rgba(255, 255, 255, .35); border-radius: var(--r-md); padding: 6px 14px; }
 @media (max-width: 1080px) {
   .split, .split.main-first, .g3 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  /* Phone: the menu stacks above the page; folded sections keep it short. Items sit two to a row. */
+  /* Phone: the menu sits behind a button. Items sit two to a row. */
   .nav { position: static; height: auto; overflow: visible; padding: var(--s-3); }
   .nav-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nav-items button { padding: 8px var(--s-2); font-size: 13px; min-width: 0; }
-  .nav .foot { display: none; }
+  .nav .foot, .nav:not(.menu-open) .nav-group { display: none; }
+  .nav .menu-button { display: block; }
   .brand { padding: 0 var(--s-2); }
   .content { padding: var(--s-4); }
   .topbar { padding: var(--s-3) var(--s-4); flex-wrap: wrap; position: static; }
@@ -375,3 +377,14 @@ table.t th.num { text-align: right; }
 .ticket-list { overflow: hidden; align-self: start; } .ticket-list button { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line-2); background: none; cursor: pointer; font: inherit; color: var(--ink); }
 .ticket-list button.active { background: var(--agent-soft); } .ticket-list button:focus-visible { outline: 2px solid var(--agent); outline-offset: -2px; }
 .ticket-said { padding: 10px 14px; border-radius: var(--r-md); background: var(--paper); margin-right: 15%; white-space: pre-wrap; } .ticket-said.staff { background: var(--agent-soft); margin: 0 0 0 15%; }
+
+/* ── journeys: tasks along a trail ─────────────────────────────────────── */
+.journey { margin-top: 16px; }
+.trail { list-style: none; margin: 20px 0 0; padding: 0 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; }
+.trail li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 32px 16px 0 0; }
+.trail li::before { content: ""; position: absolute; top: 10px; left: 0; right: 0; height: 2px; background: var(--line); }
+.trail li:last-child::before { right: auto; width: 22px; } .trail li.done::before { background: var(--ok); }
+.trail i { position: absolute; top: 0; left: 0; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); background: #fff; display: grid; place-items: center; color: #fff; }
+.trail .done i { background: var(--ok); border-color: var(--ok); } .trail .next i { border-color: var(--agent); box-shadow: 0 0 0 4px var(--agent-soft); } .trail .late i { border-color: var(--seal); }
+@media (max-width: 720px) { .trail { grid-auto-flow: row; overflow: visible; } .trail li { padding: 0 0 20px 34px; } .trail li::before { top: 0; bottom: 0; left: 10px; right: auto; width: 2px; height: auto; } .trail li:last-child::before { display: none; } }
+.brand { display: flex; align-items: center; justify-content: space-between; }

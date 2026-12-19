@@ -1,0 +1,85 @@
+# Journeys: short guided plans for moments at work and in life. Each is a list of tasks with a day and an owner.
+# A private journey is started only by the person themselves. Their manager is never told it exists.
+pack: journeys
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Journey templates, who may start each one, and when a task counts as late.
+
+defaults:
+  template: null
+  started_by: null
+  already_on_it: false
+  days_from_today: 0
+  days_over: null
+
+tables:
+  hr: { roles: [hr_head, hr_ops, hr_business_partner] }
+  # who: person, manager or hr. day: days after the start; a day off moves to the next working day.
+  # page: where the task is done, if it has a page.
+  templates:
+    first_90_days:
+      label: "Your first 90 days"
+      about: "Settle in, meet people and agree what good looks like"
+      tasks:
+        - { id: hello, day: 0, who: manager, title: "Introduce them to the team" }
+        - { id: setup, day: 1, who: person, title: "Check that your laptop and accounts work", page: tickets }
+        - { id: goals, day: 14, who: person, title: "Write your first goals", page: performance }
+        - { id: talk_30, day: 30, who: manager, title: "Talk about the first month" }
+        - { id: pulse, day: 45, who: person, title: "Tell us how joining went", page: pulse }
+        - { id: talk_90, day: 90, who: manager, title: "Talk about the first 90 days" }
+    new_manager:
+      label: "Managing for the first time"
+      about: "The first two months of leading a team"
+      tasks:
+        - { id: meet, day: 2, who: person, title: "Meet each person in your team alone" }
+        - { id: approvals, day: 5, who: person, title: "Learn what you approve and what you do not", page: approvals }
+        - { id: goals, day: 21, who: person, title: "Agree goals with your team", page: performance }
+        - { id: check, day: 30, who: manager, title: "Ask how the new role is going" }
+        - { id: hr_talk, day: 60, who: hr, title: "Talk through pay, reviews and hard conversations" }
+    new_role:
+      label: "Starting a new role"
+      about: "A promotion or a move to another team"
+      tasks:
+        - { id: handover, day: 3, who: person, title: "Hand over your old work" }
+        - { id: expect, day: 7, who: manager, title: "Agree what the new role needs" }
+        - { id: goals, day: 14, who: person, title: "Update your goals", page: performance }
+        - { id: check, day: 45, who: manager, title: "Talk about how it is going" }
+    new_parent:
+      label: "Becoming a parent"
+      about: "Leave, pay and coming back, in your own time"
+      tasks:
+        - { id: leave, day: 7, who: person, title: "Look at the leave you can take", page: leave }
+        - { id: plan, day: 14, who: hr, title: "Explain leave, pay and cover" }
+        - { id: family, day: 30, who: person, title: "Check your tax choice", page: pay }
+        - { id: back, day: 60, who: hr, title: "Agree what coming back looks like" }
+    coming_back:
+      label: "Coming back after a long break"
+      about: "An easier return after illness, care or study"
+      tasks:
+        - { id: before, day: 0, who: hr, title: "Ask what would make the first week easier" }
+        - { id: accounts, day: 1, who: person, title: "Check that your accounts still work", page: tickets }
+        - { id: check, day: 21, who: hr, title: "Ask how the first weeks went" }
+  private: { new_parent: true, coming_back: true, default: false }
+  limits: { furthest_back: 30, furthest_ahead: 90 }
+
+derive:
+  - { id: JN-001, name: private, when: "template != None", expr: "lookup('private', template)" }
+  - { id: JN-002, name: late, when: "days_over != None", expr: "days_over > 0" }
+
+guards:
+  - { id: JN-G1, assert: "template == None or in_table('templates', template)", error: "choose a journey from the list" }
+  - { id: JN-G2, assert: "template == None or private == False or started_by == 'person'", error: "only the person themselves can start this one" }
+  - { id: JN-G3, assert: "already_on_it == False", error: "they are already on this journey" }
+  - { id: JN-G4, assert: "days_from_today >= 0 - lookup('limits', 'furthest_back') and days_from_today <= lookup('limits', 'furthest_ahead')", error: "start it between a month ago and three months from now" }
+
+tests:
+  - { name: "a manager starts an ordinary journey", given: { template: new_role, started_by: manager }, expect: { private: false } }
+  - { name: "a manager cannot start a private one", given: { template: new_parent, started_by: manager }, expect_error: "person themselves" }
+  - { name: "HR cannot start a private one either", given: { template: coming_back, started_by: hr }, expect_error: "person themselves" }
+  - { name: "the person can", given: { template: new_parent, started_by: person }, expect: { private: true } }
+  - { name: "not twice", given: { template: new_role, started_by: hr, already_on_it: true }, expect_error: "already" }
+  - { name: "not a year ahead", given: { template: new_role, started_by: hr, days_from_today: 365 }, expect_error: "three months" }
+  - { name: "late the day after", given: { days_over: 1 }, expect: { late: true } }
+  - { name: "not late on the day", given: { days_over: 0 }, expect: { late: false } }
+  - { name: "a journey nobody wrote", given: { template: moon, started_by: person }, expect_error: "from the list" }

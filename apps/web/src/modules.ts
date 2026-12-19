@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -21,6 +21,7 @@ import ExitTasks from "./pages/ExitTasks";
 import Attendance from "./pages/Attendance";
 import Leave from "./pages/Leave";
 import Pay from "./pages/Pay";
+import Journeys from "./pages/Journeys";
 import Tickets from "./pages/Tickets";
 import PayReview from "./pages/PayReview";
 import Expenses from "./pages/Expenses";
@@ -65,6 +66,7 @@ export const MODULES: ModulePage[] = [
   { id: "expenses", label: "Expenses", icon: Receipt as Icon, group: "Home", order: 37, component: Expenses },
   { id: "pay", label: "Pay", icon: Wallet as Icon, group: "Home", order: 38, component: Pay },
   { id: "tickets", label: "Helpdesk", icon: LifeBuoy as Icon, group: "Home", order: 39, component: Tickets },
+  { id: "journeys", label: "Journeys", icon: Footprints as Icon, group: "Home", order: 40, component: Journeys },
 
   // Lifecycle: hire to exit
   { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare as Icon, group: "Lifecycle", order: 10, component: Recruitment,

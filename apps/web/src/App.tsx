@@ -93,6 +93,8 @@ export default function App() {
   }, []);
   const signedInAs = session?.user.id;
   useEffect(() => { if (signedInAs) reloadBoot(); }, [signedInAs, reloadBoot]);
+  const [menuOpen, setMenuOpen] = useState(false);          // phones only; the menu is always open on a wide screen
+  useEffect(() => setMenuOpen(false), [page]);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   useEffect(() => { if (signedInAs) setCollapsed(loadCollapsed(signedInAs)); }, [signedInAs]);
   const toggleGroup = useCallback((group: string) => {
@@ -178,8 +180,9 @@ export default function App() {
   return (
     <Ctx.Provider value={ctx}>
       <div className="shell">
-        <nav className="nav" aria-label="Main">
-          <div className="brand"><span className="wordmark">HR Autopilot</span></div>
+        <nav className={`nav ${menuOpen ? "menu-open" : ""}`} aria-label="Main">
+          <div className="brand"><span className="wordmark">HR Autopilot</span>
+            <button className="menu-button" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "Close" : "Menu"}</button></div>
           {sections.map(({ group, items }) => {
             // The section holding the open page never folds away, so you can always see where you are.
             const holdsCurrent = items.some((p) => p.id === page);
