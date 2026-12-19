@@ -1,0 +1,38 @@
+# Succession: who could take over a key role, named by people. No AI suggests, scores or ranks anyone here, and nobody is
+# told they are on a list by the software: that is a conversation for their manager.
+pack: succession
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Which roles need a plan, who may see one, and how ready a named person can be.
+
+defaults:
+  ready: null
+  reason: ""
+  is_holder: false
+  is_self: false
+  names: null
+  ready_now: 0
+
+tables:
+  see_all: { roles: [hr_head, hr_business_partner] }
+  ready: { now: "Ready now", year: "Ready in a year", later: "Ready in two years or more" }
+  limits: { most_names: 5 }
+
+derive:
+  - { id: SU-001, name: state, when: "names != None", expr: "'none' if names == 0 else 'covered' if ready_now > 0 else 'growing'" }
+
+guards:
+  - { id: SU-G1, assert: "ready == None or in_table('ready', ready)", error: "say how ready they are" }
+  - { id: SU-G2, assert: "is_holder == False", error: "they already hold this role" }
+  - { id: SU-G3, assert: "is_self == False", error: "you cannot name yourself" }
+  - { id: SU-G4, assert: "ready == None or reason != ''", error: "say what you have seen them do" }
+  - { id: SU-G5, assert: "ready == None or names == None or names < lookup('limits', 'most_names')", error: "five names for one role is enough" }
+
+tests:
+  - { name: "nobody named", given: { names: 0 }, expect: { state: none } }
+  - { name: "somebody is ready", given: { names: 2, ready_now: 1 }, expect: { state: covered } }
+  - { name: "people are on the way", given: { names: 2 }, expect: { state: growing } }
+  - { name: "no reason", given: { ready: now }, expect_error: "seen them do" }
+  - { name: "the holder", given: { ready: now, reason: x, is_holder: true }, expect_error: "already hold" }
+  - { name: "a sixth name", given: { ready: now, reason: x, names: 5 }, expect_error: "five names" }

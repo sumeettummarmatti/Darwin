@@ -427,3 +427,5 @@ table.t th.num { text-align: right; }
 .talk-idea { display: block; width: 100%; text-align: left; border: 1px dashed var(--line); background: none; border-radius: var(--r-md); padding: 7px 10px; margin-bottom: 6px; font: inherit; font-size: 13.5px; color: var(--agent); cursor: pointer; }
 .goal-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .goal-steps button { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 20px; background: #fff; padding: 6px 14px 6px 8px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
 .goal-steps i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; } .goal-steps .done i { background: var(--ok); border-color: var(--ok); }
+.heir { padding: 10px 0; border-bottom: 1px solid var(--line-2); align-items: flex-start; } .heir-form { padding-top: 16px; border-top: 1px solid var(--line); max-width: 520px; }
+@media (min-width: 1081px) { .split.ticket-split > section { position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 128px); overflow-y: auto; } }
