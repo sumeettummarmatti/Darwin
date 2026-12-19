@@ -12,7 +12,7 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Time and attendance | check-in, shifts, rosters, overtime, timesheets, regularisation | My time and Leave pages | shift change, rosters, timesheets |
 | Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, tax choice (illustrative) | loans, arrears, proofs, cost dashboard |
 | Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
-| Compensation | salary review, budget, modelling, pay equity, total rewards | none | **new module** |
+| Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget | variable pay, pay equity, total rewards |
 | Performance | goals, reviews, feedback, calibration | yes | continuous feedback, one-to-ones |
 | Talent | skills, development plans, succession | career, skills, learning suggestions | development plans, succession |
 | Recruitment | requisition, jobs, screening, offers, insights | yes | referrals, hiring insights |
@@ -85,7 +85,7 @@ Seen: claiming for a trip and asking for one; payroll's employee start and the i
 | Trip | Purpose, dates, class, hotel, fellow travellers, preferences, advance | Built: purpose, dates, class, estimate, advance. No hotel, fellow travellers or preferences |
 | My pay | Salary parts, hide amounts, flexible parts, tax declaration, payslips | Built, except flexible parts and proofs |
 | Pay run | Choose people, check inputs (joiners, attendance, earnings, deductions), verify, approve, release | Built: worked out, sent to Finance, signed, payslips. No loans or arrears yet |
-| Pay review | Plans with dates and budgets, a guideline range, managers' budgets used and left, comparison with peers | Next |
+| Pay review | Plans with dates and budgets, a guideline range, managers' budgets used and left, comparison with peers | Built: guideline, budget, two approvals. No variable pay, incentives or peer charts |
 
 **Where ours goes further:** each figure names its rule, the AI is refused if it tries to approve or sign, and a signed pay
 run carries a fingerprint that shows if any line changed afterwards.

@@ -41,7 +41,10 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   `travel_request.v1`): receipts, limits by grade, duplicates refused, advances taken off once. `approval_chains.v2` sends a
   manager's own request to their manager.
 - **Payroll** (`Pay.tsx`, `_payroll_service.py`, `payroll.v1`, `payroll_run.v1`): HR prepares, Finance signs, payslips,
-  tax choice. No bank is connected. `pay.revised` events (`{basic, from}`) change pay; compensation must write them.
+  tax choice. No bank is connected.
+- **Pay review** (`PayReview.tsx`, `_pay_review_service.py`, `pay_review.v1` rules and workflow): managers propose for their
+  own reports inside a budget, the HR Head then Finance approve, payroll uses the new pay from its start date. Demo salaries
+  all sit at the middle of their range, so every guideline looks alike until ratings are published.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
@@ -56,8 +59,7 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
   In a demo, the right arrow key moves to the next step. Use only Chrome on the user's own Mac.
 
 ## Next
-1. Compensation (pay review: budget, guideline by rating, managers propose, HR Head and Finance approve with
-   `comp.budget_approve`), then shift change, planned overtime and Teams cards.
+1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
 2. The rest of the build order in `docs/SUITE_PARITY.md`.
 
 ## Good to know
