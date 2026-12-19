@@ -1,0 +1,11 @@
+skill: recruit.score
+version: 1
+kind: deterministic
+description: >
+  Scores one applicant by the recruitment pack: arithmetic over span-backed claims, plus the job-related
+  knockout flags from the candidate's own answers. Explains every point with its evidence span. Ranks and
+  explains; never rejects — rejection is hire.reject_candidate, a person's decision.
+inputs: [args.role, args.claims, args.answers]
+outputs: { score: number, must_have_met: boolean, knocked_out: boolean, knockouts: array, breakdown: array, explanation: string }
+capabilities: [compute, recommend]
+policy_tags: [tier0, recruitment, fair_hiring]

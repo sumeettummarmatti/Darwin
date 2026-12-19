@@ -65,18 +65,18 @@ tables:
       summary: "Turn booking and supplier data into dashboards and answers the business uses every week."
 
   # What the extractor looks for, per role. Descriptions are shown to the model and to people; the
-  # weights are NOT here in words — they are the derive rules below.
+  # weights are NOT here — `weight_rule` names the derive rule below that scores the criterion.
   criteria:
     backend_engineer:
-      - { name: years_backend, kind: number, describe: "years building backend or server-side systems" }
-      - { name: languages, kind: list, describe: "programming languages used at work, lower-case" }
-      - { name: production_scale, kind: boolean, describe: "ran systems at large production scale (traffic, events, latency targets)" }
-      - { name: domain_travel_or_fintech, kind: boolean, describe: "worked in travel, payments or fintech" }
+      - { name: years_backend, weight_rule: w_experience, kind: number, describe: "years building backend or server-side systems" }
+      - { name: languages, weight_rule: w_skills, kind: list, describe: "programming languages used at work" }
+      - { name: production_scale, weight_rule: w_scale, kind: boolean, describe: "ran systems at large production scale (traffic, events, latency targets)" }
+      - { name: domain_travel_or_fintech, weight_rule: w_domain, kind: boolean, describe: "worked in travel, payments or fintech" }
     data_analyst:
-      - { name: years_analytics, kind: number, describe: "years in analytics or business-intelligence work" }
-      - { name: sql, kind: boolean, describe: "writes SQL at work" }
-      - { name: dashboards, kind: boolean, describe: "built dashboards or reports that others use" }
-      - { name: domain_travel_or_fintech, kind: boolean, describe: "worked in travel, payments or fintech" }
+      - { name: years_analytics, weight_rule: w_experience, kind: number, describe: "years in analytics or business-intelligence work" }
+      - { name: sql, weight_rule: w_skills, kind: boolean, describe: "writes SQL at work" }
+      - { name: dashboards, weight_rule: w_scale, kind: boolean, describe: "built dashboards or reports that others use" }
+      - { name: domain_travel_or_fintech, weight_rule: w_domain, kind: boolean, describe: "worked in travel, payments or fintech" }
 
   # Lawful, job-related knockout questions on the application form. A knockout flags; a person decides.
   knockout_questions:
@@ -116,10 +116,11 @@ tables:
 
   # Words a screening question must never touch: the prohibited criteria in plain words. The
   # question generator's output is checked against these by code, not by asking the model nicely.
+  # A word matches whole; a word ending in * matches any word that starts with it.
   question_never_asks:
-    default: [" age", "how old", "born", "birth", "gender", "male", "female", "married", "marital", "spouse", "husband", "wife",
-              "children", "kids", "pregnan", "family", "religio", "caste", "disab", "health", "photo", "college", "university",
-              "graduat", "gap", "career break", "native", "mother tongue", "where are you from", "hometown"]
+    default: ["age", "how old", "born", "birth*", "gender", "male", "female", "marri*", "marital", "spouse", "husband", "wife",
+              "child*", "kids", "pregnan*", "family", "families", "religio*", "caste", "disab*", "photo*", "college*",
+              "universit*", "graduat*", "gap", "gaps", "career break", "native", "mother tongue", "where are you from", "hometown"]
   # The AI summary of answers and panel feedback must not read like a decision.
   summary_never_says:
     default: ["hire", "hiring recommendation", "no-hire", "no hire", "reject", "recommend", "strong yes", "strong no",
@@ -133,11 +134,11 @@ derive:
   # ── requisition ──────────────────────────────────────────────────────────
   - id: RC-R1
     name: role_profile
-    when: "check == 'requisition'"
+    when: "check in ['requisition', 'role']"
     expr: "lookup('roles', role, None)"
   - id: RC-R2
     name: role_criteria
-    when: "check == 'requisition'"
+    when: "check in ['requisition', 'role']"
     expr: "lookup('criteria', role, [])"
   - id: RC-R3
     name: band
@@ -211,8 +212,12 @@ derive:
   # ── interviews ───────────────────────────────────────────────────────────
   - id: RC-I1
     name: rounds
-    when: "check == 'interview_plan'"
+    when: "check in ['interview_plan', 'role']"
     expr: "lookup('interview_rounds', role, [])"
+  - id: RC-I2
+    name: search_days
+    when: "check in ['interview_plan', 'role']"
+    expr: "lookup('scheduling', 'search_days')"
 
   # ── offer ────────────────────────────────────────────────────────────────
   - id: RC-O1
