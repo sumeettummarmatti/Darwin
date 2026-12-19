@@ -3,8 +3,9 @@
 What a full HR suite offers, what HR Autopilot has today, and what to build on `feature/suite-parity`.
 We match **capabilities**, with our own screens, wording, name and artwork. Nothing existing is removed.
 
-Source: Darwinbox public product pages, read 2026-12-19. Their 17 interactive demos sit behind a form and have **not**
-been walked yet, so screen-level behaviour below is unverified. "Ours" is judged from our module list.
+Source: Darwinbox public product pages, read 2026-12-19. Of the interactive demos, Teams was
+walked in full and eight others in part (attendance, expenses, payroll, pay review, helpdesk, journeys, the feed,
+engagement). The rest have not been opened, so their rows rest on the product pages. "Ours" is judged from our module list.
 
 | Area | What the suite offers | Ours today | To build |
 |---|---|---|---|
@@ -54,13 +55,13 @@ Notes on behaviour, in our own words. Our screens, names and wording are origina
 | Flow | What it does | Ours |
 |---|---|---|
 | Ask for leave | A plain sentence fills in type and dates; confirm or edit first; half day, message and attachment; the manager gets a card to approve or reject | Plain sentence and waiting cards exist. To build: confirm-or-edit step, half day, attachment |
-| Correct attendance | Dates, then place, then reason; a summary with in and out times to confirm; break, overnight shift, message and attachment | To build |
-| Thank a colleague | Ongoing or nomination programme, a badge, a note, points from the giver's balance, an optional card | To build |
-| Raise a ticket | Title, description, category and sub-category, up to three files, links; ticket number and a link back | To build |
+| Correct attendance | Dates, then place, then reason; a summary with in and out times to confirm; break, overnight shift, message and attachment | Built on My time, not in chat. No breaks or attachments |
+| Thank a colleague | Ongoing or nomination programme, a badge, a note, points from the giver's balance, an optional card | Built on Together: what for, a note, a monthly limit. No points or nominations |
+| Raise a ticket | Title, description, category and sub-category, up to three files, links; ticket number and a link back | Built on Helpdesk: topic, target, replies, score. No files or sub-topics |
 | Look someone up | Yourself or a colleague; a short card, a link to the full profile, then "did that help?" | Profiles exist. To build: the card, limited to what the asker may see |
-| Holidays | Fixed and optional days; request an optional one with a note to the manager; status on each row | To build |
+| Holidays | Fixed and optional days; request an optional one with a note to the manager; status on each row | Built on Leave: fixed and optional days. An optional day is limited by rule, not asked for |
 | Policies | A link to the policy library | Rules answered in chat. To build: a readable library |
-| Suggestions | A menu of everything the assistant can do | To build |
+| Suggestions | A menu of everything the assistant can do | Built as Pip |
 
 **Where ours goes further:** approval opens HR Autopilot so the decision leaves a receipt, every answer names its rule,
 and a ticket that reads like harassment or a grievance goes to the private route instead.
@@ -71,11 +72,11 @@ Seen: the first 7 of 27 employee leave steps and most of the 26 employee attenda
 
 | Flow | What it does | Ours |
 |---|---|---|
-| Leave balances | For each type: available, earned this year, carried over, used, yearly total; the policy behind it | Balance only. To build: the breakdown, with the rule ID |
-| Ask for leave | Type, dates on a calendar that marks days off, half days, total working days before sending; for yourself or someone else | Booked in chat. To build: the form |
-| Check in | Place and planned work; may be limited by network or location | To build, without storing location |
-| Month view | Present, absent, unpaid and overtime totals; average hours; late arrivals; shift, weekly off and the policy that applies | To build |
-| Requests | Missed check-in, work outside the office, planned overtime, shift change; overnight shifts and breaks | To build; a manager decides (`attendance.regularise`) |
+| Leave balances | For each type: available, earned this year, carried over, used, yearly total; the policy behind it | Built on Leave |
+| Ask for leave | Type, dates on a calendar that marks days off, half days, total working days before sending; for yourself or someone else | Built on Leave, for yourself only |
+| Check in | Place and planned work; may be limited by network or location | Built on My time; no location is stored |
+| Month view | Present, absent, unpaid and overtime totals; average hours; late arrivals; shift, weekly off and the policy that applies | Built on My time |
+| Requests | Missed check-in, work outside the office, planned overtime, shift change; overnight shifts and breaks | Missed check-in is built; a manager decides. Planned overtime and shift change are still to build |
 
 ### Travel and expense, payroll, pay review (walked in part on 19 December)
 Seen: claiming for a trip and asking for one; payroll's employee start and the input checks; the first half of pay review.

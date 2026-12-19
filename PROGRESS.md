@@ -18,7 +18,8 @@ bank is connected. No AI suggests pay, ranks people or names successors. A priva
 shared meeting notes by the same wording rules the chat uses. A referral stores nothing about the friend until they apply.
 
 **Reversed.** Chat used to check for "resign" before harassment wording, so "I was harassed and want to resign" started a
-resignation. `intents@v5` checks the complaint first.
+resignation. `intents@v5` checks the complaint first. A review also found that rule checks copied private facts (a private journey's
+name, a successor's reason, raises, tax amounts) into the history log. They now stay out, and a test reads the whole log.
 
 **Open.** Shift change and planned overtime, storyboards, a form builder, interface language. After cancelling leave on the
 page, chat still calls the day booked (the check is in frozen `core/intents.py`). The new pages have no bench figures.

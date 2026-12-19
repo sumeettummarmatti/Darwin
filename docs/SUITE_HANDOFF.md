@@ -68,6 +68,12 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   the person named cannot see it. No AI.
 - **Letters** (`Letters.tsx`, `_letter_service.py`, `letters.v1`): proof of employment, salary or address from the record with
   fixed wording, printable, with a code that confirms a letter is real without showing it.
+- **Private facts and the history log**: `pdp.evaluate` logs every fact. For a private one call `evaluate_quietly`
+  (`_quiet_rules.py`), and never put it in workflow inputs or event payloads, which are logged too.
+  `test_private_facts_stay_out_of_the_log.py` reads the whole log.
+- **What goes through the kernel**: pay, pay review, leave, expenses, check-in and exits. Tickets, the feed, journeys, joiner
+  answers, one-to-ones, referrals, succession and letters write their own tables directly, with a history entry. Say so if asked.
+- **Data requests**: a new table with personal data needs a line in `_own_records.py`.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
