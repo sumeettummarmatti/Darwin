@@ -377,3 +377,36 @@ number) or call `GET /api/workforce/requisitions`. No new reserved action and no
 `headcount.approve` already existed, and both modules check their own roles from their packs.
 
 Wall-clock time: 02:47 to 03:00 IST, then (after a usage-limit pause) 06:43 to 07:10 IST on 2026-12-19 (about 40 minutes of work, part of it waiting on stalled file reads during test runs).
+
+## Module: Approval chains and state rules (`approvals`, `state_rules`)
+
+**Approval chains.** The reserved registry says which roles must decide an action; that is the minimum.
+`policies/approval_chains.v1.yaml` says who fills those roles for one employee (manager N levels up, head of
+their department, their HR partner, a titled position, a named person, or any role holder), matched first-rule-wins
+on department, legal entity, office, state, grade and amount, and may add steps (`skip_if_amount_under` for optional
+ones). `core/approvals.py check_chains()` refuses at load (`hrx validate`, every reload) a chain that drops a
+required role or makes it skippable. `approvers_for(k, action, person, requester)` resolves it; a reserved step's
+packet carries `approver_chain` (pinned there) and `HumanQueue.decide` lets only the named person (or the role
+holder, for a step that names nobody) take each step, never the subject or requester. No matching rule: behaviour
+is exactly as before. Wired: leave manager approval, exit acceptance, offer approval, headcount (by its
+`department` input), career moves and expenses (chain only; no workflow yet).
+
+**State rules.** `policies/state_rules.v1.yaml`: earned/casual/sick leave, PF, gratuity years and F&F days for
+Haryana, Karnataka, Maharashtra, Telangana, Delhi and Dubai (UAE law), checked by guards against statutory limits
+that the screen cannot edit (clauses SR-C1…C5; a value below the floor fails the pack's tests). Resolved by the
+branch's state (`org.state_of`). Exit v2's F&F target uses the version in force on the last working day
+(`exit_clearance.v2` takes `fnf_days`), so a running F&F clock is pinned; new versions start today or later.
+`leave.v2` reads a year's entitlement in the employee's state (`subject.work_state`) and sends a longer request to
+the HR Head (`leave.in.v4` LV-000). Unknown state: the old defaults.
+
+Core changes (one commit, `core:`): `core/approvals.py`; the chain check in `Registry.load`; chain enforcement in
+`HumanQueue.decide`; `_run_reserved` attaches the chain; `_scope` adds `subject.work_state`.
+
+Files: `policies/approval_chains.v1.yaml`, `policies/state_rules.v1.yaml`, `policies/exit_clearance.v2.yaml`,
+`policies/leave.in.v4.yaml`, `workflows/leave.v2.yaml`, `apps/api/routes/{approvals,state_rules,_approvals_service,_state_rules_service}.py`,
+`apps/web/src/pages/{ApprovalChains,StateRules}.tsx`, `tools/seed_modules/state_rules.py`,
+`tests/workflows/test_{approvals,state_rules}.py`; edits to `_exit_v2_service.py`, `ExitCases.tsx`, `Packet.tsx`,
+`Inbox.tsx`, `modules.ts`.
+
+Wall-clock: started 07:10 IST, paused for a usage-limit reset around 08:40–10:35, finished about 11:30 IST
+(roughly 2 h 30 min of work).

@@ -134,9 +134,9 @@ def test_self_approval_is_refused_by_the_queue_even_on_an_any_holder_step(k):
                           packet={"approver_chain": chain, "subject": {"display_name": "Priya Raman"}},
                           approver_roles=["hr_business_partner"], action="career.approve_move")
     with pytest.raises(QueueError, match="own request") as refused:
-        k.queue.decide(item["id"], k.principal(PRIYA), "approve", context_hash=item["context_hash"])
+        k.queue.decide(item["id"], k.principal(PRIYA), "approve", context_hash_seen=item["context_hash"])
     assert refused.value.status == 403
-    done = k.queue.decide(item["id"], k.principal(SANA), "approve", context_hash=item["context_hash"])
+    done = k.queue.decide(item["id"], k.principal(SANA), "approve", context_hash_seen=item["context_hash"])
     assert done["status"] == "decided"
 
 
@@ -224,7 +224,7 @@ def test_the_ai_cannot_decide_a_chained_approval(k):
     item = k.queue.open_for_step(run_id, "manager_approval")
     agent = Principal(id="agent:leave@v2", kind="agent", name="leave agent")
     with pytest.raises(QueueError) as refused:
-        k.queue.decide(item["id"], agent, "approve", context_hash=item["context_hash"])
+        k.queue.decide(item["id"], agent, "approve", context_hash_seen=item["context_hash"])
     assert refused.value.status == 403
 
 

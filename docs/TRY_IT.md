@@ -590,3 +590,9 @@ Open **Performance** in the menu.
 2. The seeded request (2 × L4) waits for him: press **Ask the AI to approve**: refused and logged. Press **Approve**.
 3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two while the gap shrinks.
 4. Send a new request with **Request headcount**; a double click or retry still makes one request.
+
+## Module: Approval chains and state rules (30 seconds each)
+
+1. **You are: Deepa Krishnan** (HR Head) → **Approval chains** → **Accept a resignation**. Test it: pick *Rahul Menon* → *Rohan Das, then Priya Raman*, chosen by rule AC-011. Pick *Rohan Das* himself: two levels up, rule AC-010.
+2. **Change the chains** → in the exit chain remove *Their HR business partner* → **Check this change**: refused, the approval rules require the HR business partner. Cancel.
+3. **State rules** → **Change the rules** → Haryana *F&F paid within* 3 → 10 → **Check**: refused with clause SR-C5. Set 5 → **Check**: *Lavanya Mishra's F&F date moves* → **Make it live**. **Exit cases**: her row now says *due … · Haryana rule, 5 days*; cases already past their last day keep theirs.
