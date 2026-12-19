@@ -1,0 +1,62 @@
+# A request for more headcount. The cost is computed by rule; the department head and then finance decide
+# (headcount.approve, reserved, sequential). On approval exactly one keyed `requisition.requested` event is
+# recorded for the recruitment module to pick up. The key is the request number, so a retried request, a
+# retried step or a second click can never open a second requisition.
+#
+# There is no person as the subject: the event is recorded against the request number (HCP-…).
+workflow: workforce_request
+version: 1
+service_line: workforce
+description: Ask for more headcount; the department head then finance approve; recruitment is handed one requisition.
+principal: agent:workforce_request
+inputs:
+  request_id: { type: string }
+  department: { type: string }
+  department_name: { type: string, default: "" }
+  quarter: { type: string }
+  grade: { type: string }
+  headcount: { type: integer }
+  reason: { type: string, default: "" }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.60
+
+steps:
+  - id: cost
+    title: Work out the cost by rule
+    skill: policy.compute
+    deterministic: true
+    args:
+      pack: workforce
+      facts:
+        department: "{{inputs.department}}"
+        quarter: "{{inputs.quarter}}"
+        grade: "{{inputs.grade}}"
+        headcount: "{{inputs.headcount}}"
+
+  - id: approve
+    title: Department head, then finance, approve the headcount
+    reserved: true
+    action: headcount.approve
+    needs: [cost]
+    question: "Approve {{inputs.headcount}} new {{inputs.grade}} position(s) in {{inputs.department_name}} for {{inputs.quarter}}, costing about ₹{{steps.cost.request_cost_inr_per_year}} a year? Reason given: {{inputs.reason}}"
+    packet_from: [cost]
+
+  - id: open_requisition
+    title: Hand recruitment one requisition
+    connector: hr.record
+    action: record_event
+    needs: [approve]
+    args:
+      person_id: "{{inputs.request_id}}"
+      event: requisition.requested
+      payload:
+        request_id: "{{inputs.request_id}}"
+        department: "{{inputs.department}}"
+        quarter: "{{inputs.quarter}}"
+        grade: "{{inputs.grade}}"
+        headcount: "{{inputs.headcount}}"
+        reason: "{{inputs.reason}}"
+        run: "{{run.id}}"
+        approved_by: "{{steps.approve.decided_by}}"
+    idempotency_key: "headcount:{{inputs.request_id}}:requisition:v1"
