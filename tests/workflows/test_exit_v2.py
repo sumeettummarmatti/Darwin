@@ -209,7 +209,8 @@ def test_the_ai_is_refused_every_exit_decision(kernel):
 
 def test_dashboard_numbers_match_the_seed(kernel):
     dash = svc.dashboard(kernel)
-    assert dash["cards"] == {"open_exits": 6, "fnf_signed": 3, "fnf_on_time_pct": 67, "avg_days_to_fnf": 2.7,
+    # 7 open: the exit_v2 seed's 6, plus the Haryana resignation seeded by tools/seed_modules/state_rules.py.
+    assert dash["cards"] == {"open_exits": 7, "fnf_signed": 3, "fnf_on_time_pct": 67, "avg_days_to_fnf": 2.7,
                              "breached": 2, "amber": 1}
     reasons = {r["reason"]: r["count"] for r in dash["delay_reasons"]}
     assert reasons == {"laptop_not_returned": 1, "absconding": 1, "employee_unreachable": 1, "pending_dues": 0, "other": 0}
@@ -238,7 +239,7 @@ def test_api_routes(tmp_path, monkeypatch):
         assert client.get("/api/exit_v2/dashboard").status_code == 401
         login("USR-103")
         dash = client.get("/api/exit_v2/dashboard").json()
-        assert dash["cards"]["open_exits"] == 6
+        assert dash["cards"]["open_exits"] == 7      # includes the state_rules demo case
         assert client.get("/api/exit_v2/dashboard.csv").headers["content-type"].startswith("text/csv")
         login(IT)
         cards = client.get("/api/exit_v2/tasks").json()["cards"]
