@@ -42,7 +42,19 @@ def _pii(pan_digits: str, letter: str, n: int) -> dict[str, str]:
     }
 
 
-def seed(kernel: "Kernel", *, joiners: int = 8, leavers: int = 6) -> dict[str, Any]:
+def seed(kernel: "Kernel", *, joiners: int = 8, leavers: int = 6, with_modules: bool = True) -> dict[str, Any]:
+    """Load the demo company. Its history is sample data, so it is always written by the simulator:
+    quick, the same every time, and it leaves the real provider's allowance for people using the product.
+    `with_modules=False` leaves out the modules' sample history; the bench uses it to count only its own runs."""
+    running_on = kernel.routing.active_profile
+    kernel.routing.set_profile("sim")
+    try:
+        return _seed(kernel, joiners=joiners, leavers=leavers, with_modules=with_modules)
+    finally:
+        kernel.routing.set_profile(running_on)
+
+
+def _seed(kernel: "Kernel", *, joiners: int, leavers: int, with_modules: bool) -> dict[str, Any]:
     rng = random.Random(42)
     today = date.fromisoformat(kernel.clock.today())
     sor = kernel.sor
@@ -111,7 +123,7 @@ def seed(kernel: "Kernel", *, joiners: int = 8, leavers: int = 6) -> dict[str, A
 
     # Each Round 2 module seeds its own demo data in tools/seed_modules/<module>.py (a `seed(kernel)` function),
     # so modules never edit this file.
-    modules = seed_modules(kernel)
+    modules = seed_modules(kernel) if with_modules else {}
     return {"employees": 4 + 60 + joiners, "population_sample": population[:5], "fairhire": fairhire, "modules": modules}
 
 

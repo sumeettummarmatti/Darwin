@@ -128,3 +128,21 @@ def test_a_busy_provider_is_left_alone_until_its_wait_is_over(monkeypatch, kerne
     now[0] += 61
     ask()
     assert len(asked) > first                    # once the wait is over the real provider is tried again
+
+
+def test_loading_the_demo_company_never_calls_a_real_provider(monkeypatch, tmp_path):
+    from core.kernel import Kernel
+    from core.router.adapters import OpenAICompatibleAdapter
+    from tools.seed import seed
+
+    def refuse(self, system, user, simulate=None):
+        raise AssertionError("seeding called the real provider")
+
+    monkeypatch.setattr(OpenAICompatibleAdapter, "complete", refuse)
+    monkeypatch.setenv("SETU_VAR", str(tmp_path))
+    monkeypatch.setenv("SETU_MODEL_PROFILE", "groq")
+    k = Kernel(tmp_path / "setu.db", tmp_path / "mocks.db")
+    seed(k)
+    assert {r["provider"] for r in k.store.query("SELECT provider FROM model_calls")} == {"sim"}
+    assert k.routing.active_profile == "groq"    # the profile the platform runs on is put back
+    k.store.close()
