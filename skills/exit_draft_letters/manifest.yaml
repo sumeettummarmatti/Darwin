@@ -1,0 +1,31 @@
+skill: exit.draft_letters
+version: 1
+kind: deterministic
+description: >
+  Fills the relieving and experience letter templates after Payroll signs the final settlement.
+  Tier 0: a template, not a model. The letters are held for HR to send; this skill sends nothing.
+inputs:
+  - subject.display_name
+  - subject.role_title
+  - subject.date_of_joining
+  - facts.last_working_day
+outputs: { relieving_letter: string, experience_letter: string, template_version: string }
+capabilities: [draft]
+policy_tags: [tier0, exit]
+template_version: "1"
+templates:
+  relieving_letter: |
+    Dear {name},
+
+    This is to confirm that you have been relieved of your duties as {role} with effect from the close of business on {last_day}.
+    Your full and final settlement has been processed. We thank you for your contribution and wish you well.
+
+    For TBO (synthetic demo)
+    HR Operations
+  experience_letter: |
+    To whomever it may concern,
+
+    This is to certify that {name} worked with us as {role} from {joined} to {last_day}.
+
+    For TBO (synthetic demo)
+    HR Operations

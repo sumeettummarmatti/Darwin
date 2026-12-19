@@ -1,0 +1,21 @@
+skill: perf.feedback_summary
+version: 1
+kind: model
+description: >
+  Drafts strengths and growth areas from a self review and manager/peer comments, for the manager to
+  check. Every sentence must point at the comment and character span it rests on; code drops any
+  sentence without one, and any sentence that reads like a rating. It never rates or suggests a rating.
+inputs:                                   # the PII proxy strips everything else
+  - subject.display_name                  # sent only as a placeholder, so the name is masked in free text too
+  - args.goals                            # titles and measures only (the handler narrows them)
+  - args.self_review
+  - args.comments                         # id, author first name, text — no dates, no surnames
+outputs: { strengths: array, growth_areas: array, confidence: number }
+model_tier: 1
+escalate_to_tier: 2
+escalate_when: "confidence < 0.6"
+capabilities: [draft]                     # no 'rate', no 'decide' — and the reserved verbs could not be granted
+prompt_version: 1
+policy_tags: [performance, no_raw_pii_to_model]
+needs_human_title: "Feedback summary unsure"
+needs_human_question: "The AI was not confident about this feedback summary. Read the comments yourself, or use the draft as it is?"

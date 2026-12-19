@@ -1,0 +1,10 @@
+skill: perf.goal_check
+version: 1
+kind: deterministic
+description: >
+  Counts a goal list (total weight, number of goals, goals missing a measure or a due date) and asks the
+  performance pack whether it is acceptable. Code counts; the pack decides. No model.
+inputs: [args.goals]
+outputs: { goals_ok: boolean, goals: array, weight_total: number, goal_count: integer }
+capabilities: [compute]
+policy_tags: [tier0, performance]

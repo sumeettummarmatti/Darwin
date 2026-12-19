@@ -1,0 +1,163 @@
+# Performance cycle and improvement plans (PIP).
+# Every number a person could argue about lives here: the cycle windows, the rating scale, the goal rules,
+# the recency check and the PIP terms. Code counts things; this pack decides what the counts mean.
+# The AI never rates anyone: ratings are reserved decisions (perf.rate, perf.calibrate, perf.final_rating).
+#
+# One pack, several checks. Callers pass `check:` to say which part they need:
+#   goals        goal weights, count, measures and due dates
+#   recency      is most of the evidence from the last few weeks?
+#   rating       label for a rating, and whether it makes a PIP possible
+#   pip_plan     PIP eligibility, length and check-in rhythm
+#   pip_outcome  what a PIP outcome sets in motion
+pack: performance
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+
+defaults:
+  check: none
+  enforce: false
+
+tables:
+  cycle:
+    id: PRF-2026
+    name: "Annual review 2026"
+    goals_open: "2026-04-01"
+    goals_close: "2026-04-30"
+    self_review_open: "2026-12-01"
+    self_review_close: "2026-12-31"
+    manager_review_open: "2026-12-10"
+    manager_review_close: "2027-01-10"
+    calibration_open: "2027-01-11"
+    calibration_close: "2027-01-24"
+  rating_labels:
+    1: "Did not meet expectations"
+    2: "Partly met expectations"
+    3: "Met expectations"
+    4: "Exceeded expectations"
+    5: "Far exceeded expectations"
+  # A guideline for the calibration conversation. Shown to people as faint bars; never enforced.
+  # No rule, guard or code path reads this table to change a rating.
+  guideline_distribution_pct: { 1: 5, 2: 15, 3: 50, 4: 20, 5: 10 }
+  goals: { weight_total: 100, min_count: 3, max_count: 7 }
+  recency: { window_days: 42, flag_above_pct: 60 }
+  pip: { eligible_at_or_below: 2, duration_days: 60, checkin_every_days: 14 }
+  pip_outcomes:
+    passed: "Passed: the plan closes"
+    extended: "Extended: a new plan may be started"
+    exit: "Exit: handed over as an involuntary exit"
+  # The feedback summary drops any sentence containing one of these (or a rating label).
+  # A summary is evidence for a person; it must never read as a rating or a suggestion of one.
+  summary_never_says:
+    default: ["rating", "rated", "rate", "score", "out of 5", "out of five", "/5", "stars", "promotion", "promote",
+              "improvement plan", "pip", "let go", "terminate"]
+
+derive:
+  # ── goals ──────────────────────────────────────────────────────────────────
+  - { id: PRF-G01, name: required_weight_total, when: "check == 'goals'", expr: "lookup('goals', 'weight_total')" }
+  - { id: PRF-G02, name: min_goals, when: "check == 'goals'", expr: "lookup('goals', 'min_count')" }
+  - { id: PRF-G03, name: max_goals, when: "check == 'goals'", expr: "lookup('goals', 'max_count')" }
+  - { id: PRF-G04, name: weights_ok, when: "check == 'goals'", expr: "weight_total == required_weight_total and min_weight > 0" }
+  - { id: PRF-G05, name: count_ok, when: "check == 'goals'", expr: "goal_count >= min_goals and goal_count <= max_goals" }
+  - { id: PRF-G06, name: measures_ok, when: "check == 'goals'", expr: "goals_missing_measure == 0" }
+  - { id: PRF-G07, name: due_dates_ok, when: "check == 'goals'", expr: "goals_missing_due_date == 0" }
+  - { id: PRF-G08, name: goals_ok, when: "check == 'goals'", expr: "weights_ok and count_ok and measures_ok and due_dates_ok" }
+
+  # ── recency check ─────────────────────────────────────────────────────────
+  - { id: PRF-R01, name: window_days, when: "check == 'recency'", expr: "lookup('recency', 'window_days')" }
+  - { id: PRF-R02, name: window_weeks, when: "check == 'recency'", expr: "window_days // 7" }
+  - { id: PRF-R03, name: recent_share_pct, when: "check == 'recency'", expr: "round(100 * evidence_recent / evidence_total) if evidence_total > 0 else 0" }
+  - { id: PRF-R04, name: recency_flag, when: "check == 'recency'", expr: "evidence_total > 0 and recent_share_pct > lookup('recency', 'flag_above_pct')" }
+
+  # ── ratings (chosen by people; the pack only labels them) ─────────────────
+  - { id: PRF-F01, name: rating_label, when: "check == 'rating' and in_table('rating_labels', rating)", expr: "lookup('rating_labels', rating)" }
+  - { id: PRF-F02, name: pip_eligible, when: "check == 'rating' and in_table('rating_labels', rating)", expr: "rating <= lookup('pip', 'eligible_at_or_below')" }
+
+  # ── improvement plan ──────────────────────────────────────────────────────
+  - { id: PRF-P01, name: eligible, when: "check == 'pip_plan'", expr: "final_rating <= lookup('pip', 'eligible_at_or_below')" }
+  - { id: PRF-P02, name: duration_days, when: "check == 'pip_plan'", expr: "lookup('pip', 'duration_days')" }
+  - { id: PRF-P03, name: end_date, when: "check == 'pip_plan'", expr: "add_days(start_date, duration_days)" }
+  - { id: PRF-P04, name: checkin_every_days, when: "check == 'pip_plan'", expr: "lookup('pip', 'checkin_every_days')" }
+  - { id: PRF-P05, name: checkin_count, when: "check == 'pip_plan'", expr: "duration_days // checkin_every_days" }
+  - { id: PRF-P10, name: outcome_label, when: "check == 'pip_outcome' and in_table('pip_outcomes', outcome)", expr: "lookup('pip_outcomes', outcome)" }
+  - { id: PRF-P11, name: starts_exit, when: "check == 'pip_outcome'", expr: "outcome == 'exit'" }
+  - { id: PRF-P12, name: extends, when: "check == 'pip_outcome'", expr: "outcome == 'extended'" }
+
+guards:
+  - { id: PRF-G90, when: "check == 'goals' and enforce", assert: "weights_ok", error: "goal weights must each be above zero and add up to the required total" }
+  - { id: PRF-G91, when: "check == 'goals' and enforce", assert: "count_ok", error: "the number of goals is outside the allowed range" }
+  - { id: PRF-G92, when: "check == 'goals' and enforce", assert: "measures_ok", error: "every goal needs a measure of success" }
+  - { id: PRF-G93, when: "check == 'goals' and enforce", assert: "due_dates_ok", error: "every goal needs a due date" }
+  - { id: PRF-F90, when: "check == 'rating'", assert: "in_table('rating_labels', rating)", error: "a rating must be a whole number on the rating scale" }
+  - { id: PRF-P90, when: "check == 'pip_plan'", assert: "eligible", error: "an improvement plan needs a final rating at or below the eligibility threshold" }
+  - { id: PRF-P91, when: "check == 'pip_plan'", assert: "goal_count >= 1 and goals_missing_measure == 0 and goals_missing_due_date == 0", error: "every plan goal needs a measure and a due date" }
+  - { id: PRF-P92, when: "check == 'pip_outcome'", assert: "in_table('pip_outcomes', outcome)", error: "the outcome must be passed, extended or exit" }
+
+tests:
+  # goals
+  - name: "four goals adding to 100, each measured and dated, are fine"
+    given: { check: goals, weight_total: 100, min_weight: 10, goal_count: 4, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect: { goals_ok: true, weights_ok: true, required_weight_total: 100 }
+  - name: "weights adding to 90 are not fine"
+    given: { check: goals, weight_total: 90, min_weight: 10, goal_count: 4, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect: { weights_ok: false, goals_ok: false }
+  - name: "weights adding to 90 are refused when enforced"
+    given: { check: goals, enforce: true, weight_total: 90, min_weight: 10, goal_count: 4, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect_error: "add up to the required total"
+  - name: "a zero-weight goal is refused even when the total is right"
+    given: { check: goals, enforce: true, weight_total: 100, min_weight: 0, goal_count: 4, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect_error: "above zero"
+  - name: "two goals are too few"
+    given: { check: goals, weight_total: 100, min_weight: 50, goal_count: 2, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect: { count_ok: false, goals_ok: false }
+  - name: "eight goals are too many"
+    given: { check: goals, enforce: true, weight_total: 100, min_weight: 10, goal_count: 8, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect_error: "number of goals"
+  - name: "a goal with no measure is refused"
+    given: { check: goals, enforce: true, weight_total: 100, min_weight: 20, goal_count: 3, goals_missing_measure: 1, goals_missing_due_date: 0 }
+    expect_error: "measure"
+  - name: "a goal with no due date is refused"
+    given: { check: goals, enforce: true, weight_total: 100, min_weight: 20, goal_count: 3, goals_missing_measure: 0, goals_missing_due_date: 1 }
+    expect_error: "due date"
+  # recency
+  - name: "most evidence from the last six weeks raises the flag"
+    given: { check: recency, evidence_total: 5, evidence_recent: 4 }
+    expect: { recent_share_pct: 80, recency_flag: true, window_weeks: 6 }
+  - name: "evidence spread across the year does not"
+    given: { check: recency, evidence_total: 5, evidence_recent: 2 }
+    expect: { recent_share_pct: 40, recency_flag: false }
+  - name: "exactly at the threshold does not raise the flag"
+    given: { check: recency, evidence_total: 5, evidence_recent: 3 }
+    expect: { recent_share_pct: 60, recency_flag: false }
+  - name: "no evidence, no flag"
+    given: { check: recency, evidence_total: 0, evidence_recent: 0 }
+    expect: { recency_flag: false }
+  # ratings
+  - name: "a 2 is labelled and makes a PIP possible"
+    given: { check: rating, rating: 2 }
+    expect: { rating_label: "Partly met expectations", pip_eligible: true }
+  - name: "a 3 does not make a PIP possible"
+    given: { check: rating, rating: 3 }
+    expect: { pip_eligible: false }
+  - name: "a 6 is not on the scale"
+    given: { check: rating, rating: 6 }
+    expect_error: "rating scale"
+  # improvement plans
+  - name: "a plan for a 2 runs sixty days with fortnightly check-ins"
+    given: { check: pip_plan, start_date: "2026-12-01", final_rating: 2, goal_count: 2, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect: { eligible: true, end_date: "2027-01-30", checkin_every_days: 14, checkin_count: 4 }
+  - name: "a 3 is not eligible for a plan"
+    given: { check: pip_plan, start_date: "2026-12-01", final_rating: 3, goal_count: 2, goals_missing_measure: 0, goals_missing_due_date: 0 }
+    expect_error: "eligibility threshold"
+  - name: "plan goals need measures"
+    given: { check: pip_plan, start_date: "2026-12-01", final_rating: 1, goal_count: 2, goals_missing_measure: 1, goals_missing_due_date: 0 }
+    expect_error: "measure"
+  - name: "exit starts an exit"
+    given: { check: pip_outcome, outcome: exit }
+    expect: { starts_exit: true, extends: false, outcome_label: "Exit: handed over as an involuntary exit" }
+  - name: "passed starts nothing"
+    given: { check: pip_outcome, outcome: passed }
+    expect: { starts_exit: false, extends: false }
+  - name: "an unknown outcome is refused"
+    given: { check: pip_outcome, outcome: fired }
+    expect_error: "passed, extended or exit"

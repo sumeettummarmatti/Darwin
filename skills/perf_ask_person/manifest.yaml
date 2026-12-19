@@ -1,0 +1,10 @@
+skill: perf.ask_person
+version: 1
+kind: deterministic
+description: >
+  Hands a task to a person and waits: write a self review, add feedback comments, acknowledge a rating.
+  It always stops the run and asks; the person's answer becomes this step's output. No model, no decision.
+inputs: [args.task, args.title, args.question, args.summary, args.fields, args.assignee_person]
+outputs: {}
+capabilities: [prepare]
+policy_tags: [tier0, performance]

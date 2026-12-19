@@ -508,6 +508,18 @@ The last two were added as new processes **without changing the engine**: just a
 
 ---
 
+## Module: Performance (30 seconds)
+
+Open **Performance** in the menu.
+
+1. **You are: Rohan Das** (manager) → **My team** → **Dev Sinha**. Read the **Feedback summary**, labelled *AI draft — check before using*: every sentence has a footnote that highlights the exact words it came from, one AI sentence was removed because it had no source, and an amber note says *Most evidence is from the last 6 weeks* (a rule, not the AI).
+2. Press **Ask AI to rate**. The platform refuses: only a person may rate. Pick **4** and **Save my rating** yourself.
+3. **You are: Deepa Krishnan** (HR Head) → **Calibration**. Dark bars are real ratings, faint bars are the guideline (shown, never enforced). Press **Publish final ratings**; press it again and nothing more is published.
+4. **Improvement plans**: Manav's plan shows its goals, the check-ins booked automatically and the review date. Only HR decides passed, extended or exit; *exit* hands over exactly one involuntary exit.
+5. Optional: **You are: Tanvi Kulkarni** → **My review**. Type goal weights and watch *Weights add up to …* turn green only at 100.
+
+---
+
 ## For developers (terminal)
 
 | Command | What it shows |
@@ -532,3 +544,14 @@ The last two were added as new processes **without changing the engine**: just a
 ---
 
 **In one line:** the AI suggests, the rules decide, people approve, and everything is checked, done once and written down.
+
+---
+
+## Module: Exit cases and clearance (30 seconds)
+
+1. **You are: Priya Raman** (HR) → **Exit cases**. Six open exits; F&F on time 67% of 3 signed; two late rows in red say why
+   in one line ("Waiting 9x hours on IT: laptop not returned"). Click **Employee absconding** in *Why cards are stuck* to filter.
+2. **You are: Kabir Singh** (IT) → **Exit tasks**. Press **Mark done** on a laptop card, or **Can't complete** and pick a reason.
+3. **You are: Vikram Shah** (Finance) → **Exit tasks**: Payroll's card stays *locked* until IT, Admin and HR Ops are done.
+4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
+5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.

@@ -263,3 +263,11 @@ Only the ones that could change what we do this week. Full list in `DESIGN.md` �
 **Key reading of the brief** — governance + extensibility (40%) equals automation + cost combined, and the brief states outright that a clever demo an HR team could not safely run, or TBO developers could not extend, will not win. Hence kernel-first.
 
 **Open** — Q1 through Q7, Q9, Q10.
+
+### exit_v2 (Round 2 module)
+
+- Exit v2 shipped: `workflows/exit.v2.yaml` (new runs; v1 runs finish on v1), `policies/exit_clearance.v1.yaml`, clearance task
+  cards, F&F clock with keyed reminders/escalations, dashboard + CSV, seed of nine cases, handoff from PIP outcome "exit".
+- Open question: `settlement.in.v2` ST-009 puts the statutory F&F due date at last day + 2; TBO's internal target in
+  `exit_clearance.v1` is 3 days as TBO asked. Confirm with TBO / counsel which one the dashboard should hold people to.
+- Open: Approvals still shows Reject on clearance cards; rejecting there closes the run (see CORE_REQUESTS.md).

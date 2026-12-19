@@ -1,0 +1,10 @@
+skill: perf.pip_plan
+version: 1
+kind: deterministic
+description: >
+  Lays out an improvement plan: checks eligibility, length and check-in rhythm against the performance
+  pack, then lists the check-in dates. No model; HR decides whether to start it.
+inputs: [args.goals, args.start_date, args.final_rating]
+outputs: { eligible: boolean, end_date: string, checkins: array, goals: array }
+capabilities: [compute, schedule]
+policy_tags: [tier0, performance]

@@ -234,3 +234,37 @@ None of these needs an edit to a shared file:
 - **Demo: switch user** (`POST /api/auth/switch`) signs in as another demo user without the password so judges can
   change roles quickly. Turn it off with `SETU_DEMO_SWITCH=0`. Basic auth at the proxy stays in front of all of this.
 
+
+## Module: Performance
+
+A full review cycle (goals → approval → self review and feedback → AI summary draft → manager rating → calibration → published rating → acknowledgement) and improvement plans (HR starts, check-ins booked automatically, people decide passed / extended / exit). Zero `core/` changes.
+
+| File | What it is |
+|---|---|
+| `policies/performance.v1.yaml` | Cycle windows, rating scale and labels, goal rules (weights total 100, 3–7 goals, measure + due date), guideline distribution (shown, never enforced), recency check (flag above 60% of evidence in the last 42 days), PIP eligibility (final ≤ 2), length (60 days) and check-ins (every 14 days), phrases the summary may never use. 21 pack tests. |
+| `workflows/performance_review.v1.yaml` | One run per employee per cycle. Reserved: `perf.goals_approve`, `perf.rate`, `perf.calibrate`, `perf.final_rating`. Keyed writes to `hr.record`. |
+| `workflows/pip.v1.yaml` | Reserved `discipline.pip_initiate` and `perf.pip_outcome`; `foreach` check-ins on the calendar; review scheduled at the plan's end; "exit" records one keyed `exit.involuntary_requested` handover (no involuntary exit workflow exists yet; see `docs/CORE_REQUESTS.md`). |
+| `skills/perf_feedback_summary/` | Tier-1 model skill. Every sentence must carry a source and span; code drops unspanned sentences, quotes not found in the source and anything that reads like a rating. Has `simulated.py`. |
+| `skills/perf_goal_check/`, `perf_recency_check/`, `perf_pip_plan/` | Deterministic: code counts, the pack decides. |
+| `skills/perf_ask_person/` | Deterministic: pauses the run for a person's input (`kind: person_task`). |
+| `apps/api/routes/performance.py`, `apps/web/src/pages/Performance.tsx` | API and screen (My review, My team, Calibration, Improvement plans). |
+| `tools/seed_modules/performance.py` | 12 people at every stage plus one PIP in progress, all reached through real kernel decisions. Seeds one day in the past so later items are always newer. |
+| `tests/workflows/test_performance.py` | Happy path, AI refused every rating action, weights ≠ 100 refused by the pack, off-scale rating, unspanned and rating-like summary sentences dropped, publish under a 5x retry storm publishes once, check-ins under a timeout storm booked once each, PIP exit hands over exactly one exit (even across two plans). |
+
+Wall-clock time: 02:13 to 02:32 IST on 2026-12-19 (about 19 minutes, including the merge of sign-in from `main`).
+
+## Module: Exit v2 (clearance cards and the F&F clock)
+
+Wall-clock time: about 21 minutes by the system clock (02:13 to 02:34 IST, 2026-12-19), plus two merges of `main`.
+
+Files added: `workflows/exit.v2.yaml`, `policies/exit_clearance.v1.yaml`, `skills/exit_draft_letters/`,
+`apps/api/routes/exit_v2.py` + `_exit_v2_service.py`, `tools/seed_modules/exit_v2.py`,
+`apps/web/src/pages/ExitTasks.tsx`, `apps/web/src/pages/ExitCases.tsx` (registered in `modules.ts`), `tests/workflows/test_exit_v2.py`.
+Changed: `tests/workflows/test_exit.py` and one chaos test now assert v2 steps (new runs pick the highest workflow version).
+
+- Clearance cards are reserved steps (`exit.clearance_it/_admin/_hr_ops`): "Mark done" is a queue decision with a receipt.
+  "Can't complete" is stored in the module's table with a reason from the pack, because the queue cannot hold "blocked".
+- `payroll_sign_off` needs all three cards; email suspension runs automatically after IT confirms (v1 key kept).
+- Involuntary: `discipline.terminate`, HR Head then Legal, always both. The pack has no switch for it on purpose.
+- Reminders: `_exit_v2_service.sweep()` sends one mail per open card per day, key `exit:<case>:<task>:<kind>:<day>:v2`.
+- PIP hand-off: `exit.involuntary_requested` events appear in **Start an exit** prefilled with reason *performance*.

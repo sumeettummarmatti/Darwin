@@ -75,7 +75,7 @@ class Kernel:
         if user is None:
             raise KeyError(f"unknown user {user_id}")
         return Principal(id=user["id"], kind="human", name=user["name"], roles=list(user.get("roles") or []),
-                         org_units=list(user.get("org_units") or []))
+                         org_units=list(user.get("org_units") or []), person_id=user.get("person_id"))
 
     # ── reload (hot-swap packs and workflows, no restart) ─────────────────────
 
