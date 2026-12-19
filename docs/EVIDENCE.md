@@ -11,7 +11,7 @@ PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core node docs/evidence/record_
 | Proof | Result | File |
 |---|---|---|
 | On-screen checks across 10 recorded scenarios | **46 / 46 passed** | [evidence/checks.json](evidence/checks.json) |
-| Automated tests, Round 1 capture | **96 / 96 passed** | [evidence/tests.txt](evidence/tests.txt) (every test by name). The repo now has 225 test functions; this file has not been re-captured since |
+| Automated tests, Round 1 capture | **96 / 96 passed** | [evidence/tests.txt](evidence/tests.txt) (every test by name). The repo now has 256 test functions; this file has not been re-captured since |
 | `hrx validate` (schema, keys, reserved verbs, governance lint) | **valid** | [evidence/hrx_validate.txt](evidence/hrx_validate.txt) |
 | `hrx test` (synthetic runs under a retry storm) | **pass, no duplicate side effects** | [evidence/hrx_test.txt](evidence/hrx_test.txt) |
 | `make bench` (simulator) | completed | [evidence/bench_sim.txt](evidence/bench_sim.txt) |

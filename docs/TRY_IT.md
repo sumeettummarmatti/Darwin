@@ -563,7 +563,7 @@ Open **Performance** in the menu.
 
 | Command | What it shows |
 |---|---|
-| `make test` | The full test suite (225 test functions): rules, safety, retries, crashes, every module |
+| `make test` | The full test suite (256 test functions): rules, safety, retries, crashes, every module |
 | `.venv/bin/python -m tools.hrx validate` | Every recipe and rule checked: tests present, no AI where rules should decide, no forbidden powers |
 | `make bench` | Re-measures every number on the dashboard |
 
@@ -594,7 +594,7 @@ Open **Performance** in the menu.
 3. **You are: Vikram Shah** (Finance) → **Exit tasks**: Payroll's card stays *locked* until IT, Admin and HR Ops are done.
 4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
 5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.
-6. Mark clearance on **Exit tasks**, not in **Approvals**: there, **Reject** on a clearance card still closes the whole exit. The fix is a separate change landing now.
+6. In **Approvals**, a clearance card offers no **Reject**: rejecting one would close the whole exit. *Can't complete* lives on **Exit tasks**.
 
 ## Module: Hiring pipeline, requisition to offer (30 seconds)
 
@@ -626,9 +626,9 @@ Open **Performance** in the menu.
 
 ## Module: Workforce plan (30 seconds)
 
-1. **You are: Sameer Kapoor** (Head of Engineering) → **Workforce plan**. Plan vs here today vs people leaving vs approved posts, and the gap. Engineering counts the two people whose exits are in progress. In the demo data every plan is below today's headcount, so there is no gap to fill and no cost shown.
+1. **You are: Sameer Kapoor** (Head of Engineering) → **Workforce plan**. Plan vs here today vs people leaving vs approved posts, the gap and what it costs a year. Engineering's gap counts the two people whose exits are in progress.
 2. The seeded request (2 × L4) waits for him: press **Ask the AI to approve**: refused and logged. Press **Approve**.
-3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two.
+3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two while the gap shrinks.
 4. Send a new request with **Request headcount**; a double click or retry still makes one request.
 
 ## Module: Approval chains and state rules (30 seconds each)

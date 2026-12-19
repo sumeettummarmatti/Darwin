@@ -52,9 +52,12 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 - **Reports and workforce plan**: fixed catalogue, AI only picks a report and filters, small groups hidden, headcount requests.
 - **Approval chains and state rules**: edited on screen, checked against the reserved registry and statutory limits before going live.
 - **Speak up, pulse surveys, career paths**; **Teams bot** with a preview screen.
+- **Approvals decision options** per reserved action (`policies/decision_options.v1.yaml`), so a clearance card can no longer be rejected into closing an exit.
+- **Chat intents v4**: exit, tasks, review, pulse, jobs and Speak up answered from the modules' own records.
+- **Access rules** (`policies/rbac.v5.yaml`): people see only the processes, queue items and records that are theirs.
 - Menu grouped into Home, Lifecycle, Voice, Insights, Configure and Trust, folded sections remembered per person.
 
-**Core changes since `83fe9cc`**: eight `core:` commits (`d0fe2e1`, `d40786f`, `e5f18c5`, `2957170`, `9dc0a12`, `475114c`, `39642dc`, `b83cca8`), each with its reason in the README. `b027516` also changed `core/intents.py` in the same commit as a workflow, which breaks our own rule.
+**Core changes since `83fe9cc`**: eleven `core:` commits (`d0fe2e1`, `d40786f`, `e5f18c5`, `2957170`, `9dc0a12`, `475114c`, `39642dc`, `b83cca8`, `073f526`, `dba6716`, `2f5cd9f`), each with its reason in the README. `b027516` also changed `core/intents.py` in the same commit as a workflow, which breaks our own rule.
 
 **Decided** (D21 to D24 below).
 
@@ -62,8 +65,8 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 
 **Open**
 
-1. Landing now as separate changes, not in this version: the Approvals reject fix (decision options per reserved action) and chat intents v4 with its core hook.
-2. `docs/CORE_REQUESTS.md`: every row is still open. Main ones: a step that starts another workflow, waiting on a named person, pinning the chain version at run start, compensation for fan-out steps, a job hook for module sweeps, Teams token validation and outbound messages, and keeping the Speak up submit route out of access logs.
+1. A "keep in process" outcome for a proposed candidate rejection.
+2. Open rows in `docs/CORE_REQUESTS.md`: a step that starts another workflow, a blocked state on queue items, pinning the chain version at run start, compensation for fan-out steps, a job hook for module sweeps, and Teams token validation and outbound messages. The app now keeps Speak up requests out of its own access log; a proxy in front must do the same.
 3. Re-run the bench and fault corpus on Groq; `bench/results/groq.md` is still the old gate A.
 4. Add the Round 2 modules to `make bench`; they have no measured cost or automation rate.
 5. Resolved: the workforce plan figures now match the larger demo company, so most departments show a gap to fill.
@@ -79,7 +82,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 | **Next gate** | Real model provider + TBO's mock contracts; then re-run `make bench` and the fault corpus |
 | **Blocking unknowns** | Round deadlines · TBO volumes · TBO mock API contracts · real model provider for calibration |
 | **Kernel decision** | Own durable state machine on SQLite (D14); workflow format unchanged |
-| **Tests** | 225 test functions (`def test_`). Last full run, 2026-12-19, before merging `f6b120e`: one failure in `test_career.py`, which that commit fixes, and one `sqlite3.IntegrityError` while setting up `test_openings_listed`, which did not repeat when the file was re-run. Open: find its cause |
+| **Tests** | 256 test functions (`def test_`). Last full run on 2026-12-19 passed. Two earlier runs that day each hit one intermittent seeding error: `UNIQUE constraint failed: records.id` in `mocks/tbo.py` while `tools/seed_modules/recruitment.py` books meetings. It passes on re-run. Cause not found; a demo **Reset** runs the same seed, so fix this before a live demo |
 
 ### Gate status
 
