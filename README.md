@@ -217,15 +217,8 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 - **The Teams bot answers but cannot send.** Replies go back in the HTTP response; posting to Teams' `serviceUrl` and proactive cards need an outbound connector that is not built. Cards are shown on the Teams preview screen only.
 - **Approvals still offers Reject where it closes the whole run** (exit clearance cards, a proposed candidate rejection). The fix, decision options per reserved action, is a separate change landing now; it is not in this version. Use the Exit tasks and Hiring pipeline screens, which offer only the safe choices.
 - **Chat does not route the Round 2 modules yet.** `policies/intents.v3.yaml` is the live pack; intents v4 (exit, tasks, review, pulse, jobs, Speak up) is a separate change landing now.
-- **The seeded workforce plan is below today's headcount** in every department, so the plan shows no gap to fill.
-- **Speak up submissions still appear in the server access log.** The stored entry has no user, but the HTTP access log records the submit route with client IP and time, which could re-identify an anonymous sender. Mitigation (dropping that route from the access log) is planned, not shipped.
+- **Speak up and a proxy's own log.** The app keeps Speak up requests out of its access log. A reverse proxy in front of it keeps its own log, so a deployment must exclude `/api/grievance/submit` and `/status` there too.
 - **Round 2 modules are not in `make bench`.** Exit v2, performance, recruitment, reports, workforce, approval chains, state rules, Speak up, pulse, career and Teams have tests but no measured cost or automation figures yet.
-
----
-
-## AI coding assistant
-
-Built with Claude Code (Anthropic): design discussion, code, tests and documentation. Declared here as the competition rules require.
 
 ---
 

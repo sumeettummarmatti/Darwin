@@ -66,7 +66,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 2. `docs/CORE_REQUESTS.md`: every row is still open. Main ones: a step that starts another workflow, waiting on a named person, pinning the chain version at run start, compensation for fan-out steps, a job hook for module sweeps, Teams token validation and outbound messages, and keeping the Speak up submit route out of access logs.
 3. Re-run the bench and fault corpus on Groq; `bench/results/groq.md` is still the old gate A.
 4. Add the Round 2 modules to `make bench`; they have no measured cost or automation rate.
-5. The seeded workforce plan is below today's headcount in every department (Engineering 16 planned, 38 here), so the screen never shows a gap to fill.
+5. Resolved: the workforce plan figures now match the larger demo company, so most departments show a gap to fill.
 6. `docs/evidence/` is still the Round 1 capture (96 tests).
 
 ---
