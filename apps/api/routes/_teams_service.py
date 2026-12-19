@@ -148,8 +148,13 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
 
     text = _strip_mentions(activity.get("text") or "")
     actor = f"human:{user['id']}"
-    decision = k.pdp.evaluate(PACK, {"text": text}, actor=actor)
-    if decision.outputs.get("refuse_in_chat"):
+    # audit=False: the policy engine would log the message itself, which may be a complaint. Log the outcome only.
+    decision = k.pdp.evaluate(PACK, {"text": text}, actor=actor, audit=False)
+    if not decision.outputs.get("refuse_in_chat"):
+        k.audit.append(AuditEntry(actor=actor, action="teams.message_checked", kind="policy", outcome="ok",
+                                  inputs={"channel": CHANNEL, "chars": len(text)}, policy_versions=[decision.pack_ref],
+                                  rule_ids=decision.rule_ids))
+    else:
         k.audit.append(AuditEntry(actor=actor, action="teams.decision_refused", kind="policy", outcome="refused",
                                   inputs={"channel": CHANNEL, "chars": len(text)}, policy_versions=[decision.pack_ref],
                                   rule_ids=decision.rule_ids))
@@ -175,7 +180,12 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
     citations = result.get("citations") or []
     if not citations:
         return {"text": reply}
-    url = f"{base_url()}/#/runs/{result['run_id']}" if result.get("run_id") else f"{base_url()}/#/chat"
+    if result.get("link"):      # a module answer names its own screen
+        url = f"{base_url()}/{result['link']['route']}"
+    elif result.get("run_id"):
+        url = f"{base_url()}/#/runs/{result['run_id']}"
+    else:
+        url = f"{base_url()}/#/chat"
     card = adaptive_card(title="HR Autopilot", text=reply, facts=[_fact(c) for c in citations], url=url)
     return {"text": reply, "card": card}
 

@@ -10,12 +10,28 @@ from __future__ import annotations
 
 import re
 from datetime import date, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from core.audit import AuditEntry
 
 if TYPE_CHECKING:
     from core.kernel import Kernel
+
+# Record readers for module intents ("where is my F&F?", "what do I need to do?").
+# The intents pack decides WHICH intent a message is; a module registers a reader that answers it from its own
+# records, with no model (tier 0). Readers live with their module, outside core, so a new module adds an
+# intent without widening the kernel. Signature: reader(kernel, user_profile, text) -> {"reply", ...}.
+RecordReader = Callable[["Kernel", dict[str, Any], str], dict[str, Any]]
+_RECORD_READERS: dict[str, RecordReader] = {}
+
+
+def record_reader(intent: str) -> Callable[[RecordReader], RecordReader]:
+    """Register the reader that answers ``intent`` from a module's records."""
+    def register(fn: RecordReader) -> RecordReader:
+        _RECORD_READERS[intent] = fn
+        return fn
+    return register
+
 
 _WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 _NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
@@ -50,7 +66,9 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
     user = kernel.principal(user_id)
     profile = next((u for u in kernel.users() if u["id"] == user_id), {})
     person_id = profile.get("person_id")
-    decision = kernel.pdp.evaluate("intents", {"text": text}, actor=user.label)
+    # The policy engine logs the facts it is given. Here the fact is the person's own words (perhaps a complaint), so
+    # that entry is off; "intent.received" below records the pack, the rule that fired and the length instead.
+    decision = kernel.pdp.evaluate("intents", {"text": text}, actor=user.label, audit=False)
     intent = decision.outputs.get("intent")
     base = {"intent": intent, "rule_ids": decision.rule_ids, "policy": decision.pack_ref, "channel": channel}
     kernel.audit.append(AuditEntry(actor=user.label, action="intent.received", kind="step", outcome="ok",
@@ -76,8 +94,13 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
     if intent == "greeting":
         return {**base, "tier": 0, "reply": (
             f"Hi {first_name}! I can check your leave balance, book leave, tell you where your joining stands, "
+            "show what's waiting for you, your review, open surveys and openings, where your exit and F&F stand, "
             "and answer HR policy questions like what to bring on day one. Anything sensitive, like a complaint, "
             "goes privately to the right person.")}
+
+    screen = decision.outputs.get("screen")
+    if screen:   # a module intent: answered from that module's records, and linked to its screen
+        return {**base, **_module_answer(kernel, user.label, decision, screen, profile, text)}
 
     if person_id is None:
         return {**base, "reply": "I can only act for employees with a record. Please use the console."}
@@ -152,6 +175,20 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
 
 
 # ── answers from the record (tier 0: no model) ────────────────────────────────
+
+def _module_answer(kernel: "Kernel", actor: str, decision: Any, screen: str, profile: dict[str, Any],
+                   text: str) -> dict[str, Any]:
+    """Run the module's reader. Without one (module not loaded), point to the screen rather than guess."""
+    intent = decision.outputs["intent"]
+    link = {"route": f"#/{screen}", "label": "Open in HR Autopilot"}
+    reader = _RECORD_READERS.get(intent)
+    answer = reader(kernel, profile, text) if reader else {
+        "reply": "I can't look that up from here yet. The screen linked below has it."}
+    kernel.audit.append(AuditEntry(actor=actor, action="intent.answered", kind="step", outcome="ok" if reader else "no_reader",
+                                   policy_versions=[decision.pack_ref], rule_ids=decision.rule_ids, tier=0, inr=0.0,
+                                   inputs={"intent": intent, "source": "record" if reader else "none"}))
+    return {**answer, "tier": 0, "link": answer.get("link", link)}   # a reader may pass None: no screen to open
+
 
 def _profile_reply(subject: dict[str, Any]) -> str:
     a = subject.get("attrs", {})
