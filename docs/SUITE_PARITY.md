@@ -22,7 +22,7 @@ engagement). The rest have not been opened, so their rows rest on the product pa
 | Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | groups, photos, points to spend, award nominations |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
-| Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions | storyboards, scheduled reports |
+| Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions, stories in plain sentences with pins | custom dashboards, scheduled reports |
 | Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat answers for pay, claims, tickets, journeys, time and thanks; waiting cards | booking by card; decisions stay in the web app on purpose |
 | Studio / agents | build apps and agents without code | workflow blocks, rules editor | form builder |
 | Localisation | country rules, languages | state rules for leave, gratuity, PF and the settlement date; UAE | interface language choice |

@@ -97,7 +97,7 @@ Done: sidebar, home, all apps; core HR demo, people view walked; org chart rebui
 views. Not built from it: dotted-line managers. Talent demo: topics seen are profile,
 review, career, succession, development plan, skills; talent grid built (`talent_review`). Every remaining demo opens without
 a form; click Begin, then the right arrow. Still to walk: role access in core HR, the rest of talent, then performance,
-recruitment, onboarding, analytics, employee experience, Studio.
+recruitment, onboarding, employee experience, Studio. Analytics: topics seen; storyboards built as Stories (`stories`).
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
