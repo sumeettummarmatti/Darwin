@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import threading
 from datetime import date
 from typing import Any
@@ -59,13 +60,18 @@ def _record(k: Any, user: dict[str, Any], event: str, about: str, key: str) -> N
 
 # ── reading ───────────────────────────────────────────────────────────────────
 
+def _goal_id(run_id: str, n: int) -> str:
+    """A fixed id for a goal that does not give away the process behind it."""
+    return "GOAL-" + hashlib.sha256(f"{run_id}:{n}".encode()).hexdigest()[:12].upper()
+
+
 def _agreed(k: Any) -> dict[str, list[dict[str, Any]]]:
     """Everybody's agreed goals, from the latest review run in which a manager approved them."""
     out: dict[str, list[dict[str, Any]]] = {}
     for run in k.store.query("SELECT id, subject FROM workflow_runs WHERE workflow='performance_review' ORDER BY created_at, id"):
         steps = k.orchestrator.steps(run["id"])
         if (steps.get("record_goals") or {}).get("status") == "done":
-            out[run["subject"]] = [{**g, "id": f"{run['id']}:{n}"} for n, g in enumerate(steps["check_goals"]["outputs"]["goals"])]
+            out[run["subject"]] = [{**g, "id": _goal_id(run["id"], n)} for n, g in enumerate(steps["check_goals"]["outputs"]["goals"])]
     return out
 
 
