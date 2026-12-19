@@ -116,6 +116,15 @@ class HumanQueue:
         if assignee and approver.person_id != assignee:
             raise QueueError("this task is addressed to another person", 403)
 
+        # Nobody decides about themselves, whatever role they hold. Approval chains already skip the person;
+        # this covers actions with no chain (a manager's own rating, say).
+        if item["kind"] == "reserved" and subject and approver.person_id == subject:
+            reason = "you can't decide something about yourself"
+            self.audit.append(AuditEntry(actor=approver.label, action=f"queue.decide.{item.get('action') or item['kind']}",
+                                         kind="reserved", outcome="refused", run_id=item["run_id"], step_id=item["step_id"],
+                                         detail={"reason": reason, "status": 403}))
+            raise QueueError(reason, 403)
+
         roles_required = item["approver_roles"]
         mode = "any_of"
         if item["kind"] == "reserved" and item.get("action"):
