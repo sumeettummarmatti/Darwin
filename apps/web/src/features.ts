@@ -9,6 +9,7 @@ export const FEATURES: Record<string, Feature> = {
   attendance: { about: "Check in, see your month and fix a missed day", words: "attendance clock punch shift overtime late holiday team hours" },
   leave: { about: "Your balances, booking days off and who is away", words: "leave holiday vacation sick casual earned time off half day balance cancel" },
   expenses: { about: "Claim what you spent, ask to travel, attach receipts", words: "expense claim reimbursement receipt bill trip travel flight hotel advance per diem mileage" },
+  pay: { about: "Your payslips, your tax choice and the monthly pay run", words: "payslip salary payroll tax declaration regime pf provident fund take home ctc pay run" },
   chat: { about: "Ask HR anything, or book leave", words: "leave holiday balance question assistant resign helpdesk" },
   "teams-preview": { about: "The same assistant inside Microsoft Teams", words: "microsoft teams message card" },
   "hiring-pipeline": { about: "From a hiring request to an accepted offer", words: "recruitment candidate interview offer requisition applicant" },

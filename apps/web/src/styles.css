@@ -356,3 +356,14 @@ details.more > summary:hover { color: var(--ink); }
 .claim { margin-bottom: var(--s-4); } .claim-sum { text-align: right; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .claim-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); } .claim-form h2, .claim-form .wide { grid-column: 1 / -1; margin: 0; }
 .time-fix input, .time-fix select { width: 100%; min-width: 0; }
+
+/* ── pay ───────────────────────────────────────────────────────────────── */
+.pay-hidden .amt { filter: blur(7px); user-select: none; }
+.payslip { max-width: 760px; } .payslip-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6); margin: var(--s-5) 0; }
+.payslip-net { border-top: 2px solid var(--ink); padding-top: var(--s-3); font-size: 18px; } .amt { font-variant-numeric: tabular-nums; }
+.pay-choice { flex-direction: row !important; align-items: center; } .pay-choice input { width: auto !important; }
+.pay-steps { display: flex; gap: var(--s-5); list-style: none; margin: 0; padding: 0; } .pay-steps li { color: var(--muted); border-top: 3px solid var(--line); padding-top: 6px; flex: 1; }
+.pay-steps .done { border-color: var(--ok); color: var(--ink); } .pay-steps .now { border-color: var(--agent); color: var(--ink); font-weight: 600; }
+.pay-sums { flex-wrap: wrap; gap: var(--s-5); }
+@media print { .rail, .topbar, .no-print, .page-head { display: none !important; } .pay-hidden .amt { filter: none; } }
+table.t th.num { text-align: right; }

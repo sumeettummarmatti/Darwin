@@ -1,0 +1,51 @@
+# One month's pay. Every line was worked out by policies/payroll and frozen with a fingerprint before it got here.
+# HR prepares, the Finance Controller signs off (payroll.sign_off, reserved), then the run and the expenses in it are
+# recorded once. No bank is connected, so no money moves.
+workflow: payroll_run
+version: 1
+service_line: payroll
+description: A month's pay prepared by HR and signed off by the Finance Controller; payslips appear once it is signed.
+principal: agent:payroll_run
+inputs:
+  pay_run_id: { type: string }
+  month: { type: string }
+  people: { type: integer }
+  blocked: { type: integer, default: 0 }
+  total: { type: number }
+  flagged: { type: integer, default: 0 }
+  fingerprint: { type: string }
+  expense_ids: { type: array, default: [] }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.75
+
+steps:
+  - id: check
+    title: Check that nothing stops the pay run
+    skill: policy.compute
+    deterministic: true
+    args: { pack: payroll, facts: { people: "{{inputs.people}}", blocked: "{{inputs.blocked}}" } }
+
+  - id: sign_off
+    title: The Finance Controller signs off the month
+    reserved: true
+    action: payroll.sign_off
+    needs: [check]
+    question: "Sign off {{inputs.month}} pay for {{inputs.people}} people, ₹{{inputs.total}} in all? {{inputs.flagged}} changed by more than a quarter since last month. Fingerprint {{inputs.fingerprint}}."
+    packet_from: [check]
+
+  - id: record_run
+    title: Record the signed-off month
+    connector: hr.record
+    action: record_event
+    needs: [sign_off]
+    args: { person_id: "{{inputs.pay_run_id}}", event: payroll.signed_off, payload: { month: "{{inputs.month}}", people: "{{inputs.people}}", total: "{{inputs.total}}", fingerprint: "{{inputs.fingerprint}}", approved_by: "{{steps.sign_off.decided_by}}" } }
+    idempotency_key: "payroll:{{inputs.month}}:signed_off:v1"
+
+  - id: record_expenses
+    title: Mark the expenses in it as paid
+    connector: hr.record
+    action: record_event
+    needs: [record_run]
+    args: { person_id: "{{inputs.pay_run_id}}", event: expense.paid, payload: { ids: "{{inputs.expense_ids}}", month: "{{inputs.month}}" } }
+    idempotency_key: "payroll:{{inputs.month}}:expenses:v1"
