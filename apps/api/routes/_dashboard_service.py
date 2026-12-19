@@ -3,8 +3,8 @@
 * Every chart is worked out with the reader's own access. Sharing or sending a dashboard never shows anyone a
   department, a small group or a name they could not already see in Reports.
 * A dashboard keeps questions (report specs), never numbers. Only what was sent keeps its numbers, as a dated copy.
-* Sending is caught up when the page is opened on or after the day it is due: once per person and day, and after a
-  long gap only the latest one.
+* Sending happens in the background (apps/api/background.py), once per person and day. After a long gap only the
+  latest one is sent.
 """
 from __future__ import annotations
 
@@ -30,8 +30,9 @@ def _pack(k: Any) -> Any:
     return k.registry.pack("dashboards", k.clock.today())
 
 
-def _ready(k: Any, user: dict[str, Any]) -> None:
-    reports.require_view(k, user)
+def _ready(k: Any, user: dict[str, Any] | None = None) -> None:
+    if user:
+        reports.require_view(k, user)
     with k.store.tx() as conn:
         for statement in SCHEMA:
             conn.execute(statement)
@@ -85,6 +86,7 @@ def _last_due(first: date, every: str, day: int, today: date) -> date:
 
 def send_due(k: Any) -> int:
     """Make the dated copies that are due. Each reader's copy is worked out with that reader's access."""
+    _ready(k)
     today, made = date.fromisoformat(k.clock.today()), 0
     with _lock:
         for row in k.store.query("""SELECT s.*, d.name, d.by_name, d.charts FROM dashboard_sends s JOIN dashboards d ON d.id=s.dashboard_id

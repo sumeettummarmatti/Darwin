@@ -19,7 +19,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from apps.api import access, auth, published
+from apps.api import access, auth, background, published, workflow_files
 from core import config, intents, metrics
 from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
@@ -28,7 +28,6 @@ from core.kernel import Kernel
 from core.queue import QueueError
 from core.rules.packs import PackLoadError, parse_pack
 from core.reserved import RegistryLoadError, parse_registry
-from core.workflows import WorkflowLoadError, parse_workflow, validate_workflow
 
 WEB_DIST = config.ROOT / "apps" / "web" / "dist"
 SAFE_NAME = re.compile(r"[a-z0-9_]+")
@@ -41,6 +40,12 @@ class Holder:
         self.lock = threading.RLock()
         self.kernel: Kernel | None = None
         self.tamper_backup: dict[str, Any] | None = None
+        self.stop_background: threading.Event | None = None
+
+    def _start_workers(self) -> None:
+        if os.environ.get("SETU_WORKER", "1") == "1":
+            self.kernel.start_worker()
+            self.stop_background = background.start(self.kernel)
 
     def get(self) -> Kernel:
         with self.lock:
@@ -50,21 +55,21 @@ class Holder:
                 if fresh:
                     from tools.seed import seed
                     seed(self.kernel)
-                if os.environ.get("SETU_WORKER", "1") == "1":
-                    self.kernel.start_worker()
+                self._start_workers()
             return self.kernel
 
     def reset(self) -> dict[str, Any]:
         with self.lock:
             if self.kernel:
+                if self.stop_background:
+                    self.stop_background.set()
                 self.kernel.stop_worker()
                 self.kernel.store.close()
             from tools.seed import reset_and_seed
             undone = published.undo_all()      # rules and workflows made live on screen, before the fresh start loads them
             summary = {**reset_and_seed(), "rules_put_back": undone}
             self.kernel = Kernel()
-            if os.environ.get("SETU_WORKER", "1") == "1":
-                self.kernel.start_worker()
+            self._start_workers()
             self.tamper_backup = None
             return summary
 
@@ -522,47 +527,21 @@ def workflow_source(name: str) -> dict[str, Any]:
     return {"ref": wf.ref, "path": str(Path(wf.source_path).relative_to(config.ROOT)), "yaml": Path(wf.source_path).read_text()}
 
 
-def _check_workflow(k: Kernel, text: str) -> tuple[Any, dict[str, Any]]:
-    """The same checks as `hrx validate`: schema, keys, reserved verbs, known systems, then the governance lint."""
-    try:
-        raw = yaml.safe_load(text)
-        wf = parse_workflow(raw, "<console draft>")
-        validate_workflow(wf, skills=k.registry.skills, connectors=k.registry.connectors, registry=k.registry.reserved)
-    except (yaml.YAMLError, WorkflowLoadError, KeyError, TypeError, ValueError) as exc:
-        return None, {"ok": False, "errors": [str(exc)], "warnings": []}
-    findings = k.devils_advocate.gate_c(wf)
-    errors = [f["message"] for f in findings if f["level"] == "error"]
-    warnings = [f["message"] for f in findings if f["level"] != "error"]
-    return wf, {"ok": not errors, "errors": errors, "warnings": warnings, "preview": _workflow_view(k, wf) if not errors else None}
+def _check_workflow(k: Kernel, text: str) -> dict[str, Any]:
+    wf, result = workflow_files.check(k, text)
+    return {**result, "preview": _workflow_view(k, wf) if result["ok"] else None}
 
 
 @app.post("/api/workflows/{name}/check")
 def workflow_check(name: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    return _check_workflow(K(), body.get("yaml", ""))[1]
+    return _check_workflow(K(), body.get("yaml", ""))
 
 
 @app.post("/api/workflows/{name}/activate")
 def workflow_activate(name: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     """Write the edited workflow as a new version file and hot-reload. New runs use it; running ones keep theirs."""
     k = K()
-    wf, result = _check_workflow(k, body.get("yaml", ""))
-    if not result["ok"]:
-        return {**result, "reason": "; ".join(result["errors"])}
-    if not SAFE_NAME.fullmatch(wf.name) or wf.name != name:
-        return {"ok": False, "reason": f"the file declares workflow '{wf.name}' but is being saved as '{name}'"}
-    current = k.registry.workflow(name).version
-    if wf.version <= current:
-        return {"ok": False, "reason": f"bump the version above {current}"}
-    path = config.WORKFLOWS_DIR / f"{wf.name}.v{wf.version}.yaml"
-    if path.exists():
-        return {"ok": False, "reason": f"{path.name} already exists"}
-    path.write_text(body["yaml"])
-    reloaded = k.reload()
-    if not reloaded["ok"]:
-        path.unlink()
-        return {"ok": False, "reason": "reload refused", "reload": reloaded}
-    published.note(path)
-    return {"ok": True, "path": str(path.relative_to(config.ROOT)), "ref": f"{wf.name}@v{wf.version}"}
+    return workflow_files.make_live(k, name, body.get("yaml", ""), current=k.registry.workflow(name).version)
 
 
 @app.get("/api/reserved")
@@ -704,6 +683,7 @@ def clock_advance(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     seconds = float(body.get("days", 0)) * 86400 + float(body.get("hours", 0)) * 3600
     now = k.clock.advance(seconds)
     k.orchestrator.tick()
+    background.tick(k)
     return {"clock": now.isoformat()}
 
 

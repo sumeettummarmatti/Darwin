@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, LayoutDashboard, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, ClipboardList, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, LayoutDashboard, Zap, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, ClipboardList, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -37,6 +37,7 @@ import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
 import Awards from "./pages/Awards";
 import Forms from "./pages/Forms";
+import Automations from "./pages/Automations";
 import Dashboards from "./pages/Dashboards";
 import Handbook from "./pages/Handbook";
 import Hours from "./pages/Hours";
@@ -124,6 +125,7 @@ export const MODULES: ModulePage[] = [
     roles: ["dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
 
   // Configure
+  { id: "automations", label: "Automations", icon: Zap as Icon, group: "Configure", order: 5, component: Automations, roles: ["hr_head"] },
   { id: "approvals", label: "Approval chains", icon: GitBranch as Icon, group: "Configure", order: 10, component: ApprovalChains,
     roles: ["hr_head", "hr_business_partner"] },
   { id: "state_rules", label: "State rules", icon: Map as Icon, group: "Configure", order: 20, component: StateRules,
