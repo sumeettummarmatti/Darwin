@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -36,6 +36,7 @@ import People from "./pages/People";
 import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
 import Reports from "./pages/Reports";
+import Stories from "./pages/Stories";
 import Workforce from "./pages/Workforce";
 import Recruitment from "./pages/Recruitment";
 import SpeakUp from "./pages/SpeakUp";
@@ -105,6 +106,8 @@ export const MODULES: ModulePage[] = [
 
   // Insights
   { id: "reports", label: "Reports", icon: BarChart3 as Icon, group: "Insights", order: 10, component: Reports,
+    roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
+  { id: "stories", label: "Stories", icon: BookOpen as Icon, group: "Insights", order: 11, component: Stories,
     roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
   { id: "workforce", label: "Workforce plan", icon: ChartGantt as Icon, group: "Insights", order: 20, component: Workforce,
     roles: ["dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
