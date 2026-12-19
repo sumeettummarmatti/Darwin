@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -21,6 +21,7 @@ import ExitTasks from "./pages/ExitTasks";
 import Attendance from "./pages/Attendance";
 import Leave from "./pages/Leave";
 import Pay from "./pages/Pay";
+import Together from "./pages/Together";
 import Joiners from "./pages/Joiners";
 import Journeys from "./pages/Journeys";
 import Tickets from "./pages/Tickets";
@@ -62,6 +63,7 @@ export const MODULES: ModulePage[] = [
   { id: "teams-preview", label: "Teams preview", icon: MessageSquare as Icon, group: "Home", order: 50, component: TeamsPreview,
     roles: ["hr_head", "hr_business_partner", "hr_ops", "admin_ops", "it_lead", "employee"] },
 
+  { id: "together", label: "Together", icon: HandHeart as Icon, group: "Home", order: 34, component: Together },
   { id: "attendance", label: "My time", icon: CalendarClock as Icon, group: "Home", order: 35, component: Attendance },
   { id: "leave", label: "Leave", icon: Palmtree as Icon, group: "Home", order: 36, component: Leave },
   { id: "expenses", label: "Expenses", icon: Receipt as Icon, group: "Home", order: 37, component: Expenses },

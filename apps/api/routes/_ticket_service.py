@@ -12,6 +12,7 @@ import threading
 from datetime import datetime
 from typing import Any
 
+from apps.api.routes._private_words import sounds_private
 from core.audit import AuditEntry
 
 SCHEMA = ("""CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL, name TEXT NOT NULL,
@@ -47,9 +48,7 @@ def _log(k: Any, user: dict[str, Any], move: str, ticket_id: str, rules: Any = N
 
 
 def _keep_private(k: Any, text: str) -> None:
-    """The chat's own wording rules. A match means this must not become an ordinary ticket."""
-    decision = k.registry.pack("intents", k.clock.today()).evaluate({"text": text.lower()})
-    if decision.ok and decision.outputs.get("intent") == "route_only":
+    if sounds_private(k, text):
         raise TicketError("This sounds private, so it was not saved as a ticket. Use Speak up: it goes straight to the right person, "
                           "and you can stay anonymous.", 409, private=True)
 

@@ -1,0 +1,178 @@
+"""Together: the company feed, and thanking a colleague.
+
+* What can be posted, by whom, and the limit on thanks: policies/together.
+* Thanks are for people, not for scoring: nothing in performance, pay or any AI prompt reads these tables.
+* A vote is stored so nobody votes twice, but the page never says who chose what, and small polls hide their result.
+* Text that reads like a complaint is refused and the person is pointed to Speak up. The log never holds the text.
+"""
+from __future__ import annotations
+
+import threading
+from datetime import date
+from typing import Any
+
+from apps.api.routes._private_words import sounds_private
+from core import org
+from core.audit import AuditEntry
+from core.db import dumps, loads
+
+SCHEMA = ("""CREATE TABLE IF NOT EXISTS feed_posts (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL, name TEXT NOT NULL,
+             kind TEXT NOT NULL, text TEXT NOT NULL, detail TEXT NOT NULL, department TEXT, to_person TEXT, value TEXT, removed INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)""",
+          # One row per person, post and kind of answer: like, vote or going.
+          "CREATE TABLE IF NOT EXISTS feed_answers (post_id TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (post_id, user_id, kind))",
+          "CREATE TABLE IF NOT EXISTS feed_comments (post_id TEXT NOT NULL, idem_key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL)")
+_lock = threading.Lock()
+
+
+class TogetherError(Exception):
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
+
+
+def _pack(k: Any) -> Any:
+    return k.registry.pack("together", k.clock.today())
+
+
+def _ready(k: Any) -> None:
+    with k.store.tx() as conn:
+        for statement in SCHEMA:
+            conn.execute(statement)
+
+
+def _can_announce(k: Any, user: dict[str, Any]) -> bool:
+    return bool(set(user["roles"]) & set(_pack(k).tables["announcers"]["roles"]))
+
+
+def _log(k: Any, user: dict[str, Any], move: str, post_id: str, rules: Any = None) -> None:
+    k.audit.append(AuditEntry(actor=k.principal(user["id"]).label, action=f"feed.{move}", kind="step", outcome="ok", policy_versions=[_pack(k).ref],
+                              rule_ids=rules.rule_ids if rules else [], inputs={"post": post_id}))
+
+
+def _department(k: Any, user: dict[str, Any]) -> dict[str, Any] | None:
+    me = org.person_for_user(k, user)
+    return org.department_of(k, me) if me else None
+
+
+def _check(k: Any, user: dict[str, Any], facts: dict[str, Any], text: str) -> Any:
+    if sounds_private(k, text):
+        raise TogetherError("This sounds private, so it was not posted. Use Speak up: it goes straight to the right person.", 409)
+    ruled = k.pdp.evaluate("together", {**facts, "length": len(text)}, actor=f"human:{user['id']}")
+    if not ruled.ok:
+        raise TogetherError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
+    return ruled
+
+
+def _visible(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
+    _ready(k)
+    mine = (_department(k, user) or {}).get("id")
+    return [r for r in k.store.query("SELECT * FROM feed_posts WHERE removed=0 ORDER BY at DESC, rowid DESC LIMIT 200")
+            if not r["department"] or r["department"] == mine or r["user_id"] == user["id"]]
+
+
+def _view(k: Any, user: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+    answers = k.store.query("SELECT user_id, kind, value FROM feed_answers WHERE post_id=?", (row["id"],))
+    mine, detail, tables = {a["kind"]: a["value"] for a in answers if a["user_id"] == user["id"]}, loads(row["detail"], {}), _pack(k).tables
+    votes = [a["value"] for a in answers if a["kind"] == "vote"]
+    shown = len(votes) >= tables["show_result_from"]["votes"]
+    return {**{f: row[f] for f in ("id", "name", "kind", "text", "at")}, "date": detail.get("date"), "to": row["to_person"] and k.sor.person(row["to_person"])["display_name"],
+            "for": tables["values"].get(row["value"]), "only_department": bool(row["department"]), "mine": row["user_id"] == user["id"],
+            "can_remove": row["user_id"] == user["id"] or _can_announce(k, user), "likes": sum(a["kind"] == "like" for a in answers), "liked": "like" in mine,
+            "going": sum(a["kind"] == "going" for a in answers), "i_go": "going" in mine, "my_vote": mine.get("vote"), "votes": len(votes), "result_hidden": not shown,
+            "choices": [{"label": c, "votes": votes.count(c) if shown else None} for c in detail.get("choices", [])],
+            "comments": k.store.query("SELECT name, text, at FROM feed_comments WHERE post_id=? ORDER BY rowid", (row["id"],))}
+
+
+def _moments(k: Any) -> list[dict[str, Any]]:
+    """Work anniversaries this week, from the joining date. Birthdays are left out: a date of birth is private."""
+    today, out = date.fromisoformat(k.clock.today()), []
+    for p in k.sor.people("employee"):
+        joined = p["attrs"].get("date_of_joining")
+        if not joined or p["attrs"].get("status") != "active":
+            continue
+        day = date.fromisoformat(str(joined))
+        this_year = date(today.year, day.month, min(day.day, 28))
+        years = today.year - day.year
+        if years >= 1 and 0 <= (this_year - today).days < 7:
+            out.append({"name": p["display_name"], "years": years, "day": this_year.isoformat()})
+    return sorted(out, key=lambda m: m["day"])[:6]
+
+
+def _given(k: Any, user: dict[str, Any]) -> list[str]:
+    """Who this person thanked this month. A thank-you they took down still counts."""
+    _ready(k)
+    return [r["to_person"] for r in k.store.query("SELECT to_person FROM feed_posts WHERE kind='thanks' AND user_id=? AND at LIKE ?", (user["id"], f"{k.clock.today()[:7]}%"))]
+
+
+def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
+    posts, tables, me = [_view(k, user, r) for r in _visible(k, user)], _pack(k).tables, org.person_for_user(k, user)
+    got = k.store.query("SELECT name, text, value, at FROM feed_posts WHERE kind='thanks' AND removed=0 AND to_person=? ORDER BY at DESC", (me,)) if me else []
+    return {"policy": _pack(k).ref, "news": [p for p in posts if p["kind"] == "news"][:2], "posts": [p for p in posts if p["kind"] != "news"], "moments": _moments(k),
+            "values": tables["values"], "thanks_left": tables["limits"]["thanks_a_month"] - len(_given(k, user)), "received": [{**g, "for": tables["values"].get(g["value"])} for g in got],
+            "kinds": {i: label for i, label in tables["kinds"].items() if i != "news" or _can_announce(k, user)}, "department": (_department(k, user) or {}).get("name"),
+            "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"])}
+
+
+def _save(k: Any, user: dict[str, Any], key: str, **row: Any) -> None:
+    post_id = f"POST-{k.store.one('SELECT COUNT(*) AS n FROM feed_posts')['n'] + 1}"
+    with k.store.tx() as conn:
+        conn.execute("INSERT INTO feed_posts (id, idem_key, user_id, name, kind, text, detail, department, to_person, value, at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                     (post_id, key, user["id"], user["name"], row["kind"], row["text"], dumps(row.get("detail") or {}), row.get("department"), row.get("to"), row.get("value"), k.clock.now_iso()))
+    _log(k, user, row["kind"], post_id, row["ruled"])
+
+
+def post(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """A post, poll, event or company news, or (kind `thanks`) a thank-you to a colleague."""
+    kind, text, key = (str(body.get(f) or "").strip() for f in ("kind", "text", "idempotency_key"))
+    if not key:
+        raise TogetherError("Please try that again.", 422)
+    key = f"{user['id']}:{key}"
+    with _lock:
+        _ready(k)
+        if k.store.one("SELECT 1 AS x FROM feed_posts WHERE idem_key=?", (key,)):
+            return page(k, user)
+        if kind == "thanks":
+            to, given = str(body.get("to") or ""), _given(k, user)
+            person = k.sor.person(to)
+            if not person or person["kind"] != "employee" or person["attrs"].get("status") != "active":
+                raise TogetherError("Choose a colleague to thank.", 422)
+            ruled = _check(k, user, {"value": str(body.get("value") or ""), "to_self": to == org.person_for_user(k, user), "given_this_month": len(given), "given_to_them": given.count(to)}, text)
+            _save(k, user, key, kind="thanks", text=text, to=to, value=body["value"], ruled=ruled)
+            return page(k, user)
+        choices = list(dict.fromkeys(str(c).strip()[:80] for c in body.get("choices") or [] if str(c).strip())) if kind == "poll" else []
+        try:
+            ahead = (date.fromisoformat(str(body.get("date"))) - date.fromisoformat(k.clock.today())).days if kind == "event" else None
+        except ValueError:
+            ahead = None
+        ruled = _check(k, user, {"kind": kind, "can_announce": _can_announce(k, user), "choices": len(choices), "days_ahead": ahead}, " ".join([text, *choices]).strip())
+        department = (_department(k, user) or {}).get("id") if body.get("only_department") and kind != "news" else None
+        _save(k, user, key, kind=kind, text=text, department=department, ruled=ruled, detail={"choices": choices} if choices else {"date": body["date"]} if kind == "event" else {})
+    return page(k, user)
+
+
+def respond(k: Any, user: dict[str, Any], post_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """like and going switch on and off. A vote is final. comment adds words. remove is for the author or HR."""
+    with _lock:
+        row, what = next((r for r in _visible(k, user) if r["id"] == post_id), None), str(body.get("what") or "")
+        if not row:
+            raise TogetherError("That post is not here.", 404)
+        if what == "comment":
+            text, key = str(body.get("text") or "").strip(), f"{user['id']}:{body.get('idempotency_key')}"
+            ruled = _check(k, user, {}, text)
+            with k.store.tx() as conn:
+                conn.execute("INSERT OR IGNORE INTO feed_comments VALUES (?,?,?,?,?)", (post_id, key, user["name"], text, k.clock.now_iso()))
+            _log(k, user, "comment", post_id, ruled)
+        elif what == "remove" and (row["user_id"] == user["id"] or _can_announce(k, user)):
+            with k.store.tx() as conn:
+                conn.execute("UPDATE feed_posts SET removed=1 WHERE id=?", (post_id,))
+            _log(k, user, "removed", post_id)
+        elif what == "vote" and row["kind"] == "poll" and body.get("choice") in loads(row["detail"], {})["choices"]:
+            with k.store.tx() as conn:
+                conn.execute("INSERT OR IGNORE INTO feed_answers VALUES (?,?,'vote',?)", (post_id, user["id"], body["choice"]))
+        elif what == "like" or what == "going" and row["kind"] == "event":
+            with k.store.tx() as conn:
+                if not conn.execute("DELETE FROM feed_answers WHERE post_id=? AND user_id=? AND kind=?", (post_id, user["id"], what)).rowcount:
+                    conn.execute("INSERT INTO feed_answers VALUES (?,?,?,'yes')", (post_id, user["id"], what))
+        else:
+            raise TogetherError("You cannot do that with this post.", 403)
+    return page(k, user)
