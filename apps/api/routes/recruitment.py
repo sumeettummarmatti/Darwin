@@ -15,6 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException
 
 from apps.api.auth import current_user
+from apps.api.routes import _interviews_service as interviews
 from apps.api.routes import _referral_service as referrals
 from apps.api.routes import _recruitment_service as svc
 from apps.api.routes import kernel
@@ -60,7 +61,17 @@ def job_pipeline(job_id: str, user: dict[str, Any] = Depends(current_user)) -> d
 def application(app_id: str, user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     k = _k()
     _run(svc.require_staff, user)
-    return _run(svc.application_detail, k, app_id)
+    return interviews.without_others_feedback(_run(svc.application_detail, k, app_id), user)
+
+
+@router.get("/interviews")
+def my_interviews(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    return _run(interviews.mine, _k(), user)
+
+
+@router.post("/applications/{app_id}/offer-preview")
+def offer_preview(app_id: str, body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    return _run(interviews.offer_preview, _k(), user, app_id, body)
 
 
 @router.post("/act/{item_id}")

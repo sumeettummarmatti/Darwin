@@ -520,3 +520,6 @@ table.t th.num { text-align: right; }
 
 /* Automations */
 .auto-build { max-width: 720px; } .auto-box { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); } .auto-arrow { justify-self: center; align-self: center; color: var(--muted); } .auto-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; } .auto-actions { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; } .auto-file { max-height: 320px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+
+/* Offer preview */
+.offer-preview { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); } .offer-preview p { margin: 8px 0; max-width: 65ch; line-height: 1.5; }

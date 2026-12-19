@@ -26,6 +26,7 @@ import Succession from "./pages/Succession";
 import TalentReview from "./pages/TalentReview";
 import OneToOnes from "./pages/OneToOnes";
 import Together from "./pages/Together";
+import Interviews from "./pages/Interviews";
 import Joiners from "./pages/Joiners";
 import Journeys from "./pages/Journeys";
 import Tickets from "./pages/Tickets";
@@ -90,6 +91,7 @@ export const MODULES: ModulePage[] = [
   // Lifecycle: hire to exit
   { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare as Icon, group: "Lifecycle", order: 10, component: Recruitment,
     roles: ["talent_acquisition_lead", "hiring_manager", "dept_head", "finance_controller", "hr_head", "hr_business_partner", "reporting_manager"] },
+  { id: "interviews", label: "My interviews", icon: MessagesSquare as Icon, group: "Lifecycle", order: 12, component: Interviews, roles: ["hiring_manager", "dept_head", "reporting_manager"] },
   { id: "joiners", label: "New joiners", icon: UserPlus as Icon, group: "Lifecycle", order: 20, component: Joiners },
   { id: "careers", label: "Careers", icon: Briefcase as Icon, group: "Lifecycle", order: 30, component: Careers },
   { id: "people", label: "People", icon: Users as Icon, group: "Lifecycle", order: 40, component: People },

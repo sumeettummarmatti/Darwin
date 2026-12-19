@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ArrowLeft, Bot, CalendarClock, ExternalLink, Eye, EyeOff, Plus, Search, UserCheck } from "lucide-react";
 import { api, fmtTime } from "../api";
 import { useApp } from "../context";
@@ -331,6 +331,9 @@ function TaskBox({ task, d, roles, reload }: { task: Task; d: any; roles: string
   const [ctc, setCtc] = useState<number>(d.offer.band ? Math.round((d.offer.band.min + d.offer.band.max) / 2) : 0);
   const [start, setStart] = useState("");
   const [note, setNote] = useState("");
+  const [preview, setPreview] = useState<any>(null);
+  const look = async () => { try { setPreview(await api.post(`/api/recruitment/applications/${d.id}/offer-preview`, { offer_ctc_inr: ctc, start_date: start, band_exception_note: note })); } catch (e: any) { setPreview({ problem: e.message }); } };
+  useEffect(() => setPreview(null), [ctc, start, note]);
   if (task.for_candidate) return <div className="notice small">Waiting for the candidate: {task.title.toLowerCase()}.</div>;
   if (task.task === "panel_feedback") return null; // the feedback section below
   const mine = mayAct(roles, task);
@@ -357,7 +360,9 @@ function TaskBox({ task, d, roles, reload }: { task: Task; d: any; roles: string
           </div>
           {outside && <div className="refusal small">Outside the pay band. Write a band-exception note; HR Head and Finance see it.</div>}
           {outside && <textarea style={area} placeholder="Why this offer is outside the band" value={note} onChange={(e) => setNote(e.target.value)} />}
-          <div className="row"><span className="spacer" /><button className="btn primary" disabled={busy} onClick={() => act(task, { offer_ctc_inr: ctc, start_date: start, band_exception_note: note }, "submit", "Offer sent for approval.")}>Send for approval</button></div>
+          {preview?.body && <div className="offer-preview"><div className="small muted">To {preview.to}</div><b>{preview.subject}</b><p>{preview.body}</p><div className="small muted">About {inr(preview.a_month)} a month before tax and deductions. Nothing has been sent.</div></div>}
+          {preview?.problem && <div className="refusal small">{preview.problem}</div>}
+          <div className="row"><span className="spacer" /><button className="btn" disabled={!start || !ctc} onClick={look}>See what they will get</button><button className="btn primary" disabled={busy} onClick={() => act(task, { offer_ctc_inr: ctc, start_date: start, band_exception_note: note }, "submit", "Offer sent for approval.")}>Send for approval</button></div>
         </>
       ) : task.kind === "reserved" ? (
         <div className="row">

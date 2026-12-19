@@ -6,7 +6,7 @@ import type { User } from "../context";
 // It lists only pages this person may open. Home, Approvals, Chat and All apps stand alone, so they have no panel.
 const SECTIONS: { title: string; pages: string[] }[] = [
   { title: "me", pages: ["profile", "attendance", "hours", "leave", "pay", "expenses", "performance", "one-to-ones", "career", "awards", "letters", "forms", "handbook", "journeys"] },
-  { title: "Hiring", pages: ["hiring-pipeline", "talent", "workforce", "careers", "joiners"] },
+  { title: "Hiring", pages: ["hiring-pipeline", "interviews", "talent", "workforce", "careers", "joiners"] },
   { title: "People", pages: ["people", "org-chart", "talent-review", "succession", "pay-review", "exit-cases", "exit-tasks"] },
   { title: "Community", pages: ["together", "pulse", "grievance", "feedback-insights"] },
   { title: "Insights", pages: ["overview", "reports", "dashboards", "stories"] },
