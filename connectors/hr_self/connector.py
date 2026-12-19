@@ -10,6 +10,7 @@ OWN = {"attendance.in", "attendance.out", "leave.cancelled", "holiday.chosen", "
        "goal.updated", "goal.activity_added", "goal.activity_moved", "goal.handed_down",
        "feedback.named", "feedback.agreed", "feedback.removed", "feedback.taken_back", "feedback.given", "feedback.cannot",
        "handbook.published", "handbook.signed",
+       "approvals.handed_over", "approvals.taken_back",
        "form.made", "form.closed", "form.sent", "form.finished"}
 APPROVED = {"attendance.corrected", "expense.approved", "trip.approved", "pay.review_approved", "pay.extra_approved", "tax.proof_accepted",
             "shift.changed", "overtime.planned", "timesheet.approved", "form.approved"}

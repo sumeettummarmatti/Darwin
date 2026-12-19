@@ -527,9 +527,10 @@ table.t th.num { text-align: right; }
 /* Approvals grouped by kind of request; the rules of a leave type */
 .split.task-box { grid-template-columns: 190px minmax(240px, 1fr) minmax(0, 1.5fr); align-items: start; }
 .task-areas { display: flex; flex-direction: column; gap: 2px; }
-.task-areas button { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.task-areas button:hover, .task-areas button.on { background: var(--line-2); } .task-areas button.on { font-weight: 600; }
-.task-areas span { font-variant-numeric: tabular-nums; }
+.task-areas > button { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.task-areas > button:hover, .task-areas > button.on { background: var(--line-2); } .task-areas > button.on { font-weight: 600; }
+.task-areas > button span { font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px) { .split.task-box { grid-template-columns: 1fr; } .task-areas { flex-direction: row; flex-wrap: wrap; } }
 .leave-terms dl { margin: 8px 0; } .leave-terms dt { font-weight: 600; margin-top: 8px; } .leave-terms dd { margin: 0; }
 .together-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line-2); } .together-bar label { display: flex; gap: 8px; align-items: center; margin-right: auto; } .together-bar input[aria-label] { flex: 1 1 100%; }
+.stand-in { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .stand-in p { margin: 0 12px; } .stand-in label { display: grid; gap: 4px; } .stand-in .panel { width: 100%; box-sizing: border-box; padding: 12px; } .stand-in select, .stand-in input { width: 100%; box-sizing: border-box; }

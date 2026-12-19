@@ -1,0 +1,59 @@
+# Handing everyday approvals to a colleague while away.
+# A stand-in is added beside the person who is away, never in place of the rule: they must hold the role the step asks
+# for, they decide in their own name, and they can never decide about themselves. Pay, offers, exits and ratings
+# are not listed, so they wait.
+# SYNTHETIC: the longest period is a demo value; HR confirms the real one.
+pack: stand_in
+version: 1
+effective_from: 2026-12-01
+owner: hr_head
+description: Which approvals can be handed to a stand-in, to whom, and for how long.
+
+defaults:
+  action: null
+  days: 1
+  starts_in_days: 0
+  is_self: false
+  shares_role: true
+  stand_in_away: false
+  overlap: false
+
+tables:
+  can_hand_over: { leave.manager_approve: true, attendance.regularise: true, travel.approve: true, default: false }
+  limits: { longest_days: 30 }
+
+derive:
+  - id: SI-001
+    name: handed_over
+    expr: "lookup('can_hand_over', action)"
+
+guards:
+  - id: SI-G1
+    assert: "is_self == False"
+    error: "choose someone other than yourself"
+  - id: SI-G2
+    assert: "starts_in_days >= 0 and days >= 1"
+    error: "the last day must be on or after the first, and the first day can't be in the past"
+  - id: SI-G3
+    assert: "days <= lookup('limits', 'longest_days')"
+    error: "a handover can last 30 days at most"
+  - id: SI-G4
+    assert: "shares_role == True"
+    error: "that person does not approve requests like yours"
+  - id: SI-G5
+    assert: "stand_in_away == False"
+    error: "that person has handed over their own approvals on some of those days"
+  - id: SI-G6
+    assert: "overlap == False"
+    error: "you already have a stand-in on some of those days"
+
+tests:
+  - { given: { action: leave.manager_approve }, expect: { handed_over: true }, name: "leave can be handed over" }
+  - { given: { action: payroll.sign_off }, expect: { handed_over: false }, name: "pay is never handed over" }
+  - { given: { action: perf.rate }, expect: { handed_over: false }, name: "ratings are never handed over" }
+  - { given: { is_self: true }, expect_error: "other than yourself", name: "not to yourself" }
+  - { given: { days: 31 }, expect_error: "30 days", name: "no open-ended handover" }
+  - { given: { starts_in_days: -1 }, expect_error: "in the past", name: "not in the past" }
+  - { given: { shares_role: false }, expect_error: "does not approve", name: "the stand-in must hold the role" }
+  - { given: { stand_in_away: true }, expect_error: "handed over their own", name: "no handing over in a circle" }
+  - { given: { overlap: true }, expect_error: "already have", name: "one stand-in at a time" }

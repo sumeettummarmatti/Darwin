@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, fmtTime } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
+import StandIn from "../components/StandIn";
 import { KIND_LABEL, Packet, chainCanDecide } from "../components/Packet";
 import { humanize, plainAction } from "../components/Pretty";
 
@@ -53,6 +54,7 @@ export default function Inbox() {
           <nav className="task-areas" aria-label="Kinds of request">
             <button className={areas.some(([a]) => a === area) ? "" : "on"} onClick={() => setArea(null)}>All requests<span>{waiting.length}</span></button>
             {areas.map(([a, count]) => <button key={a} className={a === area ? "on" : ""} onClick={() => setArea(a)}>{humanize(a)}<span>{count}</span></button>)}
+            <StandIn />
           </nav>
           <section className="panel">
             {joinable.length > 1 && <div className="together-bar">
