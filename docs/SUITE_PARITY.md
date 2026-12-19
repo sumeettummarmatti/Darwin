@@ -15,7 +15,7 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget | variable pay, pay equity, total rewards |
 | Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | continuous feedback |
 | Talent | skills, development plans, succession | career, skills, learning suggestions, development goals | succession |
-| Recruitment | requisition, jobs, screening, offers, insights | yes | referrals, hiring insights |
+| Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | smart forms, checking more documents |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
 | Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | groups, photos, points to spend, award nominations |
