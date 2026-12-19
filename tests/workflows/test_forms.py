@@ -28,7 +28,7 @@ def _send(kernel, form, answers=("27 inch", "1", "Reading fare tables"), key="k"
 
 
 def _decide(kernel, who, decision="approve"):
-    item = next(i for i in kernel.queue.list("open") if i["action"].startswith("forms."))
+    item = next(i for i in kernel.queue.list("open") if (i["action"] or "").startswith("forms."))
     kernel.decide(item["id"], who, decision, context_hash=item["context_hash"], note="Seen")
     settle(kernel)
 
