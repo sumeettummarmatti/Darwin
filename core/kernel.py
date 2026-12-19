@@ -137,7 +137,7 @@ class Kernel:
         except KeyError:
             return
         window = int(pack.tables.get("window", {}).get("runs", 10))
-        runs = self.store.query("SELECT id FROM workflow_runs WHERE workflow=? ORDER BY created_at DESC LIMIT ?", (workflow, window))
+        runs = self.store.query("SELECT id FROM workflow_runs WHERE workflow=? ORDER BY created_at DESC, rowid DESC LIMIT ?", (workflow, window))
         if not runs:
             return
         ids = [r["id"] for r in runs]
