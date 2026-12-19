@@ -9,9 +9,9 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from apps.api.routes._kernel_record import NotRecorded, record_own
 from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
-from core.audit import AuditEntry
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS successors (holder_id TEXT NOT NULL, person_id TEXT NOT NULL, ready TEXT NOT NULL, reason TEXT NOT NULL,
             named_by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (holder_id, person_id))"""
@@ -74,9 +74,12 @@ def name(k: Any, user: dict[str, Any], holder: str, body: dict[str, Any]) -> dic
                 raise SuccessionError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
             sql = "INSERT INTO successors VALUES (?,?,?,?,?,?) ON CONFLICT(holder_id, person_id) DO UPDATE SET ready=excluded.ready, reason=excluded.reason, named_by=excluded.named_by, at=excluded.at"
             args = (holder, person_id, ready, reason, user["name"], k.clock.now_iso())
+        # The log is read by more people than the plan is, so it does not say who was named.
+        turn = k.store.one("SELECT COUNT(*) AS n FROM lifecycle_events WHERE person_id=? AND event='succession.changed'", (me,))["n"]
+        try:
+            record_own(k, user, "succession.changed", {"role_of": holder}, f"succession:{me}:{turn + 1}")
+        except NotRecorded as exc:
+            raise SuccessionError(str(exc), 409) from None
         with k.store.tx() as conn:
             conn.execute(sql, args)
-        # The log is read by more people than the plan is, so it does not say who was named.
-        k.audit.append(AuditEntry(actor=k.principal(user["id"]).label, action="succession.changed", kind="step", outcome="ok", policy_versions=[_pack(k).ref],
-                                  rule_ids=ruled.rule_ids if ruled else [], inputs={"role_of": holder}))
     return page(k, user)

@@ -5,7 +5,8 @@ from typing import Any
 
 from core.connectors_sdk import Connector, TransportError
 
-OWN = {"attendance.in", "attendance.out", "leave.cancelled", "holiday.chosen", "payroll.declared"}
+OWN = {"attendance.in", "attendance.out", "leave.cancelled", "holiday.chosen", "payroll.declared",
+       "letter.made", "succession.changed", "journey.started", "journey.ticked", "journey.stopped"}
 APPROVED = {"attendance.corrected", "expense.approved", "trip.approved", "pay.review_approved"}
 
 

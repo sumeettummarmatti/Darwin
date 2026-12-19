@@ -12,8 +12,8 @@ from datetime import date
 from typing import Any
 
 from apps.api.routes import _payroll_service as payroll
+from apps.api.routes._kernel_record import NotRecorded, record_own
 from core import org
-from core.audit import AuditEntry
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS hr_letters (code TEXT PRIMARY KEY, person_id TEXT NOT NULL, letter TEXT NOT NULL, text TEXT NOT NULL, day TEXT NOT NULL)"""
 
@@ -83,10 +83,12 @@ def make(k: Any, user: dict[str, Any], letter: str) -> dict[str, Any]:
     same = k.store.one("SELECT code FROM hr_letters WHERE person_id=? AND letter=? AND day=? AND text=?", (me, letter, today, text))
     if not same:                                            # asking twice on one day gives the same letter
         code = secrets.token_hex(5).upper()
+        try:
+            record_own(k, user, "letter.made", {"letter": letter, "fingerprint": fingerprint(text), "policy": ruled.pack_ref}, f"letter:{me}:{letter}:{today}:{fingerprint(text)}")
+        except NotRecorded as exc:
+            raise LetterError(str(exc), 409) from None
         with k.store.tx() as conn:
             conn.execute("INSERT INTO hr_letters VALUES (?,?,?,?,?)", (code, me, letter, text, today))
-        k.audit.append(AuditEntry(actor=k.principal(user["id"]).label, action="letter.made", kind="step", outcome="ok", policy_versions=[ruled.pack_ref], rule_ids=ruled.rule_ids,
-                                  inputs={"person_id": me, "letter": letter, "fingerprint": fingerprint(text)}))
     return page(k, user)
 
 

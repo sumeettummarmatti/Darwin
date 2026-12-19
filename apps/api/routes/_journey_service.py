@@ -11,9 +11,9 @@ from datetime import date, timedelta
 from typing import Any
 
 from apps.api.routes import _work_calendar as calendar
+from apps.api.routes._kernel_record import NotRecorded, record_own
 from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
-from core.audit import AuditEntry
 
 SCHEMA = ("""CREATE TABLE IF NOT EXISTS journeys (id TEXT PRIMARY KEY, person_id TEXT NOT NULL, template TEXT NOT NULL, start TEXT NOT NULL,
              started_by TEXT NOT NULL, state TEXT NOT NULL, created_at TEXT NOT NULL)""",
@@ -46,9 +46,12 @@ def _private(k: Any, template: str) -> bool:
     return bool(_pack(k).tables["private"].get(template, False))
 
 
-def _log(k: Any, user: dict[str, Any], move: str, journey_id: str, template: str, rules: Any = None) -> None:
-    k.audit.append(AuditEntry(actor=k.principal(user["id"]).label, action=f"journey.{move}", kind="step", outcome="ok", policy_versions=[_pack(k).ref],
-                              rule_ids=rules.rule_ids if rules else [], inputs={"journey": journey_id, "template": "private" if _private(k, template) else template}))
+def _record(k: Any, user: dict[str, Any], move: str, journey_id: str, template: str, part: str = "") -> None:
+    """Through the kernel, before the page saves anything. A private journey is recorded without its name."""
+    try:
+        record_own(k, user, f"journey.{move}", {"journey": journey_id, "template": "private" if _private(k, template) else template}, f"journey:{journey_id}:{move}:{part}")
+    except NotRecorded as exc:
+        raise JourneyError(str(exc), 409) from None
 
 
 def _sides(k: Any, user: dict[str, Any], row: dict[str, Any]) -> set[str]:
@@ -117,6 +120,7 @@ def start(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         if not ruled.ok:
             raise JourneyError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 409)
         journey_id, off = f"JRN-{k.store.one('SELECT COUNT(*) AS n FROM journeys')['n'] + 1}", calendar.holidays_off(k, person_id)
+        _record(k, user, "started", journey_id, template)
         with k.store.tx() as conn:
             conn.execute("INSERT INTO journeys VALUES (?,?,?,?,?,?,?)", (journey_id, person_id, template, begins.isoformat(), by, "live", k.clock.now_iso()))
             for task in tables["templates"][template]["tasks"]:
@@ -124,7 +128,6 @@ def start(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
                 while not calendar.is_working(k, due, off):
                     due += timedelta(days=1)
                 conn.execute("INSERT INTO journey_tasks VALUES (?,?,?,?,?,?,?,?)", (journey_id, task["id"], task["title"], task["who"], task.get("page"), due.isoformat(), None, None))
-        _log(k, user, "started", journey_id, template, ruled)
     return page(k, user)
 
 
@@ -137,9 +140,9 @@ def tick(k: Any, user: dict[str, Any], journey_id: str, task_id: str) -> dict[st
         if task["who"] not in sides:
             raise JourneyError({"person": "Only they can tick that one.", "manager": "That one is for their manager.", "hr": "That one is for HR."}[task["who"]], 403)
         if not task["done_at"]:
+            _record(k, user, "ticked", journey_id, row["template"], task_id)
             with k.store.tx() as conn:
                 conn.execute("UPDATE journey_tasks SET done_by=?, done_at=? WHERE journey_id=? AND task_id=?", (user["name"], k.clock.now_iso(), journey_id, task_id))
-            _log(k, user, "ticked", journey_id, row["template"])
     return page(k, user)
 
 
@@ -150,9 +153,9 @@ def stop(k: Any, user: dict[str, Any], journey_id: str) -> dict[str, Any]:
         if row["started_by"] not in sides and not (_is_hr(k, user) and "hr" in sides and not _private(k, row["template"])):
             raise JourneyError("Only the person who started it, or HR, can stop it.", 403)
         if row["state"] != "stopped":
+            _record(k, user, "stopped", journey_id, row["template"])
             with k.store.tx() as conn:
                 conn.execute("UPDATE journeys SET state='stopped' WHERE id=?", (journey_id,))
-            _log(k, user, "stopped", journey_id, row["template"])
     return page(k, user)
 
 

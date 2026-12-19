@@ -26,7 +26,7 @@ def test_a_private_journey(kernel):
     seq = _now(kernel)
     journeys.start(kernel, _user(kernel, "USR-3310"), {"person_id": "EMP-3310", "template": "new_parent"})
     log = _log_since(kernel, seq)
-    assert "new_parent" not in log and "journey.started" in log and "policy.evaluate.journeys" in log
+    assert "new_parent" not in log and "hr.self.record_event" in log and "policy.evaluate.journeys" in log
 
 
 def test_a_successor(kernel):
