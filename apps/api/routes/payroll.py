@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body, Depends
 from fastapi.responses import JSONResponse
 
 from apps.api.auth import current_user
+from apps.api.routes import _pay_extras_service as extras
 from apps.api.routes import _payroll_service as svc
 from apps.api.routes import kernel
 
@@ -43,3 +44,13 @@ def prepare(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)
 @router.post("/run/{month}/ask-ai-to-sign")
 def ask_ai(month: str, user: dict = Depends(current_user)) -> Any:
     return _call(svc.ask_ai_to_sign, user, month)
+
+
+@router.get("/extras")
+def pay_extras(user: dict = Depends(current_user)) -> Any:
+    return _call(extras.page, user)
+
+
+@router.post("/extras")
+def ask_for_extra(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(extras.ask, user, body)

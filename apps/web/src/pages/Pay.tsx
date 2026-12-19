@@ -3,6 +3,7 @@ import { Eye, EyeOff, Printer } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
+import PayExtras from "./PayExtras";
 
 // Pay: your own payslips and tax choice, and (for HR operations and Finance) the month's pay run.
 // No figure is worked out here: all of them come from the payroll rules on the server.
@@ -15,7 +16,7 @@ export default function Pay() {
   const [shown, setShown] = useState(false);
   if (error) return <div className="refusal">{error}</div>;
   if (!me) return <div className="empty">Loading your pay…</div>;
-  const tabs = [["slips", "My payslips"], ["tax", "My tax"], ...(me.sees_run ? [["run", "Pay run"]] : [])];
+  const tabs = [["slips", "My payslips"], ["tax", "My tax"], ["extras", "Extras and loans"], ...(me.sees_run ? [["run", "Pay run"]] : [])];
   return (
     <>
       <div className="page-head"><h1>Pay</h1><p>Every figure is worked out by {me.policy}, never by AI. Demo figures, not tax advice.</p></div>
@@ -24,6 +25,7 @@ export default function Pay() {
       <div className={shown ? "" : "pay-hidden"}>
         {tab === "slips" && <Slips me={me} />}
         {tab === "tax" && <Tax me={me} reload={reload} />}
+        {tab === "extras" && <PayExtras />}
         {tab === "run" && <Run />}
       </div>
     </>
@@ -34,8 +36,8 @@ function Slips({ me }: { me: any }) {
   const [at, setAt] = useState(0);
   const s = me.slips[at];
   if (!s) return <div className="empty">No payslip yet. It appears here when Finance signs off the month.</div>;
-  const plus = [["Basic", s.basic], ["House rent allowance", s.house_rent], ["Other allowance", s.allowance], ["Expenses paid back", s.expenses]];
-  const minus = [[s.days_before_joining ? "Unpaid days and days before you joined" : `Unpaid days (${s.unpaid_days})`, s.unpaid], ["Provident Fund", s.pf], ["Professional tax", s.professional_tax], ["Income tax", s.income_tax], ["Advance taken back", s.recover]];
+  const plus = [["Basic", s.basic], ["House rent allowance", s.house_rent], ["Other allowance", s.allowance], ["Expenses paid back", s.expenses], ["Bonus", s.bonus], ["Arrears", s.arrears], ["Salary loan paid to you", s.loan_paid_out]];
+  const minus = [[s.days_before_joining ? "Unpaid days and days before you joined" : `Unpaid days (${s.unpaid_days})`, s.unpaid], ["Provident Fund", s.pf], ["Professional tax", s.professional_tax], ["Income tax", s.income_tax], ["Advance taken back", s.recover], ["Loan paid back", s.loan_due]];
   const list = (rows: any[]) => rows.filter(([, v]) => v > 0).map(([l, v]) => <div key={l} className="row"><span>{l}</span><span className="spacer" /><span className="amt">{inr(v)}</span></div>);
   return (
     <section className="panel panel-pad payslip">

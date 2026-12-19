@@ -1,0 +1,112 @@
+"""Pay extras: bonuses, arrears and salary loans. Asked for here, approved by the HR Head and Finance, paid by payroll.
+
+* What was approved is read from the recorded events; the amounts stay in this table and on the Pay page.
+* An approved extra goes into the first pay run prepared from its month on, so a late approval is paid late, never lost.
+* A loan is taken back by the runs after the one that paid it out, one part each, until nothing is left.
+"""
+from __future__ import annotations
+
+import threading
+from typing import Any
+
+from apps.api.routes import _pay_review_service as pay_review
+from apps.api.routes import _payroll_service as payroll
+from apps.api.routes._private_words import sounds_private
+from apps.api.routes._quiet_rules import evaluate_quietly
+from core import org
+from core.db import loads
+
+SCHEMA = """CREATE TABLE IF NOT EXISTS pay_extras (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, person_id TEXT NOT NULL, kind TEXT NOT NULL, month TEXT NOT NULL,
+            amount REAL NOT NULL, months INTEGER, monthly REAL, reason TEXT NOT NULL, asked_by TEXT NOT NULL, run_id TEXT, at TEXT NOT NULL)"""
+_lock = threading.Lock()
+
+
+def _pack(k: Any) -> Any:
+    return k.registry.pack("pay_extras", k.clock.today())
+
+
+def _rows(k: Any) -> list[dict[str, Any]]:
+    with k.store.tx() as conn:
+        conn.execute(SCHEMA)
+    approved = {loads(e["payload"], {}).get("request_id") for e in k.store.query("SELECT payload FROM lifecycle_events WHERE event='pay.extra_approved'")}
+    out = []
+    for r in k.store.query("SELECT * FROM pay_extras WHERE run_id IS NOT NULL ORDER BY at DESC, rowid DESC"):
+        refused = (k.orchestrator.steps(r["run_id"]).get("approve") or {}).get("status") == "rejected"
+        out.append({**r, "state": "approved" if r["id"] in approved else "turned_down" if refused else "waiting"})
+    return out
+
+
+def _history(k: Any) -> list[tuple[str, dict[str, dict[str, Any]]]]:
+    """Every pay run that counts, oldest first, as (month, lines by person)."""
+    return sorted((r["month"], {line["person_id"]: line for line in r["lines"]}) for r in payroll.runs(k) if r["state"] != "turned_down")
+
+
+def _loan(row: dict[str, Any], history: list[tuple[str, dict[str, dict[str, Any]]]], before: str) -> tuple[str | None, float]:
+    """The month a loan was paid out, and what is still owed before a given month."""
+    paid_out = next((m for m, lines in history if row["id"] in lines.get(row["person_id"], {}).get("extra_ids", [])), None)
+    back = sum(lines.get(row["person_id"], {}).get("loan_due", 0) for m, lines in history if paid_out and paid_out < m < before)
+    return paid_out, max(row["amount"] - back, 0) if paid_out else row["amount"]
+
+
+def due(k: Any, month: str) -> dict[str, dict[str, Any]]:
+    """What payroll adds to, or takes from, each person's pay in a month."""
+    history, out = _history(k), {}
+    for row in _rows(k):
+        if row["state"] != "approved":
+            continue
+        mine = out.setdefault(row["person_id"], {"bonus": 0, "arrears": 0, "loan_paid_out": 0, "loan_due": 0, "extra_ids": []})
+        paid = next((m for m, lines in history if row["id"] in lines.get(row["person_id"], {}).get("extra_ids", [])), None)
+        if paid is None and row["month"] <= month:
+            mine["loan_paid_out" if row["kind"] == "loan" else row["kind"]] += row["amount"]
+            mine["extra_ids"].append(row["id"])
+        elif row["kind"] == "loan" and paid and paid < month:
+            mine["loan_due"] += min(row["monthly"], _loan(row, history, month)[1])
+    return out
+
+
+def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
+    tables, me, roles, rows = _pack(k).tables, org.person_for_user(k, user), set(user["roles"]), _rows(k)
+    history = _history(k)
+    view = lambda r: {**{f: r[f] for f in ("id", "kind", "month", "amount", "months", "monthly", "reason", "state", "at")}, "label": tables["kinds"][r["kind"]],  # noqa: E731
+                      "name": k.sor.person(r["person_id"])["display_name"], "left": _loan(r, history, "9999-12")[1] if r["kind"] == "loan" and r["state"] == "approved" else None}
+    can_ask = bool(roles & set(tables["askers"]["roles"]))
+    sees_all = can_ask or bool(roles & {"hr_head", "finance_controller"})
+    return {"policy": _pack(k).ref, "kinds": tables["kinds"], "can_ask": can_ask, "mine": [view(r) for r in rows if r["person_id"] == me], "month": k.clock.today()[:7],
+            "all": [view(r) for r in rows if r["person_id"] != me] if sees_all else [],
+            "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"]) if can_ask else []}
+
+
+def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    me, kind, key, reason = org.person_for_user(k, user), str(body.get("kind") or ""), str(body.get("idempotency_key") or ""), str(body.get("reason") or "").strip()[:300]
+    person_id, month = str(body.get("person_id") or me or ""), str(body.get("month") or k.clock.today()[:7])
+    payroll._month(month)
+    person = k.sor.person(person_id)
+    if not key or not me or not person or person["kind"] != "employee" or person["attrs"].get("status") != "active":
+        raise payroll.PayrollError("Choose a person and try again.", 422)
+    try:
+        amount, months = round(float(body.get("amount") or 0)), int(body.get("months") or 0) or None
+    except (TypeError, ValueError):
+        raise payroll.PayrollError("Give the amount as a number.", 422) from None
+    with _lock:
+        rows = _rows(k)
+        row = k.store.one("SELECT * FROM pay_extras WHERE idem_key=?", (f"{user['id']}:{key}",))
+        if row and row["run_id"]:
+            return page(k, user)
+        history = _history(k)
+        theirs = [r for r in rows if r["person_id"] == person_id and r["kind"] == kind and r["state"] != "turned_down"]
+        facts = pay_review._facts(k, person_id)
+        ruled = evaluate_quietly(k, "pay_extras", {
+            "kind": kind, "for_self": person_id == me, "can_ask": bool(set(user["roles"]) & set(_pack(k).tables["askers"]["roles"])), "amount": amount, "basic": facts["basic"], "months": months,
+            "months_here": facts["months_here"], "open_loan": kind == "loan" and any(_loan(r, history, "9999-12")[1] > 0 for r in theirs), "already_asked": kind != "loan" and any(r["month"] == month for r in theirs),
+            "month_closed": month < k.clock.today()[:7] or any(m == month for m, _ in history), "reason_length": len(reason), "private_words": sounds_private(k, reason)}, user, ("kind",))
+        if not ruled.ok:
+            raise payroll.PayrollError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
+        extra_id = row["id"] if row else f"EXT-{k.store.one('SELECT COUNT(*) AS n FROM pay_extras')['n'] + 1001}"
+        with k.store.tx() as conn:
+            conn.execute("INSERT OR IGNORE INTO pay_extras VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (extra_id, f"{user['id']}:{key}", person_id, kind, month, amount, months if kind == "loan" else None,
+                                                                                               ruled.outputs.get("monthly"), reason, user["name"], None, k.clock.now_iso()))
+        # A row without a run was never sent: the same key picks it up again here.
+        run_id = k.orchestrator.start("pay_extra", subject_id=person_id, principal=k.principal(user["id"]), inputs={"request_id": extra_id, "kind": kind, "label": _pack(k).tables["kinds"][kind].lower()})
+        with k.store.tx() as conn:
+            conn.execute("UPDATE pay_extras SET run_id=? WHERE id=?", (run_id, extra_id))
+    return page(k, user)

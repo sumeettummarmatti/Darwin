@@ -11,7 +11,7 @@ from apps.api.routes import _payroll_service as payroll
 
 # table, the column that says whose it is, and whether that column holds a person id or a sign-in id
 TABLES = [("attendance_requests", "person_id", "person"), ("expense_claims", "person_id", "person"), ("trips", "person_id", "person"),
-          ("hours_requests", "person_id", "person"), ("hr_letters", "person_id", "person"), ("form_answers", "person_id", "person"), ("tax_choices", "person_id", "person"), ("talent_places", "person_id", "person"), ("award_nominations", "person_id", "person"), ("award_gifts", "person_id", "person"), ("journeys", "person_id", "person"), ("joiner_answers", "person_id", "person"),
+          ("hours_requests", "person_id", "person"), ("hr_letters", "person_id", "person"), ("pay_extras", "person_id", "person"), ("form_answers", "person_id", "person"), ("tax_choices", "person_id", "person"), ("talent_places", "person_id", "person"), ("award_nominations", "person_id", "person"), ("award_gifts", "person_id", "person"), ("journeys", "person_id", "person"), ("joiner_answers", "person_id", "person"),
           ("one_to_ones", "person_id", "person"), ("one_to_one_lines", "author_id", "person"), ("development_goals", "person_id", "person"),
           ("tickets", "user_id", "user"), ("feed_posts", "user_id", "user"), ("referral_links", "user_id", "user")]
 

@@ -1,0 +1,32 @@
+# A bonus, arrears or a salary loan. The HR Head and then Finance decide (comp.budget_approve, reserved). The amount stays
+# on the Pay page: the run and the history log name only the request. Payroll reads it once the approval is recorded.
+workflow: pay_extra
+version: 1
+service_line: payroll
+description: Ask for a bonus, arrears or a loan; HR Head and Finance approve; the next pay run includes it.
+principal: agent:pay_extra
+inputs:
+  request_id: { type: string }
+  kind: { type: string }
+  label: { type: string }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.50
+
+steps:
+  - id: approve
+    title: HR Head and Finance approve
+    reserved: true
+    action: comp.budget_approve
+    question: "Approve {{inputs.label}} for {{subject.display_name}} ({{inputs.request_id}})? The amount and the reason are on the Pay page, under Extras."
+
+  - id: record
+    title: Record the approval, so payroll can include it
+    connector: hr.self
+    action: record_event
+    needs: [approve]
+    args:
+      person_id: "{{subject.id}}"
+      event: pay.extra_approved
+      payload: { request_id: "{{inputs.request_id}}", approved_by: "{{steps.approve.decided_by}}" }
+    idempotency_key: "pay_extra:{{inputs.request_id}}:approved:v1"

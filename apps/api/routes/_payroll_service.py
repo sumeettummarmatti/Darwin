@@ -26,6 +26,7 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS payroll_runs (id TEXT PRIMARY KEY, month 
 CHOICES = "CREATE TABLE IF NOT EXISTS tax_choices (id TEXT PRIMARY KEY, person_id TEXT NOT NULL, said TEXT NOT NULL)"
 DECLARED = ("savings", "health", "rent")
 FIGURES = ("gross", "house_rent", "allowance", "unpaid", "pf", "professional_tax", "income_tax", "net", "look_again")
+EXTRAS = ("bonus", "arrears", "loan_paid_out", "loan_due")
 _lock = threading.Lock()
 
 
@@ -114,6 +115,8 @@ def work_out(k: Any, month: str) -> tuple[list[dict[str, Any]], list[dict[str, s
     for t in expenses.trips(k):
         if t["state"] == "approved" and t["advance"] and t["id"] not in advances:
             owed.setdefault(t["person_id"], []).append((t["id"], t["advance"]))
+    from apps.api.routes import _pay_extras_service as extras      # it reads pay runs from this module
+    one_off = extras.due(k, month)
     lines, blocked = [], []
     for person in k.sor.people(kind="employee"):
         pid, attrs = person["id"], person["attrs"]
@@ -124,19 +127,21 @@ def work_out(k: Any, month: str) -> tuple[list[dict[str, Any]], list[dict[str, s
         facts = {**_tax_facts(k, pid, last.isoformat()), "unpaid_days": _unpaid_days(k, pid, first, until),
                  "days_before_joining": max((joined - first).days, 0), "last_net": before.get(pid),
                  "expenses": sum(max(v, 0) for _, v in extra), "recover": sum(max(-v, 0) for _, v in extra)}
+        added = one_off.get(pid, {})
+        facts |= {f: added.get(f, 0) for f in EXTRAS}
         ruled = rules.evaluate(facts)
         if not ruled.ok:
             blocked.append({"person_id": pid, "name": person["display_name"], "why": f"{ruled.error} (rule {ruled.error_rule})"})
             continue
-        lines.append({"person_id": pid, "name": person["display_name"], **{f: facts[f] for f in ("basic", "unpaid_days", "days_before_joining", "expenses", "recover", "regime")},
-                      **{f: ruled.outputs[f] for f in FIGURES}, "expense_ids": [i for i, _ in extra], "policy": ruled.pack_ref})
+        lines.append({"person_id": pid, "name": person["display_name"], **{f: facts[f] for f in ("basic", "unpaid_days", "days_before_joining", "expenses", "recover", "regime", *EXTRAS)},
+                      **{f: ruled.outputs[f] for f in FIGURES}, "expense_ids": [i for i, _ in extra], "extra_ids": added.get("extra_ids", []), "policy": ruled.pack_ref})
     return lines, blocked
 
 
 def _last_net(k: Any, month: str) -> dict[str, float]:
     """Take-home pay in the last signed month, without expenses, so a refund never looks like a raise."""
     signed = [r for r in runs(k) if r["state"] == "signed" and r["month"] < month]
-    return {line["person_id"]: line["net"] - line["expenses"] + line["recover"] for line in signed[0]["lines"]} if signed else {}
+    return {line["person_id"]: line["net"] - line["expenses"] + line["recover"] - sum(line.get(f, 0) for f in ("bonus", "arrears", "loan_paid_out")) for line in signed[0]["lines"]} if signed else {}
 
 
 def runs(k: Any) -> list[dict[str, Any]]:
