@@ -224,6 +224,19 @@ Only the ones that could change what we do this week. Full list in `DESIGN.md` �
 
 ## Session log
 
+### 2026-12-20 — Suite expansion: interviews, approvals, loan at exit, second managers (branch `feature/suite-parity`)
+
+**Shipped** — interviewers' own list and an offer preview; leave rules in plain words; approvals grouped by kind, several at once or from
+a sheet, and a stand-in while away; a loan still owed taken back at exit; second managers. `core/` is unchanged.
+
+**Decided** — only leave and attendance can be decided several at a time, one receipt each. A stand-in must hold the role and decides in
+their own name. A loan comes out of the leave payout only, at most half of it, never gratuity. A second manager approves nothing.
+
+**Fixed** — interviewers could read each other's feedback before writing their own; a career test sometimes picked another person's task.
+
+**Open** — counsel to confirm the loan limit; HR to confirm the 30-day stand-in limit. Today's date is in UTC, so before 5:30 am in India
+it is still yesterday.
+
 ### 2026-12-20 — Suite expansion: feedback, joiner form, dashboards, automations (branch `feature/suite-parity`)
 
 **Shipped** — naming who gives feedback; a private joiner form HR checks; own dashboards, shared or sent regularly; automations made
@@ -241,7 +254,7 @@ gave away the review process behind them.
 
 - **Shipped:** slim sidebar, top bar, home, all apps and a side panel for each area; org chart; talent review; stories; awards; shifts and hours; form builder; bonuses, arrears and loans (`payroll.v2`); tax proofs (`tax_proofs.v1`); goal progress (`goals.v1`). `core/` unchanged. What is left is in `docs/SUITE_HANDOFF.md`.
 - **Found by a test:** "my manager keeps harassing me" was not routed as private; `intents.v6` fixes it.
-- **Open:** a loan still owed at exit is not taken from the final settlement. The proof cut-off in January is illustrative; Finance to confirm.
+- **Open:** the proof cut-off in January is illustrative; Finance to confirm.
 
 ### 2026-12-19 — Approval chains and state rules (Round 2)
 
