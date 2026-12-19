@@ -154,7 +154,7 @@ def review_status(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
     if not run_row:
         return {"reply": "You don't have a performance review open right now. HR starts reviews at the start of each cycle."}
     run = k.orchestrator.run(run_row["id"])
-    row = performance._review_row(k, run, performance._policy_view(k)["rating_labels"])
+    row = performance._review_row(k, run, performance._policy_view(k)["rating_labels"], own=True)
     lines = [f"{run['inputs'].get('cycle_name') or 'Your review'}: {row['stage']}."]
     mine = next((i for i in teams.items_for(k, profile) if i["run_id"] == run["id"]), None)
     task = row["task"]

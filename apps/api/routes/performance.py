@@ -73,8 +73,10 @@ def _latest_runs(k: Any, workflow: str) -> dict[str, dict[str, Any]]:
     return {r["subject"]: k.orchestrator.run(r["id"]) for r in rows if r["subject"]}
 
 
-def _open_item(k: Any, run_id: str) -> dict[str, Any] | None:
-    items = [i for i in k.queue.list("open") if i["run_id"] == run_id]
+def _open_item(k: Any, run_id: str, own: bool = False) -> dict[str, Any] | None:
+    """What the run waits for. The self review and the manager's comments are open together, so the person
+    it is about (`own`) is shown their task first, and everybody else the manager's."""
+    items = sorted((i for i in k.queue.list("open") if i["run_id"] == run_id), key=lambda i: ("employee" in i["approver_roles"]) != own)
     if not items:
         return None
     i = items[0]
@@ -92,7 +94,7 @@ def _out(steps: dict[str, Any], step_id: str) -> dict[str, Any]:
     return (s.get("outputs") or {}) if s.get("status") == "done" else {}
 
 
-def _review_row(k: Any, run: dict[str, Any], labels: dict[int, str]) -> dict[str, Any]:
+def _review_row(k: Any, run: dict[str, Any], labels: dict[int, str], own: bool = False) -> dict[str, Any]:
     steps = k.orchestrator.steps(run["id"])
     person = k.sor.person(run["subject"]) or {"display_name": run["subject"], "attrs": {}}
     first_open = next((sid for sid, s in steps.items() if s["status"] not in ("done", "skipped")), None)
@@ -119,7 +121,7 @@ def _review_row(k: Any, run: dict[str, Any], labels: dict[int, str]) -> dict[str
         "final_rating": final, "final_label": labels.get(int(final)) if final else None,
         "pip_eligible": _out(steps, "compute_final").get("pip_eligible"),
         "acknowledged": steps.get("acknowledge", {}).get("status") == "done",
-        "task": _open_item(k, run["id"]),
+        "task": _open_item(k, run["id"], own),
     }
 
 
@@ -168,10 +170,10 @@ def overview(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     k = kernel()
     policy = _policy_view(k)
     labels = policy["rating_labels"]
-    reviews = [_review_row(k, run, labels) for run in _latest_runs(k, REVIEW).values()]
+    viewer = access.Viewer(k, user)
+    reviews = [_review_row(k, run, labels, own=run["subject"] == viewer.person_id) for run in _latest_runs(k, REVIEW).values()]
     reviews.sort(key=lambda r: r["name"])
     pips = [_pip_row(k, run) for run in _latest_runs(k, PIP).values()]
-    viewer = access.Viewer(k, user)
     if not viewer.sees_everything:
         reviews = [seen for r in reviews if (seen := _review_for(viewer, r))]
         # A plan the person has not been told about yet (HR has not started it) stays out of their view.
