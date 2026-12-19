@@ -98,6 +98,12 @@ views. Not built from it: dotted-line managers. Talent demo: topics seen are pro
 review, career, succession, development plan, skills; talent grid built (`talent_review`). Every remaining demo opens without
 a form; click Begin, then the right arrow. Still to walk: role access in core HR, the rest of talent, then performance,
 recruitment, onboarding, employee experience, Studio. Analytics: topics seen; storyboards built as Stories (`stories`).
+Studio (3 parts: API management, connector library, automation hub): an automation has a name, an owner project, people to
+tell when it fails, and a starting point (by hand, on a schedule, on an event, web call, email). Ours is YAML only: to build,
+a page that makes one, checked by the same validator. Employee experience: surveys, engagement index, journeys, feed,
+assistant, helpdesk, rewards. Rewards show badges and values received and recent activity.
+**Build next, in order:** badges, points and nominations; shift change, planned overtime and timesheets; automation and form
+builder; pay gaps (bonus, loans, arrears, tax proofs); feed groups and photos; scheduled reports; language.
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
