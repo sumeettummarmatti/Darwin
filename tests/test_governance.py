@@ -163,3 +163,12 @@ def test_nobody_decides_about_themselves(kernel):
 def test_ids_do_not_clash_within_a_second():
     from core.clock import new_id
     assert len({new_id("rcpt") for _ in range(20_000)}) == 20_000
+
+
+def test_a_taken_mock_record_id_draws_another(tmp_path, monkeypatch):
+    from mocks import tbo
+    draws = iter(["aaaaaaaaaa", "aaaaaaaaaa", "bbbbbbbbbb"])
+    monkeypatch.setattr(tbo.secrets, "token_hex", lambda _: next(draws))
+    mocks = tbo.TboMocks(tmp_path / "mocks.db")
+    ids = [mocks._insert("mail", "message", {"n": n}, f"r{n}")["id"] for n in range(2)]
+    assert ids == ["MAI-AAAAAAAAAA", "MAI-BBBBBBBBBB"]

@@ -105,11 +105,15 @@ class TboMocks:
 
     def _insert(self, system: str, kind: str, data: dict[str, Any], reference: str | None, status: str = "open",
                 created_at: str | None = None) -> dict[str, Any]:
-        rid = f"{system[:3].upper()}-{secrets.token_hex(3).upper()}"
-        self._exec(
-            "INSERT INTO records(id, system, kind, reference, data, status, created_at) VALUES (?,?,?,?,?,?,?)",
-            (rid, system, kind, reference, json.dumps(data), status, created_at or _now()),
-        )
+        while True:
+            rid = f"{system[:3].upper()}-{secrets.token_hex(5).upper()}"
+            done = self._exec(   # a taken ID (rare, but a demo reset writes dozens of records) just draws another
+                "INSERT INTO records(id, system, kind, reference, data, status, created_at) VALUES (?,?,?,?,?,?,?) "
+                "ON CONFLICT(id) DO NOTHING",
+                (rid, system, kind, reference, json.dumps(data), status, created_at or _now()),
+            )
+            if done.rowcount == 1:
+                break
         return {"id": rid, "kind": kind, "reference": reference, "status": status, "data": data}
 
     def handle(self, system: str, op: str, payload: dict[str, Any]) -> dict[str, Any]:
