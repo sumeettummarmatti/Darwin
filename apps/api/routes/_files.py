@@ -39,9 +39,30 @@ def read(body: dict[str, Any], what: str, allowed: dict[str, bytes] = DOCUMENTS)
     return name, kind, raw
 
 
+def without_hidden_data(kind: str, raw: bytes) -> bytes:
+    """A picture without the hidden parts a phone adds, such as where and when it was taken. The picture itself is unchanged."""
+    if kind == "image/png":
+        out, at = raw[:8], 8
+        while at + 8 <= len(raw):
+            end = at + 12 + int.from_bytes(raw[at:at + 4], "big")
+            if raw[at + 4:at + 8] not in (b"eXIf", b"tEXt", b"zTXt", b"iTXt", b"tIME"):
+                out += raw[at:end]
+            at = end
+        return out
+    out, at = raw[:2], 2
+    while at + 4 <= len(raw) and raw[at] == 0xFF and raw[at + 1] != 0xDA:        # 0xDA: the picture starts here
+        end = at + 2 + int.from_bytes(raw[at + 2:at + 4], "big")
+        if not (0xE1 <= raw[at + 1] <= 0xEF and raw[at + 1] not in (0xE2, 0xEE)) and raw[at + 1] != 0xFE:     # keep colour details
+            out += raw[at:end]
+        at = end
+    return out + raw[at:]
+
+
 def keep(k: Any, person_id: str, body: dict[str, Any], what: str, allowed: dict[str, bytes] = DOCUMENTS) -> dict[str, str]:
     """Keep a file once: the same person sending the same file again gets the same id."""
     name, kind, raw = read(body, what, allowed)
+    if allowed is PICTURES:
+        raw = without_hidden_data(kind, raw)
     sha = hashlib.sha256(raw).hexdigest()
     file_id = "FIL-" + hashlib.sha256(f"{person_id}:{sha}".encode()).hexdigest()[:16].upper()
     with k.store.tx() as conn:

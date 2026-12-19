@@ -1,0 +1,72 @@
+# The company feed and thanking colleagues. Thanks are limited so that they mean something, and they are never read by
+# performance, the pay review or any score. Who said what in a poll is not shown to anybody.
+# v2 adds groups and photos.
+pack: together
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: What can be posted, by whom, and how many thanks a person can give in a month.
+
+defaults:
+  kind: null
+  can_announce: false
+  length: null
+  choices: null
+  days_ahead: null
+  to_self: false
+  value: null
+  given_this_month: 0
+  given_to_them: 0
+  in_group: true
+  group_name: null
+  name_taken: false
+  groups_made: 0
+
+tables:
+  announcers: { roles: [hr_head, hr_business_partner] }
+  kinds: { post: "Post", poll: "Poll", event: "Event", news: "Company news" }
+  # What a thank-you is for.
+  values:
+    helped: "Stepped in to help"
+    taught: "Taught me something"
+    customer: "Went further for a customer"
+    fixed: "Fixed what nobody else would"
+    spoke: "Said the hard thing kindly"
+  limits: { longest: 600, thanks_a_month: 5, thanks_to_one_person: 2, fewest_choices: 2, most_choices: 5, shortest_group_name: 3, longest_group_name: 40, most_groups_made: 5 }
+  # A poll with fewer votes than this hides its result, so that a vote cannot be guessed.
+  show_result_from: { votes: 3 }
+
+derive:
+  - { id: TG-001, name: thanks_left, when: "value != None", expr: "lookup('limits', 'thanks_a_month') - given_this_month - 1" }
+
+guards:
+  - { id: TG-G1, assert: "kind == None or in_table('kinds', kind)", error: "choose what to post" }
+  - { id: TG-G2, assert: "kind != 'news' or can_announce == True", error: "only HR can post company news" }
+  - { id: TG-G3, assert: "length == None or (length >= 1 and length <= lookup('limits', 'longest'))", error: "write something, up to six hundred characters" }
+  - { id: TG-G4, assert: "kind != 'poll' or (choices != None and choices >= lookup('limits', 'fewest_choices') and choices <= lookup('limits', 'most_choices'))", error: "a poll needs two to five different choices" }
+  - { id: TG-G5, assert: "kind != 'event' or (days_ahead != None and days_ahead >= 0)", error: "an event needs a date that has not passed" }
+  - { id: TG-G6, assert: "to_self == False", error: "you cannot thank yourself" }
+  - { id: TG-G7, assert: "value == None or in_table('values', value)", error: "choose what the thanks are for" }
+  - { id: TG-G8, assert: "value == None or given_this_month < lookup('limits', 'thanks_a_month')", error: "you have given your five thanks for this month" }
+  - { id: TG-G9, assert: "value == None or given_to_them < lookup('limits', 'thanks_to_one_person')", error: "you have already thanked them twice this month" }
+  - { id: TG-G10, assert: "in_group == True", error: "join the group before you post in it" }
+  - { id: TG-G11, assert: "group_name == None or (group_name >= lookup('limits', 'shortest_group_name') and group_name <= lookup('limits', 'longest_group_name'))", error: "give the group a name of three to forty letters" }
+  - { id: TG-G12, assert: "name_taken == False", error: "there is already a group with that name" }
+  - { id: TG-G13, assert: "group_name == None or groups_made < lookup('limits', 'most_groups_made')", error: "five groups is the most one person can start" }
+
+tests:
+  - { name: "posting in a group you have not joined", given: { kind: post, length: 9, in_group: false }, expect_error: "join the group" }
+  - { name: "a new group", given: { length: 20, group_name: 12 }, expect: {} }
+  - { name: "a group with no real name", given: { length: 20, group_name: 1 }, expect_error: "three to forty" }
+  - { name: "a name already used", given: { length: 20, group_name: 9, name_taken: true }, expect_error: "already a group" }
+  - { name: "a sixth group", given: { length: 20, group_name: 9, groups_made: 5 }, expect_error: "five groups" }
+  - { name: "a plain post", given: { kind: post, length: 20 }, expect: {} }
+  - { name: "news from an employee", given: { kind: news, length: 20 }, expect_error: "only HR" }
+  - { name: "news from HR", given: { kind: news, length: 20, can_announce: true }, expect: {} }
+  - { name: "an empty post", given: { kind: post, length: 0 }, expect_error: "write something" }
+  - { name: "a poll with one choice", given: { kind: poll, length: 9, choices: 1 }, expect_error: "two to five" }
+  - { name: "an event last week", given: { kind: event, length: 9, days_ahead: -7 }, expect_error: "not passed" }
+  - { name: "the fifth thanks", given: { value: helped, length: 9, given_this_month: 4 }, expect: { thanks_left: 0 } }
+  - { name: "the sixth", given: { value: helped, length: 9, given_this_month: 5 }, expect_error: "five thanks" }
+  - { name: "a third for the same person", given: { value: helped, given_this_month: 2, given_to_them: 2 }, expect_error: "twice" }
+  - { name: "thanking yourself", given: { value: helped, to_self: true }, expect_error: "yourself" }

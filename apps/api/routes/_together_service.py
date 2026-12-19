@@ -3,6 +3,7 @@
 * What can be posted, by whom, and the limit on thanks: policies/together.
 * Thanks are for people, not for scoring: nothing in performance, pay or any AI prompt reads these tables.
 * A vote is stored so nobody votes twice, but the page never says who chose what, and small polls hide their result.
+* A group is open for anyone to join. Its posts and photos are shown to its members only.
 * Text that reads like a complaint is refused and the person is pointed to Speak up. The log never holds the text.
 """
 from __future__ import annotations
@@ -11,6 +12,7 @@ import threading
 from datetime import date
 from typing import Any
 
+from apps.api.routes import _files as files
 from apps.api.routes._private_words import sounds_private
 from core import org
 from core.audit import AuditEntry
@@ -20,7 +22,9 @@ SCHEMA = ("""CREATE TABLE IF NOT EXISTS feed_posts (id TEXT PRIMARY KEY, idem_ke
              kind TEXT NOT NULL, text TEXT NOT NULL, detail TEXT NOT NULL, department TEXT, to_person TEXT, value TEXT, removed INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)""",
           # One row per person, post and kind of answer: like, vote or going.
           "CREATE TABLE IF NOT EXISTS feed_answers (post_id TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (post_id, user_id, kind))",
-          "CREATE TABLE IF NOT EXISTS feed_comments (post_id TEXT NOT NULL, idem_key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL)")
+          "CREATE TABLE IF NOT EXISTS feed_comments (post_id TEXT NOT NULL, idem_key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL)",
+          "CREATE TABLE IF NOT EXISTS feed_groups (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, about TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL)",
+          "CREATE TABLE IF NOT EXISTS feed_group_members (group_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (group_id, user_id))")
 _lock = threading.Lock()
 
 
@@ -63,11 +67,16 @@ def _check(k: Any, user: dict[str, Any], facts: dict[str, Any], text: str) -> An
     return ruled
 
 
+def _my_groups(k: Any, user: dict[str, Any]) -> set[str]:
+    return {r["group_id"] for r in k.store.query("SELECT group_id FROM feed_group_members WHERE user_id=?", (user["id"],))}
+
+
 def _visible(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
     _ready(k)
-    mine = (_department(k, user) or {}).get("id")
+    mine, joined = (_department(k, user) or {}).get("id"), _my_groups(k, user)
     return [r for r in k.store.query("SELECT * FROM feed_posts WHERE removed=0 ORDER BY at DESC, rowid DESC LIMIT 200")
-            if not r["department"] or r["department"] == mine or r["user_id"] == user["id"]]
+            if (not r["department"] or r["department"] == mine or r["user_id"] == user["id"])
+            and loads(r["detail"], {}).get("group") in {None, *joined}]
 
 
 def _view(k: Any, user: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
@@ -76,7 +85,7 @@ def _view(k: Any, user: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
     votes = [a["value"] for a in answers if a["kind"] == "vote"]
     shown = len(votes) >= tables["show_result_from"]["votes"]
     return {**{f: row[f] for f in ("id", "name", "kind", "text", "at")}, "date": detail.get("date"), "to": row["to_person"] and k.sor.person(row["to_person"])["display_name"],
-            "for": tables["values"].get(row["value"]), "only_department": bool(row["department"]), "mine": row["user_id"] == user["id"],
+            "for": tables["values"].get(row["value"]), "only_department": bool(row["department"]), "group": detail.get("group"), "photo": detail.get("says") if detail.get("photo") else None, "mine": row["user_id"] == user["id"],
             "can_remove": row["user_id"] == user["id"] or _can_announce(k, user), "likes": sum(a["kind"] == "like" for a in answers), "liked": "like" in mine,
             "going": sum(a["kind"] == "going" for a in answers), "i_go": "going" in mine, "my_vote": mine.get("vote"), "votes": len(votes), "result_hidden": not shown,
             "choices": [{"label": c, "votes": votes.count(c) if shown else None} for c in detail.get("choices", [])],
@@ -107,10 +116,66 @@ def _given(k: Any, user: dict[str, Any]) -> list[str]:
 def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     posts, tables, me = [_view(k, user, r) for r in _visible(k, user)], _pack(k).tables, org.person_for_user(k, user)
     got = k.store.query("SELECT name, text, value, at FROM feed_posts WHERE kind='thanks' AND removed=0 AND to_person=? ORDER BY at DESC", (me,)) if me else []
-    return {"policy": _pack(k).ref, "news": [p for p in posts if p["kind"] == "news"][:2], "posts": [p for p in posts if p["kind"] != "news"], "moments": _moments(k),
+    return {"policy": _pack(k).ref, "news": [p for p in posts if p["kind"] == "news"][:2], "posts": [p for p in posts if p["kind"] != "news"], "moments": _moments(k), "groups": _groups(k, user),
             "values": tables["values"], "thanks_left": tables["limits"]["thanks_a_month"] - len(_given(k, user)), "received": [{**g, "for": tables["values"].get(g["value"])} for g in got],
             "kinds": {i: label for i, label in tables["kinds"].items() if i != "news" or _can_announce(k, user)}, "department": (_department(k, user) or {}).get("name"),
             "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"])}
+
+
+def _groups(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
+    joined = _my_groups(k, user)
+    return [{"id": g["id"], "name": g["name"], "about": g["about"], "people": g["people"], "joined": g["id"] in joined} for g in
+            k.store.query("SELECT g.*, (SELECT COUNT(*) FROM feed_group_members m WHERE m.group_id=g.id) AS people FROM feed_groups g ORDER BY g.name")]
+
+
+def start_group(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    name, about = " ".join(str(body.get("name") or "").split())[:80], str(body.get("about") or "").strip()[:200]
+    with _lock:
+        _ready(k)
+        same = k.store.one("SELECT user_id FROM feed_groups WHERE lower(name)=lower(?)", (name,))
+        if same and same["user_id"] == user["id"]:            # a retry
+            return page(k, user)
+        made = k.store.one("SELECT COUNT(*) AS n FROM feed_groups WHERE user_id=?", (user["id"],))["n"]
+        ruled = _check(k, user, {"group_name": len(name), "name_taken": bool(same), "groups_made": made}, f"{name} {about}".strip())
+        group_id = f"GRP-{k.store.one('SELECT COUNT(*) AS n FROM feed_groups')['n'] + 1}"
+        with k.store.tx() as conn:
+            conn.execute("INSERT INTO feed_groups VALUES (?,?,?,?,?)", (group_id, name, about, user["id"], k.clock.now_iso()))
+            conn.execute("INSERT INTO feed_group_members VALUES (?,?)", (group_id, user["id"]))
+        _log(k, user, "group_started", group_id, ruled)
+    return page(k, user)
+
+
+def join_or_leave(k: Any, user: dict[str, Any], group_id: str, join: bool) -> dict[str, Any]:
+    with _lock:
+        _ready(k)
+        if not k.store.one("SELECT 1 AS x FROM feed_groups WHERE id=?", (group_id,)):
+            raise TogetherError("There is no group like that.", 404)
+        with k.store.tx() as conn:
+            conn.execute("INSERT OR IGNORE INTO feed_group_members VALUES (?,?)" if join else "DELETE FROM feed_group_members WHERE group_id=? AND user_id=?", (group_id, user["id"]))
+        _log(k, user, "group_joined" if join else "group_left", group_id)
+    return page(k, user)
+
+
+def photo(k: Any, user: dict[str, Any], post_id: str) -> tuple[str, str, bytes]:
+    """A post's photo, for anyone who can see the post."""
+    row = next((r for r in _visible(k, user) if r["id"] == post_id), None)
+    file_id = loads(row["detail"], {}).get("photo") if row else None
+    if not file_id:
+        raise TogetherError("There is no photo like that for you to see.", 404)
+    return files.fetch(k, file_id)
+
+
+def _photo_of(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Keep the photo sent with a post. Its description is for people who cannot see it."""
+    if not body.get("photo"):
+        return {}
+    says = str(body.get("photo_says") or "").strip()[:160]
+    if not says or sounds_private(k, says):
+        raise TogetherError("Say in a few words what the photo shows, for people who cannot see it.", 422)
+    try:
+        return {"photo": files.keep(k, org.person_for_user(k, user) or user["id"], body["photo"], "photo", files.PICTURES)["id"], "says": says}
+    except files.FileRefused as exc:
+        raise TogetherError(str(exc), exc.status) from None
 
 
 def _save(k: Any, user: dict[str, Any], key: str, **row: Any) -> None:
@@ -139,14 +204,17 @@ def post(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
             ruled = _check(k, user, {"value": str(body.get("value") or ""), "to_self": to == org.person_for_user(k, user), "given_this_month": len(given), "given_to_them": given.count(to)}, text)
             _save(k, user, key, kind="thanks", text=text, to=to, value=body["value"], ruled=ruled)
             return page(k, user)
+        group = str(body.get("group") or "") if kind != "news" else ""
         choices = list(dict.fromkeys(str(c).strip()[:80] for c in body.get("choices") or [] if str(c).strip())) if kind == "poll" else []
         try:
             ahead = (date.fromisoformat(str(body.get("date"))) - date.fromisoformat(k.clock.today())).days if kind == "event" else None
         except ValueError:
             ahead = None
-        ruled = _check(k, user, {"kind": kind, "can_announce": _can_announce(k, user), "choices": len(choices), "days_ahead": ahead}, " ".join([text, *choices]).strip())
-        department = (_department(k, user) or {}).get("id") if body.get("only_department") and kind != "news" else None
-        _save(k, user, key, kind=kind, text=text, department=department, ruled=ruled, detail={"choices": choices} if choices else {"date": body["date"]} if kind == "event" else {})
+        ruled = _check(k, user, {"kind": kind, "can_announce": _can_announce(k, user), "choices": len(choices), "days_ahead": ahead,
+                                 "in_group": not group or group in _my_groups(k, user)}, " ".join([text, *choices]).strip())
+        department = (_department(k, user) or {}).get("id") if body.get("only_department") and kind != "news" and not group else None
+        _save(k, user, key, kind=kind, text=text, department=department, ruled=ruled, detail={
+            **({"choices": choices} if choices else {}), **({"date": body["date"]} if kind == "event" else {}), **({"group": group} if group else {}), **_photo_of(k, user, body)})
     return page(k, user)
 
 

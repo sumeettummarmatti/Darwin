@@ -20,4 +20,8 @@ def seed(kernel: Any) -> dict[str, Any]:
     poll = next(p for p in svc.page(kernel, users["USR-111"])["posts"] if p["kind"] == "poll")
     for user, choice in (("USR-3310", 0), ("USR-102", 1), ("USR-109", 0)):
         svc.respond(kernel, users[user], poll["id"], {"what": "vote", "choice": poll["choices"][choice]["label"]})
+    svc.start_group(kernel, users["USR-112"], {"name": "Weekend cricket", "about": "Saturday mornings. Beginners welcome."})
+    group = svc.start_group(kernel, users["USR-3310"], {"name": "New to Bengaluru", "about": "Flats, food and where the bus really stops."})["groups"][0]
+    svc.join_or_leave(kernel, users["USR-111"], group["id"], True)
+    svc.post(kernel, users["USR-3310"], {"kind": "post", "group": group["id"], "text": "Who knows a good place for breakfast near the office?", "idempotency_key": "seed-group"})
     return {"posts": len(posts)}

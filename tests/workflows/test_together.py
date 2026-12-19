@@ -87,3 +87,44 @@ def test_nothing_that_rates_or_pays_people_reads_the_feed():
     # The second one only hands a person their own posts when they ask what is held about them.
     # The third counts thanks received, for badges and points on the Awards page.
     assert readers == {"_together_service.py", "_own_records.py", "_awards_service.py"}
+
+
+def _group(kernel, by=RAHUL, name="Book swap"):
+    return next(g for g in svc.start_group(kernel, _user(kernel, by), {"name": name, "about": "Bring one, take one"})["groups"] if g["name"] == name)["id"]
+
+
+def test_a_groups_posts_reach_its_members_only(kernel):
+    group = _group(kernel)
+    assert _group(kernel) == group                                        # a retry starts one group
+    post = _post(kernel, group=group)
+    assert _see(kernel, RAHUL, post) and not _see(kernel, TANVI, post) and not _see(kernel, DEEPA, post)
+    with pytest.raises(svc.TogetherError, match="(?i)join the group"):
+        _post(kernel, TANVI, "t", group=group)
+    svc.join_or_leave(kernel, _user(kernel, TANVI), group, True)
+    assert _see(kernel, TANVI, post)
+    with pytest.raises(svc.TogetherError, match="already a group"):
+        _group(kernel, TANVI, "book SWAP")
+
+
+def _photo(hidden=b""):
+    import base64
+    segment = b"\xff\xe1" + (len(hidden) + 2).to_bytes(2, "big") + hidden if hidden else b""
+    return {"name": "lunch.jpg", "kind": "image/jpeg", "data": base64.b64encode(b"\xff\xd8" + segment + b"\xff\xda\x00\x02picture\xff\xd9").decode()}
+
+
+def test_a_photo_loses_its_hidden_place_and_follows_the_post(kernel):
+    post = _post(kernel, group=_group(kernel), photo=_photo(b"Exif GPS 12.97 77.59"), photo_says="Lunch on the terrace")
+    body = svc.photo(kernel, _user(kernel, RAHUL), post)[2]
+    assert b"GPS" not in body and b"picture" in body
+    with pytest.raises(svc.TogetherError, match="no photo"):
+        svc.photo(kernel, _user(kernel, TANVI), post)
+    svc.respond(kernel, _user(kernel, RAHUL), post, {"what": "remove"})
+    with pytest.raises(svc.TogetherError, match="no photo"):
+        svc.photo(kernel, _user(kernel, RAHUL), post)
+
+
+def test_a_photo_needs_a_description_and_must_be_a_picture(kernel):
+    with pytest.raises(svc.TogetherError, match="what the photo shows"):
+        _post(kernel, photo=_photo())
+    with pytest.raises(svc.TogetherError, match="PNG or JPEG"):
+        _post(kernel, photo={**_photo(), "kind": "application/pdf"}, photo_says="A file")

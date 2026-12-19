@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from apps.api.auth import current_user
 from apps.api.routes import _together_service as svc
@@ -28,6 +28,24 @@ def page(user: dict = Depends(current_user)) -> Any:
 @router.post("")
 def post(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
     return _call(svc.post, user, body)
+
+
+@router.post("/groups")
+def start_group(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.start_group, user, body)
+
+
+@router.post("/groups/{group_id}")
+def join_or_leave(group_id: str, body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.join_or_leave, user, group_id, bool(body.get("join")))
+
+
+@router.get("/{post_id}/photo")
+def photo(post_id: str, user: dict = Depends(current_user)) -> Any:
+    found = _call(svc.photo, user, post_id)
+    if isinstance(found, JSONResponse):
+        return found
+    return Response(found[2], media_type=found[1], headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
 @router.post("/{post_id}")
