@@ -18,7 +18,7 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Recruitment | requisition, jobs, screening, offers, insights | yes | referrals, hiring insights |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | smart forms, checking more documents |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
-| Engagement | company feed, groups, recognition, events | none | **new module** |
+| Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | groups, photos, points to spend, award nominations |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
 | Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions | storyboards, scheduled reports |
