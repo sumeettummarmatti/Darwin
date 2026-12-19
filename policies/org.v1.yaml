@@ -36,6 +36,10 @@ tables:
     L7: Leadership
     L8: Leadership
 
+  # What the people importer accepts.
+  importable_status: { active: true, pre_joining: true }
+  employment_types: { permanent: true, contract: true, intern: true }
+
   # Which group each profile field belongs to. Anything not listed is ordinary job information.
   field_group:
     pan: id_number

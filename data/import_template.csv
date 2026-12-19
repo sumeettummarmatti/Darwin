@@ -1,0 +1,11 @@
+Employee ID,Full name,Job title,Grade,Department,Branch,Manager's employee ID,Date of joining,Work email,Employment type,Status
+EMP-8001,Anirudh Sharma,Senior Software Engineer,L4,Engineering,Hyderabad,EMP-1501,2024-07-01,anirudh.sharma@tbo-synthetic.example,permanent,active
+EMP-8002,Bhavna Kulkarni,QA Engineer,L3,ENG,Hyderabad,EMP-8001,15/01/2025,bhavna.kulkarni@tbo-synthetic.example,permanent,active
+EMP-8003,Chetan Pillai,Data Engineer,L3,Data & Analytics,Hyderabad,EMP-1502,2023-11-20,chetan.pillai@tbo-synthetic.example,permanent,active
+EMP-8004,Diya Menon,Account Manager,L3,Sales,Dubai,EMP-1504,2025-02-03,diya.menon@tbo-synthetic.example,permanent,active
+EMP-8005,Eshan Gupta,Sales Executive,L2,Sales,Dubai,EMP-1504,2025-06-16,eshan.gupta@tbo-synthetic.example,contract,active
+EMP-8006,Fatima Sayed,Travel Desk Executive,L2,Operations,Mumbai,EMP-1401,2024-09-09,fatima.sayed@tbo-synthetic.example,permanent,active
+EMP-8007,Girish Bhat,Accountant,L3,Finance,Gurugram,EMP-1505,2022-04-18,girish.bhat@tbo-synthetic.example,permanent,active
+EMP-8008,Hema Reddy,Product Designer,L4,Product,Gurugram,EMP-1201,2023-08-28,hema.reddy@tbo-synthetic.example,permanent,active
+EMP-8009,Imran Qadri,Payroll Associate,L2,People & HR,Gurugram,EMP-1113,2025-03-10,imran.qadri@tbo-synthetic.example,permanent,active
+EMP-8010,Jaya Krishnan,Software Engineer,L2,Engineering,Bengaluru,EMP-1507,2027-01-04,jaya.krishnan@tbo-synthetic.example,permanent,pre_joining

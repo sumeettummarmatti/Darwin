@@ -108,8 +108,9 @@ def seed(kernel: Any) -> dict[str, Any]:
 
     def new_person(pid: str, name: str, code: str, branch_id: str, grade: str, title: str, *, years: float,
                    user_id: str | None = None) -> None:
+        leave = {"earned": float(rng.randint(4, 30)), "casual": float(rng.randint(1, 8)), "sick": float(rng.randint(3, 10))}
         if kernel.sor.person(pid):
-            return                               # already seeded: keep whatever the record says now
+            return                               # already seeded: keep the record (random draws above keep re-runs identical)
         n = int(pid.split("-")[1])
         doj = today - timedelta(days=int(years * 365))
         local = name.lower().replace(" ", ".")
@@ -118,7 +119,7 @@ def seed(kernel: Any) -> dict[str, Any]:
             "status": "active", "grade": grade, "role_family": family, "role_title": title, "org_unit": code,
             "employment_type": "permanent", "date_of_joining": doj.isoformat(), "start_date": doj.isoformat(),
             "basic_monthly": PAY[grade], "contract_notice_days": None,
-            "leave_balance": {"earned": float(rng.randint(4, 30)), "casual": float(rng.randint(1, 8)), "sick": float(rng.randint(3, 10))},
+            "leave_balance": leave,
             "email": f"{local}@tbo-synthetic.example", "email_local": local,
             "hrbp_id": "USR-101" if code in ("ENG", "PRODUCT", "DATA") else "USR-108",
         }
