@@ -55,4 +55,8 @@ def ask_ai(request_id: str, user: dict = Depends(current_user)) -> Any:
 @router.get("/requisitions")
 def requisitions(user: dict = Depends(current_user)) -> Any:
     """Approved requisitions waiting for recruitment (one per approved request)."""
-    return _call(svc.requisitions, kernel())
+    def visible(k: Any) -> list[dict[str, Any]]:
+        svc.require_view(k, user)
+        return svc.requisitions(k)
+
+    return _call(visible, kernel())

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from apps.api import server
 from core.reserved import load_registry_file
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +19,11 @@ def _items(client, user_id):
 
 def _open_item(client, user_id, action):
     return next(i for i in _items(client, user_id) if i.get("action") == action)
+
+
+def _move_item():
+    """The waiting career move, read from the kernel: someone with no part in it cannot get it from the API."""
+    return next(i for i in server.K().queue.list("open") if i["action"] == "career.approve_move")
 
 
 def _decide(client, item, decision):
@@ -57,8 +63,8 @@ def test_it_cannot_reject_a_clearance_card_and_the_exit_stays_open(client, login
 def test_career_move_goes_to_the_own_manager_then_the_hr_partner(client, login_as, ask_for_move):
     ask_for_move()
     login_as("USR-102")                                                # a reporting manager, but not Rahul's
-    item = _open_item(client, "USR-102", "career.approve_move")
-    assert item["can_decide"] is False and item["decide_refusal"]
+    item = _move_item()
+    assert item["id"] not in {i["id"] for i in _items(client, "USR-102")}
     assert _decide(client, item, "approve").status_code == 403
 
     login_as("USR-111")                                                # his manager
@@ -86,10 +92,11 @@ def test_any_manager_is_not_enough_when_the_chain_names_nobody(client, login_as,
     monkeypatch.setattr(approvals, "approvers_for", lambda *a, **kw: None)
     ask_for_move()
     login_as("USR-102")
-    item = _open_item(client, "USR-102", "career.approve_move")
+    item = _move_item()
     assert not item["packet"].get("approver_chain")
-    assert item["can_decide"] is False and "own reporting manager" in item["decide_refusal"]
-    assert _decide(client, item, "approve").status_code == 403
+    assert item["id"] not in {i["id"] for i in _items(client, "USR-102")}
+    r = _decide(client, item, "approve")
+    assert r.status_code == 403 and "own reporting manager" in r.json()["error"]
 
     login_as("USR-111")
     assert _open_item(client, "USR-111", "career.approve_move")["can_decide"] is True

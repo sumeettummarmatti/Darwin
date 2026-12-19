@@ -27,6 +27,7 @@ from typing import Any
 
 import yaml
 
+from apps.api import access
 from core import intents
 from core.audit import AuditEntry
 
@@ -242,11 +243,12 @@ def adaptive_card(*, title: str, text: str, url: str, facts: list[dict[str, str]
 def items_for(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
     """Open queue items addressed to this person: their role may decide it, and a personal item names them.
 
+    The same items Approvals would show them (apps/api/access.py), narrowed to the ones they act on.
     Route-only matters (complaints, whistleblowing) never become cards: their words stay with the named role.
     """
     roles = set(user.get("roles") or [])
     mine = []
-    for item in k.queue.list("open"):
+    for item in access.Viewer(k, user).queue_items("open"):
         if item["kind"] == "route_only":
             continue
         matching = roles & set(item["approver_roles"] or [])

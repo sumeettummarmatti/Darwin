@@ -19,9 +19,8 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from apps.api import auth
-from core import config, intents, metrics, org
-from core.approvals import step_check
+from apps.api import access, auth
+from core import config, intents, metrics
 from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
 from core.db import loads
@@ -84,6 +83,11 @@ def K() -> Kernel:
 def _me(request: Request) -> str:
     """The signed-in person's user id. The guard has already refused any request without one."""
     return auth.current_user(request)["id"]
+
+
+def _viewer(request: Request) -> access.Viewer:
+    """What the signed-in person may see (policies/rbac)."""
+    return access.Viewer(K(), auth.current_user(request))
 
 
 @app.exception_handler(auth.AccessRefused)
@@ -196,8 +200,9 @@ def _workflow_view(k: Kernel, wf: Any) -> dict[str, Any]:
 # ── runs ──────────────────────────────────────────────────────────────────────
 
 @app.get("/api/runs")
-def list_runs(workflow: str | None = None, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+def list_runs(request: Request, workflow: str | None = None, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
     k = K()
+    viewer = _viewer(request)
     sql, params, where = "SELECT * FROM workflow_runs", [], []
     if workflow:
         where.append("workflow=?")
@@ -207,9 +212,9 @@ def list_runs(workflow: str | None = None, status: str | None = None, limit: int
         params.append(status)
     if where:
         sql += " WHERE " + " AND ".join(where)
-    sql += " ORDER BY created_at DESC LIMIT ?"
-    params.append(limit)
-    rows = k.store.query(sql, params)
+    sql += " ORDER BY created_at DESC"
+    # Filter first, then limit: a short list must not hint that others were left out.
+    rows = [r for r in k.store.query(sql, params) if viewer.sees_run(r)][:max(limit, 0)]
     counts = {r["run_id"]: r for r in k.store.query(
         "SELECT run_id, COUNT(*) AS total, SUM(status='done') AS done, SUM(status='skipped') AS skipped, "
         "SUM(status IN ('awaiting_human','refused','failed','paused')) AS blocked, SUM(human_touch) AS human FROM step_runs GROUP BY run_id")}
@@ -217,6 +222,8 @@ def list_runs(workflow: str | None = None, status: str | None = None, limit: int
     for r in rows:
         r["inputs"] = loads(r["inputs"], {})
         r["facts"] = loads(r["facts"], {})
+        if not viewer.sees_run_contents(r):
+            r.update(access.without_contents(r))
         r["subject_name"] = names.get(r["subject"])
         c = counts.get(r["id"], {})
         r["progress"] = {k2: c.get(k2) or 0 for k2 in ("total", "done", "skipped", "blocked", "human")}
@@ -226,31 +233,39 @@ def list_runs(workflow: str | None = None, status: str | None = None, limit: int
 @app.get("/api/runs/{run_id}")
 def get_run(run_id: str, request: Request) -> dict[str, Any]:
     k = K()
-    me = _me(request)
+    viewer = _viewer(request)
+    row = k.store.one("SELECT id, workflow, subject FROM workflow_runs WHERE id=?", (run_id,))
+    if row is None or not viewer.sees_run(row):
+        # The same answer either way, so it never says that a process about someone exists.
+        raise HTTPException(404, "No such process, or it isn't one you can see.")
     run = k.orchestrator.run(run_id)
     wf = k.registry.workflow(run["workflow"], run["version"])
-    steps = k.orchestrator.steps(run_id)
     defs = {s["id"]: s for s in _workflow_view(k, wf)["steps"]}
     subject = k.sor.person(run["subject"]) if run["subject"] else None
-    return {
+    detail = {
         "run": run,
         "subject": {"id": subject["id"], "display_name": subject["display_name"], **{x: subject["attrs"].get(x) for x in ("grade", "role_title", "org_unit", "location")}} if subject else None,
-        "steps": [{**defs[sid], **s} for sid, s in steps.items()],
+        "steps": [{**defs[sid], **s} for sid, s in k.orchestrator.steps(run_id).items()],
         "audit": k.audit.for_run(run_id),
-        "queue": [_annotate(k, i, me) for i in k.queue.list(None) if i["run_id"] == run_id],
+        "queue": [viewer.annotate(viewer.withhold(i)) for i in viewer.queue_items() if i["run_id"] == run_id],
         "model_calls": k.store.query("SELECT id, step_id, skill, tier, model, tokens_in, tokens_out, inr, escalation_reason, at FROM model_calls WHERE run_id=? ORDER BY at", (run_id,)),
         "objections": [{**o, "evidence": loads(o["evidence"], [])} for o in k.store.query("SELECT * FROM objections WHERE run_id=? ORDER BY at", (run_id,))],
         "workflow": {"ref": wf.ref, "budget_inr_per_run": wf.budget_inr_per_run},
     }
+    return detail if viewer.sees_run_contents(run) else viewer.progress_only(detail)
 
 
 @app.post("/api/runs")
 def start_run(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
-    principal = k.principal(_me(request))
-    subject = body.get("subject_id")
-    inputs = {"person_id": subject, **(body.get("inputs") or {})}
-    run_id = k.orchestrator.start(body["workflow"], subject_id=subject, inputs=inputs, principal=principal,
+    viewer = _viewer(request)
+    inputs = dict(body.get("inputs") or {})
+    subject = body.get("subject_id") or inputs.get("person_id")
+    if inputs.get("person_id") not in (None, subject):
+        raise HTTPException(422, "subject_id and inputs.person_id name two different people.")
+    inputs["person_id"] = subject
+    viewer.require_may_start(body["workflow"], subject)
+    run_id = k.orchestrator.start(body["workflow"], subject_id=subject, inputs=inputs, principal=k.principal(viewer.id),
                                   channel=body.get("channel", "web"))
     return {"run_id": run_id, "run": k.orchestrator.run(run_id)}
 
@@ -261,126 +276,21 @@ def compensate(run_id: str, body: dict[str, Any] = Body(default={})) -> dict[str
 
 
 # ── human queue and receipts ──────────────────────────────────────────────────
-#
-# Who may decide a queue item, and which decisions the generic queue may record. The kernel
-# (core/queue.py) enforces roles, approval chains and `assignee_person`; this layer adds what
-# policies/decision_options says per reserved action, and tells the console the same answer the
-# decide route will give, so a screen only offers Decide to people the queue will accept.
-
-DECISION_OPTIONS = "decision_options"
-
-
-def _decision_options(k: Kernel, item: dict[str, Any]) -> dict[str, Any] | None:
-    """What policies/decision_options says about a reserved item; ``None`` for other kinds of item."""
-    if item["kind"] != "reserved" or not item.get("action"):
-        return None
-    pack = k.registry.pack(DECISION_OPTIONS, k.clock.today())
-    decision = pack.evaluate({"action": item["action"]})
-    return {**decision.outputs, "pack": pack.ref, "rule_ids": decision.rule_ids}
-
-
-def _next_step(k: Kernel, item: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """(roles that may take the next approval, people an approval chain names for it)."""
-    done = len(item["approvals"])
-    chain = item["packet"].get("approver_chain")
-    if chain:
-        step = chain["steps"][done]
-        return [step["role"]], step.get("users") or []
-    entry = k.queue.registry.entries.get(item.get("action") or "") if item["kind"] == "reserved" else None
-    if entry is not None and entry.mode == "sequential":
-        return [item["approver_roles"][done]], []
-    return item["approver_roles"], []
-
-
-def _manager_refusal(k: Kernel, item: dict[str, Any], options: dict[str, Any] | None, user_id: str) -> str | None:
-    """On the pack's `own_manager_role` step, "any manager" is not enough: it must be the employee's own.
-    People named by an approval chain are already the right ones, and the kernel holds the step to them."""
-    role = (options or {}).get("own_manager_role")
-    roles, named = _next_step(k, item)
-    if not role or role not in roles or named:
-        return None
-    subject = k.orchestrator.run(item["run_id"])["subject"] if item.get("run_id") else None
-    user = next(u for u in k.users() if u["id"] == user_id)
-    me = org.person_for_user(k, user)
-    if not subject or not me or org.manager_of(k, subject) != me:
-        return "Only this person's own reporting manager can decide this"
-    return None
-
-
-def _decide_refusal(k: Kernel, item: dict[str, Any], options: dict[str, Any] | None, user_id: str) -> str | None:
-    """Why this person may not decide this item; ``None`` when the queue will accept them.
-    Mirrors HumanQueue.decide (assignee, approval chain, roles), plus the decision_options pack."""
-    if item["status"] != "open":
-        return f"This is already {item['status']}"
-    who = k.principal(user_id)
-    assignee = item["packet"].get("assignee_person")
-    if assignee and who.person_id != assignee:
-        return "This task is addressed to another person"
-    chain = item["packet"].get("approver_chain")
-    if chain:
-        refusal = step_check(chain, len(item["approvals"]), who.id, who.roles)
-        if refusal:
-            return (refusal[0].upper() + refusal[1:]).replace("_", " ")
-    else:
-        roles, _ = _next_step(k, item)
-        if roles and not set(roles) & set(who.roles):
-            return f"Only the {' or '.join(roles)} can decide this".replace("_", " ").replace("hr ", "HR ")
-    return _manager_refusal(k, item, options, user_id)
-
-
-def _annotate(k: Kernel, item: dict[str, Any], user_id: str | None) -> dict[str, Any]:
-    """Add `decision_options` (from the pack) and, for a named viewer, `can_decide` and `decide_refusal`."""
-    options = _decision_options(k, item)
-    item["decision_options"] = options
-    if user_id:
-        refusal = _decide_refusal(k, item, options, user_id)
-        item["can_decide"] = refusal is None
-        item["decide_refusal"] = refusal
-    else:
-        item["can_decide"] = None
-    return item
-
-
-def _refuse(k: Kernel, item: dict[str, Any], options: dict[str, Any], user_id: str, decision: str, why: str,
-            status: int) -> None:
-    """Audit a refusal by the decision_options pack, then refuse. The browser is not the security boundary."""
-    k.audit.append(AuditEntry(actor=f"human:{user_id}", action=f"queue.decide.{item['action']}", kind="reserved",
-                              outcome="refused", run_id=item["run_id"], step_id=item["step_id"],
-                              policy_versions=[options["pack"]], rule_ids=options["rule_ids"],
-                              detail={"reason": why, "decision": decision, "status": status}))
-    raise QueueError(why, status)
-
+# Who sees an item, who may decide it and which decisions it takes: apps/api/access.py.
 
 @app.get("/api/queue")
 def queue(request: Request, status: str | None = "open", user_id: str | None = None) -> list[dict[str, Any]]:
-    # `user_id` is still accepted (and must be the signed-in person); without it the list is not personalised.
-    k = K()
-    viewer_roles = set(k.principal(user_id).roles) if user_id else set()
-    items = k.queue.list(status or None)
-    for item in items:
-        visible_to = set(item["packet"].get("visible_to") or [])
-        if "matter_text" in item["packet"] and not (visible_to & viewer_roles):
-            # Route-only matters: only the named role may read the words.
-            item["packet"]["matter_text"] = "«withheld — visible only to " + ", ".join(sorted(visible_to)) + "»"
-            item["redacted"] = True
-        _annotate(k, item, user_id)
-    return items
+    # `user_id` is accepted for older callers; the guard refuses one that is not the signed-in person.
+    viewer = _viewer(request)
+    return [viewer.annotate(viewer.withhold(i)) for i in viewer.queue_items(status or None)]
 
 
 @app.post("/api/queue/{item_id}/decide")
 def decide(item_id: str, request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
-    me = _me(request)
-    item = k.queue.get(item_id)
-    options = _decision_options(k, item)
-    if options and item["status"] == "open":
-        if body["decision"] not in options["options"]:
-            why = options.get("refusal") if body["decision"] == "reject" else None
-            _refuse(k, item, options, me, body["decision"], why or "That decision isn't offered for this item", 409)
-        refusal = _manager_refusal(k, item, options, me)
-        if refusal:
-            _refuse(k, item, options, me, body["decision"], refusal, 403)
-    return k.decide(item_id, me, body["decision"], context_hash=body["context_hash"], note=body.get("note", ""),
+    viewer = _viewer(request)
+    viewer.require_offered(k.queue.get(item_id), body["decision"])
+    return k.decide(item_id, viewer.id, body["decision"], context_hash=body["context_hash"], note=body.get("note", ""),
                     values=body.get("values") or {}, channel=body.get("channel", "web"))
 
 
@@ -400,8 +310,9 @@ def agent_attempt(item_id: str, request: Request) -> dict[str, Any]:
 
 
 @app.get("/api/receipts")
-def receipts() -> list[dict[str, Any]]:
-    return K().queue.receipts()
+def receipts(request: Request) -> list[dict[str, Any]]:
+    """Every decision for HR and oversight roles; your own decisions for everyone else."""
+    return _viewer(request).receipts()
 
 
 @app.get("/api/receipts/{receipt_id}/verify")
@@ -448,8 +359,9 @@ def audit_repair() -> dict[str, Any]:
 # ── people, DPDP ──────────────────────────────────────────────────────────────
 
 @app.get("/api/people")
-def people(kind: str | None = None) -> list[dict[str, Any]]:
-    return K().sor.people(kind)
+def people(request: Request, kind: str | None = None) -> list[dict[str, Any]]:
+    viewer = _viewer(request)
+    return [p for p in map(viewer.person_row, K().sor.people(kind)) if p]
 
 
 @app.get("/api/people/{person_id}")
@@ -727,8 +639,9 @@ def get_metrics() -> dict[str, Any]:
 
 
 @app.get("/api/metrics/drill")
-def get_drill(tile: str, workflow: str | None = None) -> list[dict[str, Any]]:
-    return metrics.drill(K(), tile, workflow)
+def get_drill(request: Request, tile: str, workflow: str | None = None) -> list[dict[str, Any]]:
+    viewer = _viewer(request)
+    return [row for row in metrics.drill(K(), tile, workflow) if viewer.sees_run_id(row.get("run_id"))]
 
 
 @app.get("/api/provider")
