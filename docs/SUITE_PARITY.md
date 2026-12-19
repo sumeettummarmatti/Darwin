@@ -4,27 +4,27 @@ What a full HR suite offers, what HR Autopilot has today, and what to build on `
 We match **capabilities**, with our own screens, wording, name and artwork. Nothing existing is removed.
 
 Source: Darwinbox public product pages, read 2026-12-19. Of the interactive demos, Teams was
-walked in full and eight others in part (attendance, expenses, payroll, pay review, helpdesk, journeys, the feed,
-engagement). The rest have not been opened, so their rows rest on the product pages. "Ours" is judged from our module list.
+and onboarding were walked to the end, and performance, recruitment and eleven others in part. Where a part was not
+seen, the row rests on the product pages. "Ours" is judged from our module list.
 
 | Area | What the suite offers | Ours today | To build |
 |---|---|---|---|
 | Core HR | employee profiles, org management, no-code workflows, documents | People, org chart, import, approval chains, state rules | home page with app launcher, global search, company calendar, document requests |
 | Time and attendance | check-in, shifts, rosters, overtime, timesheets, regularisation | My time and Leave pages | shift change, rosters, timesheets |
-| Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, tax choice (illustrative) | loans, arrears, proofs, cost dashboard |
+| Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, tax choice (illustrative) | cost dashboard (loans, bonuses, arrears and tax proofs are built) |
 | Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget | variable pay, pay equity, total rewards |
-| Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | continuous feedback |
+| Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | goal progress, handing a goal down, choosing who gives feedback |
 | Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI | dotted-line managers |
 | Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
-| Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | smart forms, checking more documents |
+| Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | forms in sections, policy sign-off, more documents |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
 | Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | groups, photos, points to spend, award nominations |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
 | Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions, stories in plain sentences with pins | custom dashboards, scheduled reports |
 | Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat answers for pay, claims, tickets, journeys, time and thanks; waiting cards | booking by card; decisions stay in the web app on purpose |
-| Studio / agents | build apps and agents without code | workflow blocks, rules editor | form builder |
+| Studio / agents | build apps and agents without code | workflow blocks, rules editor | setting up an automation by clicking, connector page (form builder is built) |
 | Localisation | country rules, languages | state rules for leave, gratuity, PF and the settlement date; UAE | interface language choice |
 
 **What we have extra, and keep:** reserved human decisions, the Devil's Advocate, the tamper-evident history, name masking
@@ -87,6 +87,19 @@ Seen: claiming for a trip and asking for one; payroll's employee start and the i
 | My pay | Salary parts, hide amounts, flexible parts, tax declaration, payslips | Built, except flexible parts and proofs |
 | Pay run | Choose people, check inputs (joiners, attendance, earnings, deductions), verify, approve, release | Built: worked out, sent to Finance, signed, payslips. No loans or arrears yet |
 | Pay review | Plans with dates and budgets, a guideline range, managers' budgets used and left, comparison with peers | Built: guideline, budget, two approvals. No variable pay, incentives or peer charts |
+
+### Performance, recruitment and onboarding (walked on 20 December)
+Seen: performance goals, the start of 360 feedback and calibration (not self review); recruitment as a recruiter (not as
+recruitment head or candidate); onboarding as a new joiner and as an administrator, to the end.
+| Flow | What it does | Ours |
+|---|---|---|
+| Goals | Weighted goals with progress, smaller activities under each, hand a goal down to the team with targets, team and company views | Weighted goals with checks. To build: progress, handing down, team view |
+| 360 feedback | HR opens a round; the employee names peers, reports and outsiders; the manager approves; reminders and status | Feedback comments with an AI draft summary. To build: naming who gives feedback |
+| Calibration | A list of rounds, ratings changed in a table, a history for each person, publish to manager or employee | Built, with a guideline that is never enforced |
+| Recruiter | Section menu, tasks, my interviews, openings, requisitions, candidates by stage with a match score, offer with template, preview and approval | Built, except a personal interview list and an offer preview |
+| New joiner | Welcome page with progress and key people, a form in sections, company policies to sign, statutory forms, tasks | Welcome page and tasks. To build: sections, policy sign-off |
+| Onboarding desk | Start one or many, choose the templates, progress for each person, nudge whoever is late | Built: bulk start and progress. To build: choosing templates, nudges |
+| Layout | A side panel under your own name, and a section menu for each area | Built, with our own look |
 
 **Where ours goes further:** each figure names its rule, the AI is refused if it tries to approve or sign, and a signed pay
 run carries a fingerprint that shows if any line changed afterwards.

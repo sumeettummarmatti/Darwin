@@ -21,6 +21,7 @@ import { ProviderKey } from "./components/ProviderKey";
 import { PageBoundary } from "./components/PageBoundary";
 import { Finder } from "./components/Finder";
 import { Pip } from "./components/Pip";
+import { SectionPanel } from "./components/SectionPanel";
 import { WhyNot } from "./components/WhyNot";
 import { MODULES, NavGroup } from "./modules";
 
@@ -191,6 +192,8 @@ export default function App() {
             <button className="btn small" onClick={() => advance(30)}>+30 days</button>
             <button className="btn small ghost" onClick={reset} title="Start the demo again from scratch, including any rules or workflows made live on screen"><RotateCcw size={14} /> Reset</button>
           </div>
+          <div className="beside">
+          {!refused && <SectionPanel page={page} arg={arg} nav={nav} user={user} go={go} />}
           <main className="content">
             <div style={{ marginBottom: 16 }}><ProviderKey compact onlyRejected={!["story"].includes(page)} /></div>
             <PageBoundary page={page}>
@@ -199,6 +202,7 @@ export default function App() {
                 : <Page arg={arg} pages={[...nav].sort((a, b) => a.order - b.order)} />}
             </PageBoundary>
           </main>
+          </div>
         </div>
       </div>
       <Pip pages={nav} page={page} waiting={mine} go={go} />

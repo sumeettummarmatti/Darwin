@@ -11,7 +11,7 @@ type Row = {
 const STATUS: Record<string, string> = { active: "Active", pre_joining: "Joining soon", on_notice: "On notice", exited: "Left" };
 
 export default function People({ arg }: { arg: string | null }) {
-  const { go } = useApp();
+  const { go, session } = useApp();
   const [structure, setStructure] = useState<any>(null);
   const [filters, setFilters] = useState({ q: "", department: "", branch: "", entity: "", grade: "", status: "" });
   const [list, setList] = useState<{ total: number; count: number; people: Row[] } | null>(null);
@@ -26,6 +26,7 @@ export default function People({ arg }: { arg: string | null }) {
   const set = (k: keyof typeof filters) => (e: any) => setFilters({ ...filters, [k]: e.target.value });
   const branches = (structure?.entities || []).flatMap((e: any) => e.branches);
   const selected = arg || null;
+  if (selected && selected === (session.user as any).person_id) return <Profile id={selected} />;
 
   return (
     <>
