@@ -590,3 +590,10 @@ Open **Performance** in the menu.
 2. The seeded request (2 × L4) waits for him: press **Ask the AI to approve**: refused and logged. Press **Approve**.
 3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two while the gap shrinks.
 4. Send a new request with **Request headcount**; a double click or retry still makes one request.
+
+## Module: Teams bot (30 seconds)
+
+1. **You are: Rahul Menon** (employee) → **Teams preview**. Click *How many casual leaves do I have?*: the same answer as the Chat page, with a card citing the source and an **Open in HR Autopilot** link.
+2. Click *approve my leave*: "I can't approve … from Teams, and nothing has been changed", with a link to Approvals. The refusal is in the History log with rule TM-003.
+3. **You are: Kabir Singh** (IT) → **Teams preview** → *Cards waiting in Teams*: the IT clearance card, with the question, who it waits for, a link to Exit tasks and "You can't approve from Teams". No approve button anywhere.
+4. Real Teams / Bot Framework Emulator: see `docs/TEAMS.md` (needs `SETU_TEAMS_SECRET`).

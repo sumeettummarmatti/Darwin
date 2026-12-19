@@ -377,3 +377,25 @@ number) or call `GET /api/workforce/requisitions`. No new reserved action and no
 `headcount.approve` already existed, and both modules check their own roles from their packs.
 
 Wall-clock time: 02:47 to 03:00 IST, then (after a usage-limit pause) 06:43 to 07:10 IST on 2026-12-19 (about 40 minutes of work, part of it waiting on stalled file reads during test runs).
+
+## Module: Teams bot
+
+| File | What it is |
+|---|---|
+| `apps/api/routes/teams.py`, `_teams_service.py` | `POST /api/teams/messages`: a Bot Framework `message` activity in, a reply activity out (text, plus an Adaptive Card with an "Open in HR Autopilot" link when the answer cites a source). Teams user → demo user from `data/seed/teams_users.yaml`; text goes to `core/intents.handle` with `channel="teams"`. Checks `SETU_TEAMS_SECRET` (503 unset, 401 wrong). Redelivered activities return the stored reply. `GET /api/teams/cards/{user_id}`: cards for open items addressed to a person (self, or HR per TM-005). `POST /api/teams/preview`: chat as the signed-in person through the same handler. |
+| `policies/teams.v1.yaml` | `channel_may_decide.teams: false`, the decision words, which page an item opens on, who may preview others' cards. 13 pack tests. |
+| `data/seed/teams_users.yaml` | Synthetic Teams object IDs → demo users. |
+| `teams/manifest.json` | Teams app manifest template with placeholders. |
+| `apps/web/src/pages/TeamsPreview.tsx` | Simulated Teams chat + "Cards waiting in Teams". |
+| `tests/workflows/test_teams.py` | Secret refused, unlinked user, same answer as `/api/intent`, channel logged, "approve my leave" changes nothing, IT clearance card links out with no approve action, card privacy, 5x redelivery books once, preview as self, agent refused the clearance. |
+| `docs/TEAMS.md` | Emulator, Azure registration, what is not supported. |
+
+`apps/api/auth.py` gained `POST /api/teams/messages` in `PUBLIC_ROUTES` (separate commit): Teams has no browser
+session, so the route checks its own secret. `tests/contract/test_auth.py` now also walks routers included by newer
+FastAPI (`original_router`); before this it silently skipped every module route.
+
+No new reserved action and no core change. Going live needs two core-side pieces, both in `docs/CORE_REQUESTS.md`:
+Bot Framework JWT validation (fetches signing keys) and an outbound `teams_bot` connector for replies and proactive cards.
+
+Wall-clock time: started 07:29 IST on 2026-12-19, stopped by a usage-limit pause and a lost worktree, finished 11:15 IST.
+Active work was roughly an hour of that; the rest was the pause and stalled file reads.
