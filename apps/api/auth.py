@@ -29,6 +29,8 @@ from typing import Any
 
 from fastapi import Request
 
+from core import org
+
 COOKIE = "setu_session"
 SESSION_TTL_S = 12 * 3600
 DEFAULT_DEMO_PASSWORD = "demo1234"
@@ -240,6 +242,8 @@ def me(user: dict[str, Any]) -> dict[str, Any]:
     pack = _rbac()
     pages = {page: page_access(user, page) for page in (pack.tables.get("page_roles") or {})}
     full = bool(set(user.get("roles") or []) & set((pack.tables.get("full_access_roles") or {}).keys()))
+    # Staff accounts are linked from the people record, so the console is told who they are there.
+    user = {**user, "person_id": org.person_for_user(_kernel(), user)}
     return {"user": user, "home": home_page(user), "pages": pages, "full_access": full, "rbac": pack.ref,
             "demo_switch": demo_switch_enabled()}
 

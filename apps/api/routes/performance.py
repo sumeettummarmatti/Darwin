@@ -14,6 +14,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from apps.api import access
 from apps.api.auth import current_user
 from apps.api.routes import kernel
+from core import org
 from core.queue import QueueError
 from core.types import Principal, ProposedAction
 from skills.perf_goal_check.handler import clean_goals, goal_facts
@@ -175,11 +176,11 @@ def overview(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
         # A plan the person has not been told about yet (HR has not started it) stays out of their view.
         pips = [p for p in pips if (p["started"] if p["person_id"] == viewer.person_id else viewer.follows(p["person_id"], p["run_id"]))]
     me = None
-    if user.get("person_id"):
-        person = k.sor.person(user["person_id"])
-        mine = next((r for r in reviews if r["person_id"] == user["person_id"]), None)
-        me = {"person_id": user["person_id"], "name": person["display_name"] if person else user["name"], "review": mine,
-              "pip": next((p for p in pips if p["person_id"] == user["person_id"]), None)}
+    if viewer.person_id:
+        person = k.sor.person(viewer.person_id)
+        mine = next((r for r in reviews if r["person_id"] == viewer.person_id), None)
+        me = {"person_id": viewer.person_id, "name": person["display_name"] if person else user["name"], "review": mine,
+              "pip": next((p for p in pips if p["person_id"] == viewer.person_id), None)}
     return {"policy": policy, "reviews": reviews, "pips": pips, "me": me, "today": k.clock.today()}
 
 
@@ -197,7 +198,7 @@ def check_goals(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends
 @router.post("/goals")
 def submit_goals(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     k = kernel()
-    person_id = user.get("person_id")
+    person_id = org.person_for_user(k, user)
     if not person_id:
         raise HTTPException(403, "only an employee can propose their own goals")
     goals = clean_goals(body.get("goals"))
@@ -225,7 +226,7 @@ def act(item_id: str, body: dict[str, Any] = Body(...), user: dict[str, Any] = D
     if not item["run_id"] or k.orchestrator.run(item["run_id"])["workflow"] not in (REVIEW, PIP):
         raise HTTPException(404, "not a performance task")      # other decisions have their own rules and screens
     if item["kind"] == "person_task" and "employee" in item["approver_roles"]:
-        if item["packet"].get("subject_id") != user.get("person_id"):
+        if item["packet"].get("subject_id") != org.person_for_user(k, user):
             raise HTTPException(403, "this task belongs to someone else")
     values = dict(body.get("values") or {})
     for field in RATING_FIELDS:
