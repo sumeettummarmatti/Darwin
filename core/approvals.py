@@ -213,7 +213,7 @@ def facts_for(k: Any, subject_person: str | None, requester_person: str | None =
 
 def approvers_for(k: Any, action: str, subject_person: str | None, requester: str | None = None, *,
                   amount: float | None = None, as_of: str | None = None,
-                  pack: PolicyPack | None = None) -> dict[str, Any] | None:
+                  pack: PolicyPack | None = None, facts: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """Who decides ``action`` for ``subject_person``, step by step, and the rule that chose them.
 
     ``requester`` is the user who raised the request; they are never named. Returns ``None`` when no
@@ -225,7 +225,8 @@ def approvers_for(k: Any, action: str, subject_person: str | None, requester: st
         except KeyError:
             return None
     requester_person = _person_of_user(k, requester)
-    facts = facts_for(k, subject_person, requester_person, amount)
+    facts = {**facts_for(k, subject_person, requester_person, amount),
+             **{key: value for key, value in (facts or {}).items() if value is not None}}
     decision = pack.evaluate({"action": action, **facts})
     chain_id = decision.outputs.get("chain") if decision.ok else None
     chain = (pack.tables.get("chains") or {}).get(chain_id) if chain_id else None
@@ -312,19 +313,31 @@ def _resolve_step(k: Any, spec: dict[str, Any], subject: str | None, facts: dict
     return [], f"{any_holder} may decide"
 
 
-def chain_for_run(k: Any, run: dict[str, Any], action: str) -> dict[str, Any] | None:
+def chain_for_run(k: Any, run: dict[str, Any], action: str, pack: PolicyPack | None = None) -> dict[str, Any] | None:
     """The chain for a workflow's reserved step: amount and requester as the pack's ``actions`` table says."""
-    try:
-        pack = k.registry.pack(PACK, k.clock.today())
-    except KeyError:
-        return None
+    if pack is None:
+        try:
+            pack = k.registry.pack(PACK, k.clock.today())
+        except KeyError:
+            return None
     meta = (pack.tables.get("actions") or {}).get(action) or {}
     amount = None
     if meta.get("amount_input"):
         value = (run.get("inputs") or {}).get(meta["amount_input"])
         amount = float(value) if isinstance(value, (int, float)) else None
     requester = run.get("principal") if meta.get("requester_is_principal") else None
-    return approvers_for(k, action, run.get("subject"), requester, amount=amount, pack=pack)
+    facts = {}
+    if meta.get("department_input"):            # e.g. a headcount request names the department it is for
+        facts["department"] = department_id((run.get("inputs") or {}).get(meta["department_input"]), k)
+    return approvers_for(k, action, run.get("subject"), requester, amount=amount, pack=pack, facts=facts)
+
+
+def department_id(value: Any, k: Any) -> str | None:
+    """A department given as its id (DEP-ENG) or its code (ENG)."""
+    for dept in org.departments(k):
+        if value in (dept["id"], dept["code"]):
+            return dept["id"]
+    return None
 
 
 def step_check(chain: dict[str, Any], approvals_so_far: int, user_id: str, roles: list[str]) -> str | None:
