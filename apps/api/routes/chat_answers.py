@@ -1,10 +1,10 @@
 """Chat answers from the newer modules' records: exit and F&F, tasks, review, pulse, openings, Speak up.
 
-The intents pack (`policies/intents.v4.yaml`) decides which intent a message is. Each reader below answers
+The intents pack (`policies/intents`) decides which intent a message is. Each reader below answers
 one intent from the module's own service functions, so chat and the module's screen never disagree. No
 reader calls a model (tier 0), changes anything, or shows another person's data.
 
-This file has no routes. The route loader imports every module in this package at start-up, which is what
+The everyday pages (pay, claims, tickets, time) answer in `chat_answers_daily.py`. This file has no routes. The route loader imports every module in this package at start-up, which is what
 registers these readers with `core.intents`; tests import it directly.
 """
 

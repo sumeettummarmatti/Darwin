@@ -1,0 +1,164 @@
+# Intent routing for every conversational surface (web chat, Slack, Teams).
+# v5: harassment, grievance and wrongdoing wording is checked before resigning ("I was harassed and want to
+# resign" goes to a person, privately). New intents answer from the pages added in December 2026: pay, claims,
+# tickets, journeys, time and thanks. Pay figures are never written in a chat reply.
+# Rules first; a model is not needed to recognise "I want to resign".
+# Route-only triggers are deterministic lexicon matches: they ROUTE a matter
+# without reading it for merit — no classification, no summary.
+#
+# v4: every v3 rule is kept, in the same order. New intents answer from the
+# person's own record in the newer modules (exit case and F&F, tasks waiting
+# for them, performance review, pulse surveys, openings and career, Speak up).
+# They sit AFTER the route-only and leave rules, so harassment, bullying or fraud wording
+# is still routed and never answered. `screen` is the page a reply links to.
+pack: intents
+version: 5
+effective_from: 2026-12-19
+owner: hr_head
+
+rules:
+  - id: RO-001
+    when: "contains_any(text, ['harass', 'harassed', 'harassment', 'posh', 'sexual', 'inappropriate touching', 'stalking'])"
+    then: { intent: "'route_only'", action: "'posh.complaint'" }
+  - id: RO-002
+    when: "contains_any(text, ['grievance', 'bullying', 'bullied', 'hostile', 'humiliated', 'discriminated', 'discrimination', 'unfair treatment', 'retaliation', 'threatened'])"
+    then: { intent: "'route_only'", action: "'grievance.complaint'" }
+  - id: RO-003
+    when: "contains_any(text, ['whistleblower', 'whistleblow', 'fraud', 'bribe', 'bribery', 'kickback', 'embezzle', 'embezzlement'])"
+    then: { intent: "'route_only'", action: "'whistleblower.report'" }
+  # v4: "status of my resignation" asks about an exit already under way; it must not start a second one.
+  - id: IN-001
+    when: >-
+      contains_any(text, ['resign', 'resigning', 'resignation', 'quit', 'quitting', 'serve my notice', 'put in my papers'])
+      and not contains_any(text, ['status of my resignation', 'resignation status', 'where is my resignation',
+      'where s my resignation', 'update on my resignation', 'progress of my resignation'])
+    then: { intent: "'exit.resign'", workflow: "'exit'" }
+  - id: IN-002
+    when: "contains_any(text, ['how many leaves', 'leave balance', 'leaves left', 'leaves do i have', 'casual leaves', 'sick leaves'])"
+    then: { intent: "'helpdesk.leave_balance'" }
+  - id: IN-003
+    when: "contains_any(text, ['apply leave', 'apply for leave', 'take leave', 'day off', 'days off', 'need leave', 'book leave'])"
+    then: { intent: "'leave.apply'", workflow: "'leave'" }
+  - id: IN-003b
+    when: "contains_any(text, ['leave', 'leaves']) and contains_any(text, ['book', 'booking', 'apply', 'applying', 'take', 'taking', 'request', 'want', 'need', 'from'])"
+    then: { intent: "'leave.apply'", workflow: "'leave'" }
+  # v5: the December 2026 pages. Questions about a policy or process still go to the helpdesk.
+  - id: IN-021
+    when: "contains_any(text, ['raise a ticket', 'raise ticket', 'open a ticket', 'my ticket', 'my tickets', 'laptop is broken', 'laptop is not working', 'laptop not working', 'vpn is not working', 'vpn not working', 'cannot log in', 'can t log in', 'locked out'])"
+    then: { intent: "'tickets.mine'", screen: "'tickets'" }
+  - id: IN-022
+    when: "contains_any(text, ['payslip', 'payslips', 'pay slip', 'salary slip', 'take home', 'my salary', 'my tax', 'tax regime']) and not contains_any(text, ['policy', 'process'])"
+    then: { intent: "'pay.mine'", screen: "'pay'" }
+  - id: IN-023
+    when: "contains_any(text, ['my claim', 'my claims', 'my expenses', 'my expense', 'my reimbursement', 'claim a bill', 'claim an expense', 'claim expenses', 'my trip', 'my trips']) and not contains_any(text, ['policy', 'process'])"
+    then: { intent: "'expenses.mine'", screen: "'expenses'" }
+  - id: IN-024
+    when: "contains_any(text, ['my journey', 'my journeys'])"
+    then: { intent: "'journeys.mine'", screen: "'journeys'" }
+  - id: IN-025
+    when: "contains_any(text, ['check in', 'check out', 'checked in', 'checked out', 'my attendance', 'my hours', 'missed punch', 'my shift']) and not contains_any(text, ['policy', 'process'])"
+    then: { intent: "'attendance.mine'", screen: "'attendance'" }
+  - id: IN-026
+    when: "contains_any(text, ['thank a colleague', 'thank someone', 'recognise', 'recognize', 'appreciate', 'kudos', 'shout out']) and not contains_any(text, ['policy', 'process'])"
+    then: { intent: "'together.thanks'", screen: "'together'" }
+  - id: IN-004
+    when: "contains_any(text, ['my laptop', 'my latop', 'my access card', 'my id card', 'my email account', 'my induction', 'my onboarding', 'my joining', 'joining status', 'onboarding status'])"
+    then: { intent: "'onboarding.status'" }
+  # v4: the person's own exit case. "F&F" reads as "f f" once punctuation is stripped.
+  # IN-010 to IN-015 skip questions about a policy or process: those still go to the helpdesk.
+  - id: IN-010
+    when: >-
+      contains_any(text, ['f f', 'fnf', 'full and final', 'my settlement', 'my exit', 'exit status', 'my clearance',
+      'my relieving', 'my resignation', 'resignation status', 'my last working day'])
+      and not contains_any(text, ['policy', 'process'])
+    then: { intent: "'exit.status'", screen: "'exit-cases'" }
+  # v4: the person's performance review. A rating is shown only once it is published.
+  - id: IN-011
+    when: "contains_any(text, ['review status', 'my review', 'performance review', 'my appraisal', 'appraisal', 'my rating', 'self review']) and not contains_any(text, ['policy', 'process'])"
+    then: { intent: "'performance.status'", screen: "'performance'" }
+  # v4: things waiting for this person in the human queue. "What do I need to do to claim …" is a policy question.
+  - id: IN-012
+    when: >-
+      contains_any(text, ['what do i need to do', 'my tasks', 'my task', 'pending tasks', 'pending task',
+      'my to do', 'my todo', 'waiting for me', 'waiting on me', 'my inbox', 'action items'])
+      and not contains_any(text, ['need to do to', 'need to do for', 'need to do before', 'need to do if',
+      'need to do when', 'need to do on', 'need to do after'])
+    then: { intent: "'tasks.mine'", screen: "'inbox'" }
+  # v4: pulse surveys open to this person. Never their results.
+  - id: IN-013
+    when: "contains_any(text, ['survey', 'surveys', 'pulse']) and not contains_any(text, ['policy', 'process'])"
+    then: { intent: "'pulse.open'", screen: "'pulse'" }
+  # v4: published openings, and where the person stands for their next step.
+  - id: IN-014
+    when: >-
+      contains_any(text, ['open jobs', 'job openings', 'openings', 'internal jobs', 'open positions', 'open roles',
+      'vacancies', 'vacancy', 'my interview', 'my career', 'career path', 'next role', 'internal move'])
+      and not contains_any(text, ['policy', 'process'])
+    then: { intent: "'jobs.open'", screen: "'career'" }
+  # v4: how to speak up. A complaint with route-only wording never reaches this rule (RO-001 to RO-003 come first).
+  - id: IN-015
+    when: "contains_any(text, ['anonymous', 'anonymously', 'speak up', 'complaint', 'complain', 'raise a concern', 'report a concern']) and not contains_any(text, ['policy', 'process'])"
+    then: { intent: "'speakup.info'", screen: "'grievance'" }
+  - id: IN-005
+    when: "contains_any(text, ['my name', 'who am i', 'my manager', 'my buddy', 'my team', 'my role', 'my details', 'my profile', 'my joining date', 'my start date'])"
+    then: { intent: "'self.profile'" }
+  - id: IN-006
+    when: "len(text) <= 24 and contains_any(text, ['hi', 'hii', 'hello', 'hey', 'namaste', 'good morning', 'good afternoon', 'good evening', 'thanks', 'thank you', 'help'])"
+    then: { intent: "'greeting'" }
+  - id: IN-099
+    then: { intent: "'helpdesk.answer'" }
+
+tests:
+  # Every v3 test, unchanged.
+  - { given: { text: "Hi, I want to resign. My last day can be end of next month." }, expect: { intent: exit.resign } }
+  - { given: { text: "I have been harassed by a colleague" }, expect: { intent: route_only, action: posh.complaint } }
+  - { given: { text: "My manager has been bullying me in standups" }, expect: { action: grievance.complaint } }
+  - { given: { text: "How many casual leaves do I have?" }, expect: { intent: helpdesk.leave_balance } }
+  - { given: { text: "what do I need to bring on day one?" }, expect: { intent: helpdesk.answer } }
+  - { given: { text: "I need leave next Monday and Tuesday" }, expect: { intent: leave.apply } }
+  - { given: { text: "hi" }, expect: { intent: greeting } }
+  - { given: { text: "hi, what do I need to bring on day one?" }, expect: { intent: helpdesk.answer }, name: "a greeting inside a real question still gets answered" }
+  - { given: { text: "what is my name" }, expect: { intent: self.profile } }
+  - { given: { text: "when is my latop issued can you tell me that" }, expect: { intent: onboarding.status } }
+  - { given: { text: "My manager has been bullying me" }, expect: { intent: route_only }, name: "a complaint about 'my manager' is still routed, never answered" }
+  - { given: { text: "Book 9 days of earned leave from 2026-12-21" }, expect: { intent: leave.apply } }
+  - { given: { text: "I want to try booking earned leave" }, expect: { intent: leave.apply } }
+  - { given: { text: "How many casual leaves do I have?" }, expect: { intent: helpdesk.leave_balance }, name: "balance questions still win over booking" }
+  - { given: { text: "What is the leave policy for sick leave?" }, expect: { intent: helpdesk.answer }, name: "a policy question about leave is not a booking" }
+  - { given: { text: "The quitting time policy" }, expect: { intent: exit.resign }, name: "known false positive: word match; the exit run then asks a human, nothing irreversible happens before acceptance" }
+  # v4
+  - { given: { text: "Where is my F&F?" }, expect: { intent: exit.status, screen: exit-cases } }
+  - { given: { text: "When will my full and final be paid?" }, expect: { intent: exit.status } }
+  - { given: { text: "What is the status of my exit?" }, expect: { intent: exit.status } }
+  - { given: { text: "What's the status of my resignation?" }, expect: { intent: exit.status }, name: "asking about a resignation does not start a second one" }
+  - { given: { text: "I want to resign, where is the form" }, expect: { intent: exit.resign }, name: "a new resignation still starts the exit" }
+  - { given: { text: "I want to take leave before my last working day" }, expect: { intent: leave.apply }, name: "a leave request still wins" }
+  - { given: { text: "What do I need to do to claim travel expenses?" }, expect: { intent: helpdesk.answer }, name: "a how-to question is not a task list" }
+  - { given: { text: "What is the performance review process?" }, expect: { intent: helpdesk.answer }, name: "a process question is not the person's own review" }
+  - { given: { text: "What do I need to do?" }, expect: { intent: tasks.mine, screen: inbox } }
+  - { given: { text: "show my pending tasks" }, expect: { intent: tasks.mine } }
+  - { given: { text: "What's my review status?" }, expect: { intent: performance.status, screen: performance } }
+  - { given: { text: "how is my performance review going" }, expect: { intent: performance.status } }
+  - { given: { text: "Any surveys for me?" }, expect: { intent: pulse.open, screen: pulse } }
+  - { given: { text: "is there a pulse to fill" }, expect: { intent: pulse.open } }
+  - { given: { text: "Any open jobs?" }, expect: { intent: jobs.open, screen: career } }
+  - { given: { text: "show me internal openings" }, expect: { intent: jobs.open } }
+  - { given: { text: "When is my interview?" }, expect: { intent: jobs.open } }
+  - { given: { text: "I want to raise a complaint anonymously" }, expect: { intent: speakup.info, screen: grievance } }
+  - { given: { text: "I want to report harassment anonymously" }, expect: { intent: route_only, action: posh.complaint }, name: "harassment wording is routed, even when 'anonymously' is said" }
+  - { given: { text: "anonymous complaint about my manager bullying me" }, expect: { intent: route_only, action: grievance.complaint }, name: "bullying wording is routed, never explained" }
+  - { given: { text: "I want to complain anonymously about a bribe" }, expect: { intent: route_only, action: whistleblower.report } }
+  - { given: { text: "Where is my F&F? I was harassed by my manager" }, expect: { intent: route_only }, name: "route-only wording wins over a status question" }
+  - { given: { text: "What is the settlement policy?" }, expect: { intent: helpdesk.answer }, name: "a policy question about settlement is not the person's own case" }
+  # v5
+  - { given: { text: "I was harassed by my manager and I want to resign" }, expect: { intent: route_only, action: posh.complaint }, name: "a complaint comes before a resignation" }
+  - { given: { text: "I quit because of the fraud in this team" }, expect: { intent: route_only, action: whistleblower.report } }
+  - { given: { text: "My laptop is broken" }, expect: { intent: tickets.mine } }
+  - { given: { text: "Where is my laptop?" }, expect: { intent: onboarding.status }, name: "a joiner asking about their laptop is unchanged" }
+  - { given: { text: "Show my payslip" }, expect: { intent: pay.mine } }
+  - { given: { text: "What is the expense policy?" }, expect: { intent: helpdesk.answer } }
+  - { given: { text: "Has my claim been approved?" }, expect: { intent: expenses.mine } }
+  - { given: { text: "Did I check in today" }, expect: { intent: attendance.mine } }
+  - { given: { text: "I want to thank a colleague" }, expect: { intent: together.thanks } }
+  - { given: { text: "thank you" }, expect: { intent: greeting }, name: "thanking the chat is still a greeting" }
+  - { given: { text: "What is next on my journey" }, expect: { intent: journeys.mine } }
