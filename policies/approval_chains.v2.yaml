@@ -1,0 +1,249 @@
+# Approval chains (Round 2, module approvals). Who approves what, configured by department, legal entity,
+# branch, state, grade and amount: TBO asked that approval hierarchies not be fixed.
+#
+# The reserved-decision registry says WHICH ROLES must decide an action; that is the minimum. A chain
+# here says WHO fills those roles for one employee, and may ADD steps. It can never drop a role the
+# registry requires: core/approvals.py check_chains() refuses the whole pack at load (hrx validate, and
+# every "Make live"), e.g. a chain for exit.accept_resignation without the HR business partner.
+#
+# Rules: first match wins, per action. `match:` is what the Approval chains screen edits; `when:` is the
+# same condition for the rules engine (the loader refuses a pack where the two disagree).
+# An action with no matching rule keeps the registry's behaviour: any holder of the required roles.
+#
+# Steps: `role` is the role the step fills. `approver` says how the person is found:
+#   manager (level N, up the reporting line) · department_head · hrbp (the employee's HR partner)
+#   position (whoever holds a titled position) · user (a named sign-in) · role (any holder)
+# `skip_if_amount_under: X` drops the step when the amount is below X (never allowed on a required role).
+# Nobody approves their own request: a step that would name the employee moves one manager up.
+# v2: trips and attendance corrections get chains too, so a manager's own request goes to their manager.
+pack: approval_chains
+version: 2
+effective_from: 2026-01-01
+owner: hr_head
+description: Who approves leave, exits, offers, headcount, career moves and expenses, by department, entity, state, grade and amount.
+
+defaults:
+  action: null
+  department: null
+  entity: null
+  branch: null
+  state: null
+  grade: null
+  amount: 0
+
+tables:
+  # Who may change chains on the Approval chains screen.
+  editors: { roles: [hr_head, hr_business_partner] }
+  # What each action is called, which workflow input is its amount, and whether the person who raised it
+  # (the workflow's principal) is the requester who may not approve it. `department_input` names the input
+# that says which department a request is for, when it has no employee as its subject (headcount).
+  actions:
+    leave.manager_approve:   { label: "Leave beyond the auto-booking limit", amount_input: days, amount_unit: "days" }
+    exit.accept_resignation: { label: "Accept a resignation" }
+    hire.offer_approve:      { label: "Approve an offer", amount_input: offer_ctc, amount_unit: "₹ a year", requester_is_principal: true }
+    headcount.approve:       { label: "Approve new headcount", amount_input: annual_cost, amount_unit: "₹ a year", department_input: department }
+    career.approve_move:     { label: "Approve an internal move or promotion" }
+    expense.approve:         { label: "Approve an expense claim", amount_input: amount, amount_unit: "₹", requester_is_principal: true }
+    travel.approve:          { label: "Approve a trip", amount_input: estimate, amount_unit: "₹", requester_is_principal: true }
+    attendance.regularise:   { label: "Correct a day's attendance", requester_is_principal: true }
+
+  chains:
+    leave_sales_long:
+      action: leave.manager_approve
+      label: "Long leave in Sales: manager, then the head of Sales"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: dept_head, approver: department_head }
+    leave_middle_east:
+      action: leave.manager_approve
+      label: "Leave in the Dubai entity: manager, then the HR partner"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: hr_business_partner, approver: hrbp }
+    leave_default:
+      action: leave.manager_approve
+      label: "Leave: the employee's manager"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+
+    exit_senior:
+      action: exit.accept_resignation
+      label: "Senior resignation: manager, manager's manager, then HR"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: reporting_manager, approver: manager, level: 2, label: "Manager's manager" }
+        - { role: hr_business_partner, approver: hrbp }
+    exit_default:
+      action: exit.accept_resignation
+      label: "Resignation: manager, then HR"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: hr_business_partner, approver: hrbp }
+
+    offer_high:
+      action: hire.offer_approve
+      label: "Offer above ₹30 lakh: department head, HR Head, then the Finance Controller"
+      steps:
+        - { role: dept_head, approver: department_head }
+        - { role: hr_head, approver: role }
+        - { role: finance_controller, approver: position, title: "Finance Controller" }
+    offer_default:
+      action: hire.offer_approve
+      label: "Offer: HR Head, then the Finance Controller"
+      steps:
+        - { role: hr_head, approver: role }
+        - { role: finance_controller, approver: position, title: "Finance Controller" }
+
+    headcount_default:
+      action: headcount.approve
+      label: "Headcount: department head, Finance, and the HR Head above ₹50 lakh"
+      steps:
+        - { role: dept_head, approver: department_head }
+        - { role: finance_controller, approver: position, title: "Finance Controller" }
+        - { role: hr_head, approver: role, skip_if_amount_under: 5000000 }
+
+    career_default:
+      action: career.approve_move
+      label: "Internal move: manager, then HR"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: hr_business_partner, approver: hrbp }
+
+    expense_middle_east:
+      action: expense.approve
+      label: "Expense in the Dubai entity: manager, then Finance"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: finance_controller, approver: role }
+    expense_default:
+      action: expense.approve
+      label: "Expense: manager, and Finance from ₹25,000"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: finance_controller, approver: role, skip_if_amount_under: 25000 }
+
+    travel_default:
+      action: travel.approve
+      label: "Trip: manager, and Finance from ₹1,00,000"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+        - { role: finance_controller, approver: role, skip_if_amount_under: 100000 }
+    attendance_default:
+      action: attendance.regularise
+      label: "Attendance correction: the employee's manager"
+      steps:
+        - { role: reporting_manager, approver: manager, level: 1 }
+
+rules:
+  - id: AC-001
+    label: "Sales, more than 5 days"
+    match: { action: leave.manager_approve, department: [DEP-SALES], amount_over: 5 }
+    when: "action == 'leave.manager_approve' and department in ['DEP-SALES'] and amount > 5"
+    then: { chain: "'leave_sales_long'" }
+  - id: AC-002
+    label: "Dubai entity"
+    match: { action: leave.manager_approve, entity: [ENT-VME] }
+    when: "action == 'leave.manager_approve' and entity in ['ENT-VME']"
+    then: { chain: "'leave_middle_east'" }
+  - id: AC-003
+    label: "Everyone else"
+    match: { action: leave.manager_approve }
+    when: "action == 'leave.manager_approve'"
+    then: { chain: "'leave_default'" }
+
+  - id: AC-010
+    label: "Grades L6 and above"
+    match: { action: exit.accept_resignation, grade: [L6, L7, L8] }
+    when: "action == 'exit.accept_resignation' and grade in ['L6', 'L7', 'L8']"
+    then: { chain: "'exit_senior'" }
+  - id: AC-011
+    label: "Everyone else"
+    match: { action: exit.accept_resignation }
+    when: "action == 'exit.accept_resignation'"
+    then: { chain: "'exit_default'" }
+
+  - id: AC-020
+    label: "Above ₹30 lakh a year"
+    match: { action: hire.offer_approve, amount_over: 3000000 }
+    when: "action == 'hire.offer_approve' and amount > 3000000"
+    then: { chain: "'offer_high'" }
+  - id: AC-021
+    label: "Every other offer"
+    match: { action: hire.offer_approve }
+    when: "action == 'hire.offer_approve'"
+    then: { chain: "'offer_default'" }
+
+  - id: AC-030
+    label: "All headcount"
+    match: { action: headcount.approve }
+    when: "action == 'headcount.approve'"
+    then: { chain: "'headcount_default'" }
+
+  - id: AC-040
+    label: "All internal moves"
+    match: { action: career.approve_move }
+    when: "action == 'career.approve_move'"
+    then: { chain: "'career_default'" }
+
+  - id: AC-050
+    label: "Dubai entity"
+    match: { action: expense.approve, entity: [ENT-VME] }
+    when: "action == 'expense.approve' and entity in ['ENT-VME']"
+    then: { chain: "'expense_middle_east'" }
+  - id: AC-051
+    label: "Everyone else"
+    match: { action: expense.approve }
+    when: "action == 'expense.approve'"
+    then: { chain: "'expense_default'" }
+
+  - id: AC-060
+    label: "All trips"
+    match: { action: travel.approve }
+    when: "action == 'travel.approve'"
+    then: { chain: "'travel_default'" }
+  - id: AC-070
+    label: "All attendance corrections"
+    match: { action: attendance.regularise }
+    when: "action == 'attendance.regularise'"
+    then: { chain: "'attendance_default'" }
+
+tests:
+  - name: "long leave in Sales adds the head of Sales"
+    given: { action: leave.manager_approve, department: DEP-SALES, amount: 7 }
+    expect: { chain: leave_sales_long }
+  - name: "short leave in Sales is the manager alone"
+    given: { action: leave.manager_approve, department: DEP-SALES, amount: 4 }
+    expect: { chain: leave_default }
+  - name: "leave in the Dubai entity goes to the HR partner after the manager"
+    given: { action: leave.manager_approve, department: DEP-OPS, entity: ENT-VME, amount: 2 }
+    expect: { chain: leave_middle_east }
+  - name: "leave in Engineering is the manager alone"
+    given: { action: leave.manager_approve, department: DEP-ENG, entity: ENT-VTSL, amount: 9 }
+    expect: { chain: leave_default }
+  - name: "a senior resignation goes two managers up"
+    given: { action: exit.accept_resignation, grade: L6 }
+    expect: { chain: exit_senior }
+  - name: "a resignation below L6 is manager then HR"
+    given: { action: exit.accept_resignation, grade: L4 }
+    expect: { chain: exit_default }
+  - name: "an offer above 30 lakh adds the department head"
+    given: { action: hire.offer_approve, amount: 3500000 }
+    expect: { chain: offer_high }
+  - name: "an offer at 30 lakh exactly is the usual chain"
+    given: { action: hire.offer_approve, amount: 3000000 }
+    expect: { chain: offer_default }
+  - name: "headcount has one chain"
+    given: { action: headcount.approve, amount: 1200000 }
+    expect: { chain: headcount_default }
+  - name: "expenses in Dubai always go to Finance"
+    given: { action: expense.approve, entity: ENT-VME, amount: 900 }
+    expect: { chain: expense_middle_east }
+  - name: "a trip goes to the manager"
+    given: { action: travel.approve, amount: 40000 }
+    expect: { chain: travel_default }
+  - name: "an attendance correction goes to the manager"
+    given: { action: attendance.regularise }
+    expect: { chain: attendance_default }
+  - name: "an action with no chain matches no rule (the registry's roles apply)"
+    given: { action: discipline.terminate }
+    expect_error: "no rule matched"

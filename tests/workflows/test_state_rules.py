@@ -167,7 +167,7 @@ def test_only_hr_may_see_or_change_the_rules(k, tmp_path, monkeypatch):
         assert client.post("/api/approvals/check", json={"draft": {}}).status_code == 403
         login("USR-103")
         assert client.get("/api/state_rules").json()["ref"].startswith("state_rules@v")
-        assert client.get("/api/approvals").json()["ref"] == "approval_chains@v1"
+        assert client.get("/api/approvals").json()["ref"] == "approval_chains@v2"
         r = client.post("/api/approvals/test", json={"action": "exit.accept_resignation", "person_id": "EMP-3310"}).json()
         assert [s["names"] for s in r["chain"]["steps"]] == [["Rohan Das"], ["Priya Raman"]]
     server.holder.kernel.store.close()

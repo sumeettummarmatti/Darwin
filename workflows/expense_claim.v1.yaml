@@ -1,0 +1,45 @@
+# An expense claim. Every line was judged by policies/expenses before it got here; this works out what is owed after any
+# advance, people decide (expense.approve, reserved: the manager, and Finance for larger ones), and the result is
+# recorded once. Payroll then pays it with the next salary; nothing here moves money.
+workflow: expense_claim
+version: 1
+service_line: expenses
+description: Claim money you spent for work; your manager decides, and Finance too for larger claims.
+principal: agent:expense_claim
+inputs:
+  claim_id: { type: string }
+  title: { type: string }
+  amount: { type: number }
+  advance: { type: number, default: 0 }
+  trip_id: { type: string, default: "" }
+  items: { type: integer }
+  flags: { type: string, default: "" }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.60
+
+steps:
+  - id: total
+    title: Work out what is owed after any advance
+    skill: policy.compute
+    deterministic: true
+    args: { pack: expenses, facts: { total: "{{inputs.amount}}", advance: "{{inputs.advance}}" } }
+
+  - id: approve
+    title: The manager, and Finance for larger claims, approve
+    reserved: true
+    action: expense.approve
+    needs: [total]
+    question: "Approve ₹{{inputs.amount}} for {{subject.display_name}}: {{inputs.title}}, {{inputs.items}} item(s)? {{inputs.flags}}"
+    packet_from: [total]
+
+  - id: record
+    title: Record the approved claim for payroll
+    connector: hr.self
+    action: record_event
+    needs: [approve]
+    args:
+      person_id: "{{subject.id}}"
+      event: expense.approved
+      payload: { claim_id: "{{inputs.claim_id}}", trip_id: "{{inputs.trip_id}}", amount: "{{inputs.amount}}", to_pay: "{{steps.total.to_pay}}", to_return: "{{steps.total.to_return}}", approved_by: "{{steps.approve.decided_by}}" }
+    idempotency_key: "expense:{{inputs.claim_id}}:approved:v1"

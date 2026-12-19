@@ -1,16 +1,22 @@
-"""Self-service door into our own record. It can write only the events a person makes about themselves."""
+"""Self-service door into our own record. It can write only the events a person makes about themselves, and the result of
+a request of theirs once somebody else has approved it. An approved event without the approver's name is refused."""
 
 from typing import Any
 
 from core.connectors_sdk import Connector, TransportError
 
-EVENTS = {"attendance.in", "attendance.out", "leave.cancelled", "holiday.chosen"}
+OWN = {"attendance.in", "attendance.out", "leave.cancelled", "holiday.chosen"}
+APPROVED = {"attendance.corrected", "expense.approved", "trip.approved"}
 
 
 class HrSelf(Connector):
     def execute(self, action: str, args: dict[str, Any], idem_key: str) -> dict[str, Any]:
-        if action == "record_event" and args.get("event") not in EVENTS:
-            raise TransportError(f"'{args.get('event')}' is not something a person records for themselves", status=403)
+        event = args.get("event")
+        if action == "record_event":
+            if event not in OWN | APPROVED:
+                raise TransportError(f"'{event}' is not something a person records for themselves", status=403)
+            if event in APPROVED and not (args.get("payload") or {}).get("approved_by"):
+                raise TransportError(f"'{event}' needs the name of the person who approved it", status=403)
         return self.call(action, {**args, "reference": idem_key})
 
 

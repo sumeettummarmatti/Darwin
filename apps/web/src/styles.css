@@ -348,3 +348,11 @@ details.more > summary:hover { color: var(--ink); }
 .leave-legend { gap: var(--s-4); margin-top: var(--s-3); } .leave-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .leave-row { display: flex; gap: var(--s-2); align-items: center; }
 .leave-team { display: grid; gap: 3px; align-items: center; overflow-x: auto; } .leave-team i { height: 18px; border-radius: 3px; background: var(--paper); min-width: 12px; }
+
+/* ── expenses, pay and other pages with tabs ───────────────────────────── */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: var(--s-4); }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--ink-2); cursor: pointer; font: inherit; }
+.tabs button.active { border-color: var(--ink); color: var(--ink); font-weight: 600; } .tabs button:focus-visible { outline: 2px solid var(--agent); }
+.claim { margin-bottom: var(--s-4); } .claim-sum { text-align: right; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.claim-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); } .claim-form h2, .claim-form .wide { grid-column: 1 / -1; margin: 0; }
+.time-fix input, .time-fix select { width: 100%; min-width: 0; }

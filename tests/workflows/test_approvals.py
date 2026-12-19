@@ -77,7 +77,7 @@ def _leave(k, person, days, leave_type="earned"):
 
 def test_engineering_leave_names_the_manager_and_the_rule(k):
     chain = approvals.approvers_for(k, "leave.manager_approve", "EMP-3310", amount=7)
-    assert chain["rule_id"] == "AC-003" and chain["pack"] == "approval_chains@v1"
+    assert chain["rule_id"] == "AC-003" and chain["pack"] == "approval_chains@v2"
     assert [(s["role"], s["users"]) for s in chain["steps"]] == [("reporting_manager", [ROHAN])]
     assert chain["facts"]["department"] == "DEP-ENG" and chain["facts"]["state"] == "Karnataka"
 
@@ -164,7 +164,7 @@ def test_a_chain_cannot_drop_legal_from_a_termination_or_make_it_skippable(k):
 
 
 def test_hrx_validate_reports_a_weakened_chain(k, own_policies):
-    path = own_policies / "policies" / "approval_chains.v1.yaml"
+    path = own_policies / "policies" / "approval_chains.v2.yaml"
     raw = yaml.safe_load(path.read_text())
     raw["tables"]["chains"]["offer_default"]["steps"].pop()                            # drop the Finance Controller
     path.write_text(yaml.safe_dump(raw, sort_keys=False))
@@ -186,7 +186,7 @@ def test_leave_happy_path_only_the_named_manager_may_decide(k):
     item = k.queue.open_for_step(run_id, "manager_approval")
     chain = item["packet"]["approver_chain"]
     assert chain["steps"][0]["users"] == [ROHAN] and item["approver_roles"] == ["reporting_manager"]
-    assert {"pack": "approval_chains@v1", "rule_ids": ["AC-003"]} in item["packet"]["clauses"]
+    assert {"pack": "approval_chains@v2", "rule_ids": ["AC-003"]} in item["packet"]["clauses"]
     with pytest.raises(QueueError, match="Rohan Das"):
         k.decide(item["id"], ARJUN, "approve", context_hash=item["context_hash"])  # also a manager, not Rahul's
     k.decide(item["id"], ROHAN, "approve", context_hash=item["context_hash"])
@@ -254,12 +254,12 @@ def test_make_live_changes_new_approvals_and_keeps_waiting_ones(k, own_policies)
     assert any(i["queue_id"] == waiting["id"] for i in checked["impact"])
 
     live = svc.activate(k, {"id": HR_HEAD, "name": "Deepa Krishnan"}, draft)
-    assert live["ok"] and live["ref"] == "approval_chains@v2"
-    assert (own_policies / "policies" / "approval_chains.v2.yaml").exists()
+    assert live["ok"] and live["ref"] == "approval_chains@v3"
+    assert (own_policies / "policies" / "approval_chains.v3.yaml").exists()
 
     fresh = approvals.approvers_for(k, "leave.manager_approve", "EMP-5043", amount=8)
-    assert fresh["pack"] == "approval_chains@v2" and [s["users"] for s in fresh["steps"]] == [[ARJUN], [SAMEER]]
-    assert k.queue.get(waiting["id"])["packet"]["approver_chain"]["pack"] == "approval_chains@v1"   # pinned
+    assert fresh["pack"] == "approval_chains@v3" and [s["users"] for s in fresh["steps"]] == [[ARJUN], [SAMEER]]
+    assert k.queue.get(waiting["id"])["packet"]["approver_chain"]["pack"] == "approval_chains@v2"   # pinned
     entry = k.store.one("SELECT * FROM audit WHERE action='approval_chains.make_live'")
     assert entry is not None
 
