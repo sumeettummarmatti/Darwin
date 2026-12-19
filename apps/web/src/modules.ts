@@ -4,13 +4,15 @@
 // Example:
 //   import ExitTasks from "./pages/ExitTasks";
 //   import { ClipboardCheck } from "lucide-react";
-//   { id: "exit-tasks", label: "Exit tasks", icon: ClipboardCheck, group: "Work", component: ExitTasks,
+//   { id: "exit-tasks", label: "Exit tasks", icon: ClipboardCheck, group: "Lifecycle", order: 90, component: ExitTasks,
 //     roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller", "hr_business_partner"] },
 //
+// `group`: the menu section the page sits in (one of NAV_GROUPS below).
+// `order`: its place inside that section, next to the built-in pages in App.tsx (lower comes first).
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -29,43 +31,59 @@ import Pulse from "./pages/Pulse";
 import Career from "./pages/Career";
 import TeamsPreview from "./pages/TeamsPreview";
 
+// Menu sections, in the order they appear.
+export const NAV_GROUPS = ["Home", "Lifecycle", "Voice", "Insights", "Configure", "Trust"] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
 export type ModulePage = {
   id: string;
   label: string;
   icon: ComponentType<any>;
-  group?: string;
+  group: NavGroup;
+  order: number;
   component: ComponentType<{ arg: string | null }>;
   roles?: string[];
 };
 
+type Icon = ModulePage["icon"];
+
 export const MODULES: ModulePage[] = [
-  { id: "people", label: "People", icon: Users as ModulePage["icon"], group: "Organisation", component: People },
-  { id: "org-chart", label: "Org chart", icon: Network as ModulePage["icon"], group: "Organisation", component: OrgChart },
-  { id: "people-import", label: "Import people", icon: Upload as ModulePage["icon"], group: "Organisation", component: PeopleImport,
-    roles: ["hr_head", "hr_business_partner", "hr_ops"] },
-  { id: "performance", label: "Performance", icon: TrendingUp as ModulePage["icon"], group: "Work", component: Performance },
-  { id: "exit-tasks", label: "Exit tasks", icon: ClipboardCheck as ModulePage["icon"], group: "Work", component: ExitTasks,
-    roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller"] },
-  { id: "exit-cases", label: "Exit cases", icon: DoorOpen as ModulePage["icon"], group: "Work", component: ExitCases,
-    roles: ["hr_business_partner", "hr_head", "hr_ops", "finance_controller", "legal"] },
-  { id: "reports", label: "Reports", icon: BarChart3 as ModulePage["icon"], group: "Work", component: Reports,
-    roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
-  { id: "workforce", label: "Workforce plan", icon: Users as ModulePage["icon"], group: "Work", component: Workforce,
-    roles: ["dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
-  { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare, group: "Work", component: Recruitment,
-    roles: ["talent_acquisition_lead", "hiring_manager", "dept_head", "finance_controller", "hr_head", "hr_business_partner", "reporting_manager"] },
-  { id: "careers", label: "Careers", icon: Briefcase, group: "Work", component: Careers },
-  { id: "approvals", label: "Approval chains", icon: GitBranch as ModulePage["icon"], group: "Organisation", component: ApprovalChains,
-    roles: ["hr_head", "hr_business_partner"] },
-  { id: "state_rules", label: "State rules", icon: Map as ModulePage["icon"], group: "Organisation", component: StateRules,
-    roles: ["hr_head", "hr_business_partner"] },
-  { id: "grievance", label: "Speak up", icon: Megaphone as ModulePage["icon"], group: "Work", component: SpeakUp },
-  { id: "feedback-insights", label: "Feedback insights", icon: MessagesSquare as ModulePage["icon"], group: "Work", component: FeedbackInsights,
-    roles: ["hr_head", "hr_business_partner"] },
-  { id: "pulse", label: "Pulse surveys", icon: Activity as ModulePage["icon"], group: "Work", component: Pulse },
-  { id: "career", label: "My career", icon: Route as ModulePage["icon"], group: "Work", component: Career },
+  // Home
   // HR and admin see the preview; IT and employees too, since the chat runs as the signed-in person
   // and the IT lead is who an exit clearance card is for.
-  { id: "teams-preview", label: "Teams preview", icon: MessageSquare, group: "Work", component: TeamsPreview,
+  { id: "teams-preview", label: "Teams preview", icon: MessageSquare as Icon, group: "Home", order: 50, component: TeamsPreview,
     roles: ["hr_head", "hr_business_partner", "hr_ops", "admin_ops", "it_lead", "employee"] },
+
+  // Lifecycle: hire to exit
+  { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare as Icon, group: "Lifecycle", order: 10, component: Recruitment,
+    roles: ["talent_acquisition_lead", "hiring_manager", "dept_head", "finance_controller", "hr_head", "hr_business_partner", "reporting_manager"] },
+  { id: "careers", label: "Careers", icon: Briefcase as Icon, group: "Lifecycle", order: 30, component: Careers },
+  { id: "people", label: "People", icon: Users as Icon, group: "Lifecycle", order: 40, component: People },
+  { id: "org-chart", label: "Org chart", icon: Network as Icon, group: "Lifecycle", order: 50, component: OrgChart },
+  { id: "performance", label: "Performance", icon: TrendingUp as Icon, group: "Lifecycle", order: 60, component: Performance },
+  { id: "career", label: "My career", icon: Route as Icon, group: "Lifecycle", order: 70, component: Career },
+  { id: "exit-cases", label: "Exit cases", icon: DoorOpen as Icon, group: "Lifecycle", order: 80, component: ExitCases,
+    roles: ["hr_business_partner", "hr_head", "hr_ops", "finance_controller", "legal"] },
+  { id: "exit-tasks", label: "Exit tasks", icon: ClipboardCheck as Icon, group: "Lifecycle", order: 90, component: ExitTasks,
+    roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller"] },
+
+  // Voice
+  { id: "grievance", label: "Speak up", icon: Megaphone as Icon, group: "Voice", order: 10, component: SpeakUp },
+  { id: "pulse", label: "Pulse surveys", icon: Activity as Icon, group: "Voice", order: 20, component: Pulse },
+  { id: "feedback-insights", label: "Feedback insights", icon: MessagesSquare as Icon, group: "Voice", order: 30, component: FeedbackInsights,
+    roles: ["hr_head", "hr_business_partner"] },
+
+  // Insights
+  { id: "reports", label: "Reports", icon: BarChart3 as Icon, group: "Insights", order: 10, component: Reports,
+    roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
+  { id: "workforce", label: "Workforce plan", icon: ChartGantt as Icon, group: "Insights", order: 20, component: Workforce,
+    roles: ["dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
+
+  // Configure
+  { id: "approvals", label: "Approval chains", icon: GitBranch as Icon, group: "Configure", order: 10, component: ApprovalChains,
+    roles: ["hr_head", "hr_business_partner"] },
+  { id: "state_rules", label: "State rules", icon: Map as Icon, group: "Configure", order: 20, component: StateRules,
+    roles: ["hr_head", "hr_business_partner"] },
+  { id: "people-import", label: "Import people", icon: Upload as Icon, group: "Configure", order: 50, component: PeopleImport,
+    roles: ["hr_head", "hr_business_partner", "hr_ops"] },
 ];
