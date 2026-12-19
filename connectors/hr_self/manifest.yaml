@@ -1,0 +1,11 @@
+connector: hr.self
+version: 1
+system: sor
+domain: self_service
+description: >
+  The things anyone employed here does for themselves: check in, check out, book and cancel their own leave. A narrow door
+  into the record, so a manager or the IT lead can do these without being given the whole of hr_record.
+actions:
+  record_event: { side_effect: true, irreversible: false, capability: record, description: "only the events listed in connector.py" }
+  record_leave: { side_effect: true, irreversible: false, capability: record }
+cost_inr_per_call: 0.0

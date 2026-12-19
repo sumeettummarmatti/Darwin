@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from apps.api.routes._work_calendar import holidays, holidays_off, is_working, leave_days
 from core import org
 from core.db import loads
 from core.types import Principal, ProposedAction
@@ -58,11 +59,6 @@ def shift_of(k: Any, person_id: str) -> str:
     return table.get(department.get("id"), table["default"])
 
 
-def holidays(k: Any, person_id: str) -> list[dict[str, Any]]:
-    country = (org.entity_of(k, person_id) or {}).get("country") or "India"
-    return [h for h in pack(k).tables["holidays"] if h.get("country", country) == country]
-
-
 def local_now(k: Any, person_id: str) -> str:
     """The time now in the person's own office, as HH:MM."""
     zones = pack(k).tables["time_zone"]
@@ -73,30 +69,16 @@ def local_now(k: Any, person_id: str) -> str:
 def _recorded(k: Any, person_id: str) -> tuple[dict[str, dict[str, Any]], set[str]]:
     """Clock times per day, and the days covered by booked leave. Later events win."""
     days: dict[str, dict[str, Any]] = {}
-    leave: set[str] = set()
-    for row in k.store.query("SELECT event, payload FROM lifecycle_events WHERE person_id=? ORDER BY seq", (person_id,)):
+    for row in k.store.query("SELECT event, payload FROM lifecycle_events WHERE person_id=? AND event LIKE 'attendance.%' ORDER BY seq", (person_id,)):
         p = loads(row["payload"], {})
-        if row["event"].startswith("attendance."):
-            days.setdefault(p["day"], {}).update({f: p[f] for f in ("time_in", "time_out", "place") if p.get(f)})
-            if row["event"] == "attendance.corrected":
-                days[p["day"]]["corrected"] = True
-    # Booked leave: the leave workflow's own runs whose booking step finished.
-    booked = k.store.query("SELECT r.inputs FROM workflow_runs r JOIN step_runs s ON s.run_id=r.id WHERE r.workflow='leave' "
-                           "AND r.subject=? AND s.step_id='book_leave' AND s.status='done'", (person_id,))
-    off_days = pack(k).tables["weekly_off"]["days"]
-    for row in booked:
-        asked = loads(row["inputs"], {})
-        day, left = date.fromisoformat(str(asked["start_date"])[:10]), float(asked.get("days") or 1)
-        while left > 0:                              # leave is counted in working days
-            if day.weekday() not in off_days:
-                leave.add(day.isoformat())
-                left -= 1
-            day += timedelta(days=1)
-    return days, leave
+        days.setdefault(p["day"], {}).update({f: p[f] for f in ("time_in", "time_out", "place") if p.get(f)})
+        if row["event"] == "attendance.corrected":
+            days[p["day"]]["corrected"] = True
+    return days, leave_days(k, person_id)
 
 
 def _day_view(k: Any, rules: Any, shift: str, off: set[str], rec: dict[str, Any], day: str, leave: set[str]) -> dict[str, Any]:
-    working = date.fromisoformat(day).weekday() not in rules.tables["weekly_off"]["days"] and day not in off
+    working = is_working(k, date.fromisoformat(day), off)
     decision = rules.evaluate({"shift": shift, "minutes_in": minutes(rec.get("time_in")), "minutes_out": minutes(rec.get("time_out")),
                                "working_day": working, "on_leave": day in leave})
     status = decision.outputs["status"]
@@ -111,8 +93,7 @@ def _day_view(k: Any, rules: Any, shift: str, off: set[str], rec: dict[str, Any]
 def month(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     person_id = _person(k, user)
     rules, shift, today = pack(k), shift_of(k, person_id), date.fromisoformat(k.clock.today())
-    hols = holidays(k, person_id)
-    off = {h["day"] for h in hols if h["kind"] == "fixed"}
+    off = holidays_off(k, person_id)
     recorded, leave = _recorded(k, person_id)
     first = min([date.fromisoformat(d) for d in recorded] or [today])
     start = max(first, today - timedelta(days=29))
@@ -120,14 +101,14 @@ def month(k: Any, user: dict[str, Any]) -> dict[str, Any]:
             for d in ((today - timedelta(days=n)).isoformat() for n in range((today - start).days + 1))]
     worked = [d["worked_minutes"] for d in days if d["worked_minutes"]]
     domains = k.registry.pack("rbac", k.clock.today()).tables["role_domains"]
-    return {"may_record": any("hr_record" in domains.get(r, []) for r in user["roles"]),
+    return {"may_record": any("self_service" in domains.get(r, []) for r in user["roles"]),
             "person": k.sor.person(person_id)["display_name"], "today": days[0], "days": days, "policy": rules.ref,
             "shift": rules.tables["shifts"][shift]["label"], "places": rules.tables["places"], "reasons": rules.tables["reasons"],
             "correct_within_days": rules.tables["limits"]["correct_within_days"],
             "totals": {"present": sum(d["status"] == "present" for d in days), "unpaid_days": sum(d["unpaid_days"] for d in days),
                        "late": sum(d["late_minutes"] > 0 for d in days), "overtime_minutes": sum(d["overtime_minutes"] for d in days),
                        "average_minutes": round(sum(worked) / len(worked)) if worked else 0},
-            "holidays": [h for h in hols if h["day"] >= k.clock.today()], "requests": requests(k, person_id)}
+            "holidays": [{**h, "mine": h["day"] in off} for h in holidays(k, person_id) if h["day"] >= k.clock.today()], "requests": requests(k, person_id)}
 
 
 def clock(k: Any, user: dict[str, Any], direction: str, place: str) -> dict[str, Any]:
@@ -143,7 +124,7 @@ def clock(k: Any, user: dict[str, Any], direction: str, place: str) -> dict[str,
     if not so_far.get(f"time_{direction}"):
         payload = {"day": today, f"time_{direction}": local_now(k, person_id), **({"place": place} if direction == "in" else {})}
         result = k.executor.submit(ProposedAction(
-            action="hr.record.record_event", connector="hr.record", connector_action="record_event", subject_id=person_id,
+            action="hr.self.record_event", connector="hr.self", connector_action="record_event", subject_id=person_id,
             idem_key=f"attendance:{person_id}:{today}:{direction}:v1", workflow="attendance",
             args={"person_id": person_id, "event": f"attendance.{direction}", "payload": payload}),
             k.principal(user["id"]), k.sor.subject_view(person_id))
@@ -208,7 +189,7 @@ def team(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
     rules, today, out = pack(k), k.clock.today(), []
     for person_id in org.reports_of(k, _person(k, user)):
         recorded, leave = _recorded(k, person_id)
-        off = {h["day"] for h in holidays(k, person_id) if h["kind"] == "fixed"}
+        off = holidays_off(k, person_id)
         view = _day_view(k, rules, shift_of(k, person_id), off, recorded.get(today, {}), today, leave)
         out.append({"person_id": person_id, "name": k.sor.person(person_id)["display_name"], **view})
     return out

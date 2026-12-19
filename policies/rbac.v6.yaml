@@ -1,0 +1,281 @@
+# v6: adds the `self_service` domain (connector hr.self): everyone employed here checks in and books their own leave,
+# whatever their job. It gives nobody the wider hr_record domain. `calendar` goes with it, for the out-of-office entry.
+# Everything in v5 is unchanged.
+#
+# v5: adds who may see which process, queue item, decision receipt and person record, and who may start
+# which process about whom. Being signed in is no longer enough to read other people's matters.
+# Everything in v4 is unchanged. apps/api/access.py applies these tables; it holds no role names.
+# Role → domain permissions, plus (v3) what each role sees in the console and which API
+# routes it may call. Pages and routes not listed here are open to every signed-in user;
+# module pages carry their own `roles` in apps/web/src/modules.ts and their routes check themselves.
+# An agent inherits domain permissions from the human it acts for,
+# intersected with its capability allow-list and its workflow step's scope.
+pack: rbac
+version: 6
+effective_from: 2026-01-01
+owner: hr_head
+description: Which roles may cause actions in which systems, see which console pages and call which API routes.
+
+defaults:
+  domain: null
+  page: null
+  route: null
+  home: false
+  oversight: false
+  run_of: null
+  own_run: null
+  start_other: null
+  start_own: null
+  people_kind: null
+
+tables:
+  role_domains:
+    hr_business_partner: [it, admin, directory, payroll, mail, calendar, esign, onboarding, exit, leave, helpdesk, hr_record, self_service]
+    hr_head:             [it, admin, directory, payroll, mail, calendar, esign, onboarding, exit, leave, helpdesk, sourcing, hr_record, self_service]
+    finance_controller:  [payroll, calendar, self_service]
+    hiring_manager:      [sourcing, mail, calendar, self_service]
+    talent_acquisition_lead: [sourcing, mail, calendar, hr_record, self_service]
+    reporting_manager:   [calendar, leave, self_service]
+    employee:            [leave, helpdesk, calendar, hr_record, self_service]
+    it_lead:             [it, calendar, self_service]
+    legal:               [calendar, self_service]
+    dpo:                 [calendar, self_service]
+    ethics_officer:      [calendar, self_service]
+    posh_committee:      [calendar, self_service]
+    admin_ops:           [admin, calendar, self_service]
+    hr_ops:              [hr_record, exit, onboarding, calendar, self_service]
+    dept_head:           [hr_record, calendar, self_service]
+    candidate:           []
+
+
+  # HR sees every page and may call every route.
+  full_access_roles:
+    hr_head: true
+    hr_business_partner: true
+
+  # Console pages. "*" = every signed-in user. A page missing here is open to all.
+  page_roles:
+    story:      ["*"]
+    chat:       ["*"]
+    inbox:      ["*"]
+    overview:   [finance_controller, dept_head, hr_ops]
+    runs:       [hr_ops, it_lead, admin_ops, finance_controller, talent_acquisition_lead, hiring_manager, reporting_manager, dept_head]
+    talent:     [talent_acquisition_lead, hiring_manager, dept_head]
+    governance: [legal, dpo, ethics_officer]
+    workflows:  [hr_ops]
+    policies:   [legal, finance_controller, hr_ops, dpo]
+    privacy:    [dpo, legal]
+    audit:      [legal, dpo, ethics_officer, finance_controller]
+
+  # Where each role lands after signing in. A person with several roles lands on the first match.
+  home_page:
+    employee: chat
+    hr_head: overview
+    hr_business_partner: overview
+    reporting_manager: inbox
+    hiring_manager: inbox
+    dept_head: inbox
+    talent_acquisition_lead: talent
+    it_lead: inbox
+    admin_ops: inbox
+    hr_ops: inbox
+    finance_controller: inbox
+    legal: inbox
+    ethics_officer: inbox
+    posh_committee: inbox
+    dpo: privacy
+    default: story
+
+  # API routes that change governance or read sensitive history, as "METHOD /path/template".
+  # Only full-access roles plus the roles listed may call them. Unlisted routes: any signed-in user.
+  route_roles:
+    "POST /api/policies/{name}/activate":   []
+    "POST /api/workflows/{name}/activate":  []
+    "POST /api/reserved":                   []
+    "POST /api/provider":                   []
+    "POST /api/provider/key":               []
+    "POST /api/audit/tamper":               []
+    "POST /api/audit/repair":               []
+    "POST /api/demo/reset":                 ["*"]
+    "POST /api/killswitch":                 [legal, dpo, ethics_officer]
+    "POST /api/drill":                      [legal, dpo, ethics_officer]
+    "POST /api/runs/{run_id}/compensate":   [hr_ops]
+    "GET /api/audit":                       [legal, dpo, ethics_officer, finance_controller]
+    "GET /api/model-calls":                 [legal, dpo]
+    "GET /api/dpdp/access/{person_id}":     [dpo]
+    "POST /api/dpdp/erase":                 [dpo]
+    "POST /api/dpdp/sweep":                 [dpo]
+    "POST /api/dpdp/cross-purpose":         [dpo]
+    "POST /api/org/import/check":           [hr_ops]
+    "POST /api/org/import/apply":           [hr_ops]
+    # Exit cases carry reasons, evidence notes and terminations nobody has approved yet.
+    "GET /api/exit_v2/cases":               [hr_ops, finance_controller, legal]
+    "GET /api/exit_v2/cases/{case_id}":     [hr_ops, finance_controller, legal]
+    "GET /api/exit_v2/dashboard":           [hr_ops, finance_controller, legal]
+    "GET /api/exit_v2/dashboard.csv":       [hr_ops, finance_controller, legal]
+    "GET /api/exit_v2/handoffs":            [hr_ops, finance_controller, legal]
+    "GET /api/people/{person_id}":          [hr_ops, dpo]
+    "GET /api/metrics":                     [finance_controller, dept_head, hr_ops]
+    "GET /api/metrics/drill":               [finance_controller, dept_head, hr_ops]
+    "GET /api/mocks/records":               [hr_ops]
+    "GET /api/mocks/chaos":                 [legal, dpo, ethics_officer]
+    "GET /api/dpdp/schedule":               [dpo, legal]
+
+  # Roles that watch over every process, besides full access: they see every run and every receipt.
+  # Their queue still holds only what they decide.
+  oversight_roles:
+    legal: true
+    dpo: true
+    ethics_officer: true
+    hr_ops: true
+
+  # Roles that own a whole process and see all of its runs (the Talent page).
+  run_owner_roles:
+    sourcing:        [talent_acquisition_lead, hiring_manager, dept_head]
+    sourcing_assess: [talent_acquisition_lead, hiring_manager, dept_head]
+    sourcing_reply:  [talent_acquisition_lead, hiring_manager, dept_head]
+
+  # Processes the person they are about may see. Not listed, on purpose: exit (a termination may still be
+  # undecided), performance_review, pip, probation_confirmation, career_move. Their own screens show a
+  # person what has been decided and published.
+  self_visible_workflows:
+    onboarding: true
+    leave: true
+    leave_balance: true
+    leave_encashment: true
+    helpdesk: true
+
+  # Who may start a process about someone else, or about nobody in particular (sourcing). Full-access
+  # roles may start any. Unlisted processes: full access only.
+  start_for_others:
+    onboarding:             [hr_ops]
+    leave:                  [hr_ops]
+    leave_balance:          [hr_ops]
+    leave_encashment:       [hr_ops]
+    helpdesk:               [hr_ops]
+    probation_confirmation: [hr_ops]
+    sourcing:               [talent_acquisition_lead]
+    sourcing_assess:        [talent_acquisition_lead]
+    sourcing_reply:         [talent_acquisition_lead]
+
+  # What anyone may start about themselves.
+  start_for_self:
+    leave: true
+    leave_balance: true
+    leave_encashment: true
+    helpdesk: true
+
+  # GET /api/people, by kind of record. Pay and other attributes go to `full`; everyone else in `brief`
+  # gets only the fields in people_brief_fields. Nobody else sees that the records exist.
+  people_full:
+    employee:  [hr_ops]
+    sourced:   [talent_acquisition_lead, hiring_manager, dept_head, dpo]
+    candidate: [talent_acquisition_lead, hiring_manager, dept_head, dpo]
+    default:   []
+  people_brief:
+    employee:  ["*"]
+    default:   []
+  people_brief_fields:
+    fields: [role_title, org_unit, location, grade, status]
+
+  # A person's own page shows their history. Entries that start with these words are left out for anyone
+  # without full access or oversight: they can reveal a matter that has not been decided or published.
+  private_history:
+    prefixes: [exit, performance, perf, pip, discipline, probation, hire, career]
+
+derive:
+  - id: RBAC-001
+    name: allowed
+    when: "domain != None"
+    expr: "domain in lookup('role_domains', role, [])"
+  - id: RBAC-002
+    name: page_allowed
+    when: "page != None"
+    expr: "in_table('full_access_roles', role) or '*' in lookup('page_roles', page, ['*']) or role in lookup('page_roles', page, [])"
+  - id: RBAC-003
+    name: route_allowed
+    when: "route != None"
+    expr: "in_table('full_access_roles', role) or not in_table('route_roles', route) or '*' in lookup('route_roles', route) or role in lookup('route_roles', route)"
+  - id: RBAC-004
+    name: home_page
+    when: "home"
+    expr: "lookup('home_page', role)"
+  - id: RBAC-005
+    name: sees_all_runs
+    when: "oversight"
+    expr: "in_table('full_access_roles', role) or in_table('oversight_roles', role)"
+  - id: RBAC-006
+    name: owns_run
+    when: "run_of != None"
+    expr: "role in lookup('run_owner_roles', run_of, [])"
+  - id: RBAC-007
+    name: own_run_visible
+    when: "own_run != None"
+    expr: "in_table('self_visible_workflows', own_run)"
+  - id: RBAC-008
+    name: may_start_for_others
+    when: "start_other != None"
+    expr: "in_table('full_access_roles', role) or role in lookup('start_for_others', start_other, [])"
+  - id: RBAC-009
+    name: may_start_for_self
+    when: "start_own != None"
+    expr: "in_table('start_for_self', start_own)"
+  - id: RBAC-010
+    name: people_full
+    when: "people_kind != None"
+    expr: "in_table('full_access_roles', role) or role in lookup('people_full', people_kind)"
+  - id: RBAC-011
+    name: people_brief
+    when: "people_kind != None"
+    expr: "'*' in lookup('people_brief', people_kind) or role in lookup('people_brief', people_kind)"
+
+tests:
+  - { given: { role: admin_ops, domain: admin }, expect: { allowed: true }, name: "admin ops can act in the admin system" }
+  - { given: { role: candidate, domain: hr_record }, expect: { allowed: false }, name: "a candidate reaches no internal system" }
+  - { given: { role: hr_business_partner, domain: it }, expect: { allowed: true } }
+  - { given: { role: hiring_manager, domain: payroll }, expect: { allowed: false } }
+  - { given: { role: employee, domain: it }, expect: { allowed: false }, name: "an employee cannot provision IT assets" }
+  - { given: { role: unknown_role, domain: it }, expect: { allowed: false }, name: "unknown roles get nothing" }
+  - { given: { role: employee, page: chat }, expect: { page_allowed: true }, name: "everyone can chat" }
+  - { given: { role: employee, page: audit }, expect: { page_allowed: false }, name: "an employee does not see the history log" }
+  - { given: { role: hr_business_partner, page: audit }, expect: { page_allowed: true }, name: "HR sees every page" }
+  - { given: { role: dpo, page: privacy }, expect: { page_allowed: true } }
+  - { given: { role: it_lead, page: governance }, expect: { page_allowed: false }, name: "IT does not see safety controls" }
+  - { given: { role: employee, page: exit-tasks }, expect: { page_allowed: true }, name: "module pages are gated by their own roles" }
+  - { given: { role: employee, route: "POST /api/reserved" }, expect: { route_allowed: false }, name: "only HR edits the reserved list" }
+  - { given: { role: legal, route: "POST /api/policies/{name}/activate" }, expect: { route_allowed: false } }
+  - { given: { role: hr_head, route: "POST /api/policies/{name}/activate" }, expect: { route_allowed: true } }
+  - { given: { role: dpo, route: "POST /api/dpdp/erase" }, expect: { route_allowed: true } }
+  - { given: { role: employee, route: "POST /api/demo/reset" }, expect: { route_allowed: true }, name: "anyone can reset the demo" }
+  - { given: { role: employee, route: "POST /api/intent" }, expect: { route_allowed: true }, name: "unlisted routes are open to signed-in users" }
+  - { given: { role: employee, home: true }, expect: { home_page: chat } }
+  - { given: { role: hr_head, home: true }, expect: { home_page: overview } }
+  - { given: { role: legal, home: true }, expect: { home_page: inbox } }
+  - { given: { role: candidate, home: true }, expect: { home_page: story } }
+  - { given: { role: hr_ops, route: "POST /api/org/import/apply" }, expect: { route_allowed: true }, name: "HR operations may import people" }
+  - { given: { role: reporting_manager, route: "POST /api/org/import/apply" }, expect: { route_allowed: false }, name: "a manager may not import people" }
+  - { given: { role: employee, route: "POST /api/org/import/check" }, expect: { route_allowed: false } }
+  - { given: { role: employee, oversight: true }, expect: { sees_all_runs: false }, name: "an employee does not see every process" }
+  - { given: { role: it_lead, oversight: true }, expect: { sees_all_runs: false } }
+  - { given: { role: reporting_manager, oversight: true }, expect: { sees_all_runs: false } }
+  - { given: { role: legal, oversight: true }, expect: { sees_all_runs: true } }
+  - { given: { role: hr_head, oversight: true }, expect: { sees_all_runs: true } }
+  - { given: { role: talent_acquisition_lead, run_of: sourcing }, expect: { owns_run: true } }
+  - { given: { role: talent_acquisition_lead, run_of: exit }, expect: { owns_run: false } }
+  - { given: { role: employee, own_run: leave }, expect: { own_run_visible: true } }
+  - { given: { role: employee, own_run: exit }, expect: { own_run_visible: false }, name: "a person does not learn of their own undecided termination from the process list" }
+  - { given: { role: employee, own_run: performance_review }, expect: { own_run_visible: false } }
+  - { given: { role: employee, own_run: pip }, expect: { own_run_visible: false } }
+  - { given: { role: employee, start_other: exit }, expect: { may_start_for_others: false }, name: "an employee cannot start an exit about a colleague" }
+  - { given: { role: hr_ops, start_other: exit }, expect: { may_start_for_others: false } }
+  - { given: { role: hr_business_partner, start_other: exit }, expect: { may_start_for_others: true } }
+  - { given: { role: talent_acquisition_lead, start_other: sourcing }, expect: { may_start_for_others: true } }
+  - { given: { role: employee, start_own: leave }, expect: { may_start_for_self: true } }
+  - { given: { role: employee, start_own: exit }, expect: { may_start_for_self: false } }
+  - { given: { role: employee, people_kind: employee }, expect: { people_full: false, people_brief: true }, name: "names and job titles only" }
+  - { given: { role: employee, people_kind: sourced }, expect: { people_full: false, people_brief: false } }
+  - { given: { role: employee, route: "GET /api/exit_v2/cases" }, expect: { route_allowed: false } }
+  - { given: { role: legal, route: "GET /api/exit_v2/cases/{case_id}" }, expect: { route_allowed: true } }
+  - { given: { role: reporting_manager, domain: self_service }, expect: { allowed: true }, name: "a manager checks in like anyone else" }
+  - { given: { role: reporting_manager, domain: hr_record }, expect: { allowed: false }, name: "and still cannot write to the HR record" }
+  - { given: { role: candidate, domain: self_service }, expect: { allowed: false } }

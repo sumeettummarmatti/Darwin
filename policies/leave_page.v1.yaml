@@ -1,0 +1,77 @@
+# What the leave page needs beyond the booking rules in policies/leave: how a leave year ends, which part days exist,
+# and which requests make no sense. Whether a request is booked, sent to the manager or treated as an exception is
+# still decided only by policies/leave.
+# SYNTHETIC: the carry-over limits are demo values; HR confirms the real ones.
+pack: leave_page
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Leave types, half days, what carries into the next leave year, and when leave can still be cancelled.
+
+defaults:
+  leave_type: null
+  balance: 0
+  working_days: null
+  part: full
+  starts_in_days: null
+  overlap: false
+  optional_chosen: null
+
+tables:
+  types: { earned: "Earned leave", casual: "Casual leave", sick: "Sick leave" }
+  parts: { full: "Full days", first_half: "First half", second_half: "Second half" }
+  part_days: { full: 1, first_half: 0.5, second_half: 0.5 }
+  carry_over_cap: { earned: 30, casual: 0, sick: 0, default: 0 }
+  optional_holidays_a_year: { default: 2 }
+  year_end: { month: 12, day: 31 }
+
+derive:
+  - id: LP-001
+    name: carries_over
+    when: "leave_type != None"
+    expr: "min(balance, lookup('carry_over_cap', leave_type))"
+  - id: LP-002
+    name: lapses
+    when: "leave_type != None"
+    expr: "max(balance - lookup('carry_over_cap', leave_type), 0)"
+  - id: LP-003
+    name: days
+    when: "working_days != None"
+    expr: "working_days * lookup('part_days', part)"
+  - id: LP-004
+    name: can_cancel
+    when: "starts_in_days != None"
+    expr: "starts_in_days > 0"
+
+guards:
+  - id: LP-G1
+    assert: "leave_type == None or in_table('types', leave_type)"
+    error: "choose one of the listed leave types"
+  - id: LP-G2
+    assert: "working_days == None or working_days > 0"
+    error: "those dates are already days off, so no leave is needed"
+  - id: LP-G3
+    assert: "in_table('parts', part)"
+    error: "choose full days, the first half or the second half"
+  - id: LP-G4
+    assert: "part == 'full' or working_days == None or working_days == 1"
+    error: "a half day is for one day only"
+  - id: LP-G5
+    assert: "overlap == False"
+    error: "you already have leave on one of those days"
+  - id: LP-G6
+    assert: "optional_chosen == None or optional_chosen < lookup('optional_holidays_a_year', 'default')"
+    error: "you have already chosen two optional holidays this year"
+
+tests:
+  - { name: "earned leave carries over up to 30 days", given: { leave_type: earned, balance: 34 }, expect: { carries_over: 30, lapses: 4 } }
+  - { name: "casual leave does not carry over", given: { leave_type: casual, balance: 4 }, expect: { carries_over: 0, lapses: 4 } }
+  - { name: "a half day counts as half", given: { leave_type: casual, working_days: 1, part: first_half }, expect: { days: 0.5 } }
+  - { name: "a whole week", given: { leave_type: earned, working_days: 5 }, expect: { days: 5 } }
+  - { name: "a half day over two days", given: { leave_type: casual, working_days: 2, part: first_half }, expect_error: "one day only" }
+  - { name: "a weekend needs no leave", given: { leave_type: casual, working_days: 0 }, expect_error: "already days off" }
+  - { name: "leave on a day already booked", given: { leave_type: casual, working_days: 1, overlap: true }, expect_error: "already have leave" }
+  - { name: "leave that has begun cannot be cancelled here", given: { starts_in_days: 0 }, expect: { can_cancel: false } }
+  - { name: "leave still ahead can be cancelled", given: { starts_in_days: 3 }, expect: { can_cancel: true } }
+  - { name: "a second optional holiday", given: { optional_chosen: 1 }, expect: {} }
+  - { name: "a third optional holiday", given: { optional_chosen: 2 }, expect_error: "already chosen two" }

@@ -327,3 +327,24 @@ details.more > summary:hover { color: var(--ink); }
 .time-now { gap: var(--s-3); margin-bottom: var(--s-4); }
 .time-now select, .time-fix input, .time-fix select, .time-fix textarea { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 9px; background: var(--surface); }
 .time-fix label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+
+/* ── leave ─────────────────────────────────────────────────────────────── */
+.leave-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-5); margin-bottom: var(--s-5); }
+.leave-balance { display: flex; gap: var(--s-3); align-items: flex-start; }
+.leave-n { font-size: 40px; line-height: 1; font-weight: 600; min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.leave-what { flex: 1; } .leave-what p { margin: 4px 0; }
+.leave-bar { display: flex; height: 6px; margin-top: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.leave-bar i { background: var(--ok); } .leave-bar i.waiting { background: var(--rule); }
+.leave-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: var(--s-3); }
+.leave-dow { text-align: center; font-size: 12px; color: var(--muted); }
+.leave-cal button { min-height: 58px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); padding: 5px 7px; text-align: left; cursor: pointer; display: flex; flex-direction: column; overflow: hidden; color: var(--ink); }
+.leave-cal button:hover { border-color: var(--agent); } .leave-cal button:focus-visible { outline: 2px solid var(--agent); outline-offset: 1px; }
+.leave-cal button b { font-weight: 500; } .leave-cal small { font-size: 11px; line-height: 1.2; color: var(--muted); }
+.leave-cal .out { opacity: .4; } .leave-cal .today b { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.leave-cal .off, .leave-legend .off, .leave-team .off { background: var(--line-2); }
+.leave-cal .booked, .leave-legend .booked, .leave-team .away { background: var(--ok); color: #fff; } .leave-cal .booked small { color: #fff; }
+.leave-cal .asked, .leave-legend .asked, .leave-team .asked { background: var(--rule-soft); box-shadow: inset 0 0 0 1px var(--rule); }
+.leave-cal .in { box-shadow: inset 0 0 0 2px var(--agent); background: var(--agent-soft); color: var(--ink); }
+.leave-legend { gap: var(--s-4); margin-top: var(--s-3); } .leave-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.leave-row { display: flex; gap: var(--s-2); align-items: center; }
+.leave-team { display: grid; gap: 3px; align-items: center; overflow-x: auto; } .leave-team i { height: 18px; border-radius: 3px; background: var(--paper); min-width: 12px; }

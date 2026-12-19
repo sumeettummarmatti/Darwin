@@ -6,6 +6,7 @@ import pytest
 
 from apps.api.routes import _attendance_service as svc
 from core.queue import QueueError
+from core.types import ProposedAction
 from tests.conftest import settle
 
 
@@ -86,3 +87,13 @@ def test_booked_leave_is_not_absence(kernel):
 def test_check_in_time_is_the_offices_own_time(kernel):
     utc = kernel.clock.now_iso()[11:16]
     assert (svc.minutes(svc.local_now(kernel, "EMP-3310")) - svc.minutes(utc)) % 1440 == 330      # India is 5h30 ahead
+
+
+def test_everyone_employed_here_can_check_in_but_gets_no_wider_access(kernel):
+    for user_id in ("USR-111", "USR-109", "USR-104"):
+        assert svc.clock(kernel, _user(kernel, user_id), "in", "office")["today"]["status"] == "checked_in"
+    result = kernel.executor.submit(ProposedAction(action="hr.self.record_event", connector="hr.self", connector_action="record_event",
+                                                   subject_id="EMP-1109", idem_key="t:1", workflow="t",
+                                                   args={"person_id": "EMP-1109", "event": "pay.changed", "payload": {}}),
+                                    kernel.principal("USR-109"), None)
+    assert not result.done                                  # the self-service door writes self-service events only
