@@ -94,7 +94,10 @@ that kind of suite.** Walk the unopened demos (core HR, performance, recruitment
 experience, Studio), then build the gaps in `docs/SUITE_PARITY.md`. Layout: slim icon sidebar, home with tasks and quick
 requests, an all-apps screen. Keep our own colours, icons, artwork and wording; never clone their screens.
 Done: sidebar, home, all apps; core HR demo, people view walked; org chart rebuilt with people, department and position
-views. Not built from it: dotted-line managers. Still to walk: its position hiring and role access parts, then the rest.
+views. Not built from it: dotted-line managers. Talent demo: topics seen are profile,
+review, career, succession, development plan, skills; talent grid built (`talent_review`). Every remaining demo opens without
+a form; click Begin, then the right arrow. Still to walk: role access in core HR, the rest of talent, then performance,
+recruitment, onboarding, analytics, employee experience, Studio.
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 

@@ -15,7 +15,7 @@ engagement). The rest have not been opened, so their rows rest on the product pa
 | Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget | variable pay, pay equity, total rewards |
 | Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | continuous feedback |
-| Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans | talent grid (left out on purpose: it ranks people) |
+| Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI | dotted-line managers |
 | Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | smart forms, checking more documents |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
