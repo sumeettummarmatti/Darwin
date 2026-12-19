@@ -39,7 +39,7 @@ The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_
 
 | Command | What it does |
 |---|---|
-| `make test` | 252 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
+| `make test` | 255 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
 | `./hrx validate` | Schema, load-time invariants and the governance lint (Devil's Advocate gate C) |
 | `./hrx test` | Replays synthetic runs under an injected retry storm; fails on any duplicate side effect |
 | `make bench` | Every number in this README comes from here → [`bench/results/latest.md`](bench/results/latest.md) |
@@ -130,7 +130,7 @@ From `make bench` (one deterministic week on the synthetic dataset, simulated pr
 | # | Objective | Mechanism | Where to look | Proof |
 |---|---|---|---|---|
 | 1 | Automate end to end | Durable orchestrator, connectors, scheduled steps, fan-out | `core/orchestrator.py`, `workflows/` | Overview "no human touch", drillable to each human step |
-| 2 | Platform, not point solution | Five extension points, `hrx`, load-time validation | `workflows/ skills/ connectors/ policies/` | FairHire and leave-encashment commits touch no `core/` file; Round 2's ten scoped `core:` commits are listed with reasons (below) |
+| 2 | Platform, not point solution | Five extension points, `hrx`, load-time validation | `workflows/ skills/ connectors/ policies/` | FairHire and leave-encashment commits touch no `core/` file; Round 2's eleven scoped `core:` commits are listed with reasons (below) |
 | 3 | Humans on decisions that matter | Reserved registry as config; `may_never` verbs fail at load; agents get 403 | `policies/reserved_decisions.v5.yaml`, `core/reserved.py` | Safety controls → Run the test |
 | 4 | Comply by design | Versioned packs with tests; refuse to load untested; gate B property testing | `policies/`, `core/rules/` | Rules → Suggest a change → Check this change |
 | 5 | Clean system of record | Employment spells, PII rows with purpose + retention, hash-linked audit | `core/sor.py`, `core/audit.py` | History log → Secretly edit an old entry |
@@ -173,12 +173,13 @@ Two kernel additions were needed before FairHire (fan-out steps and system-of-re
 | `39642dc` | Chains can take the department from a run input | Headcount requests have no employee subject |
 | `b83cca8` | Circuit breaker's run window breaks timestamp ties by insertion order | Bug fix: runs created at the same timestamp were picked in arbitrary order, so the breaker's last-N-runs window was not deterministic |
 
-The last two `core:` commits came with chat intents v4:
+Three later `core:` commits:
 
 | Commit | Change | Why it had to be in `core/` |
 |---|---|---|
 | `073f526` | Modules can register record readers for chat intents | Core only dispatches, links the screen and audits, so later modules need no core change to answer in chat |
 | `dba6716` | Chat messages stay out of the policy log | The policy engine logged full message text, complaints included, beside the sender's ID |
+| `2f5cd9f` | Nobody decides a reserved item about themselves; longer IDs | The human queue must enforce it on every screen; short random IDs could clash |
 
 One commit broke the house rule against mixing `core/` with a module: `b027516` (chat answers balance questions while the AI helpdesk is paused) changed `core/intents.py` together with `workflows/leave_balance.v1.yaml` and its tests. Remaining kernel requests that modules worked around are in [docs/CORE_REQUESTS.md](docs/CORE_REQUESTS.md).
 
@@ -223,7 +224,6 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 - **Teams checks a shared secret, not a Bot Framework JWT.** `/api/teams/messages` accepts `SETU_TEAMS_SECRET` as a bearer token or `?key=`. Azure sends a Microsoft-signed JWT; validating it needs a connector that fetches Microsoft's signing keys, which belongs in `core/` and is filed in [docs/CORE_REQUESTS.md](docs/CORE_REQUESTS.md). Until then use the Teams preview or the Bot Framework Emulator ([docs/TEAMS.md](docs/TEAMS.md)).
 - **The Teams bot answers but cannot send.** Replies go back in the HTTP response; posting to Teams' `serviceUrl` and proactive cards need an outbound connector that is not built. Cards are shown on the Teams preview screen only.
 - **Declining a proposed candidate rejection closes that application.** Approvals no longer offers Reject on exit clearance cards (`policies/decision_options.v1.yaml`), but `hire.reject_candidate` still lacks a "keep in process" outcome.
-- **Nothing yet stops a person deciding a reserved item about themselves** when no approval chain names the approver, and `POST /mocks/{system}/{op}` answers without a sign-in. Both are open in [docs/CORE_REQUESTS.md](docs/CORE_REQUESTS.md).
 - **The seeded workforce plan is below today's headcount** in every department, so the plan shows no gap to fill.
 - **Speak up submissions still appear in the server access log.** The stored entry has no user, but the HTTP access log records the submit route with client IP and time, which could re-identify an anonymous sender. Mitigation (dropping that route from the access log) is planned, not shipped.
 - **Round 2 modules are not in `make bench`.** Exit v2, performance, recruitment, reports, workforce, approval chains, state rules, Speak up, pulse, career and Teams have tests but no measured cost or automation figures yet.
