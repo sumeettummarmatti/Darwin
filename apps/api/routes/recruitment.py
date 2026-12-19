@@ -15,6 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException
 
 from apps.api.auth import current_user
+from apps.api.routes import _referral_service as referrals
 from apps.api.routes import _recruitment_service as svc
 from apps.api.routes import kernel
 
@@ -102,7 +103,10 @@ def careers_job(job_id: str, user: dict[str, Any] = Depends(current_user)) -> di
 
 @router.post("/careers/{job_id}/apply")
 def apply(job_id: str, body: dict[str, Any] = Body(...), user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
-    return _run(svc.apply, _k(), job_id, body)
+    code = body.pop("referral", None)            # kept apart: recruiters and the score never see it
+    result = _run(svc.apply, _k(), job_id, body)
+    referrals.note_use(_k(), user, job_id, code, result)
+    return result
 
 
 # ── the candidate's own page (access code) ──────────────────────────────────────

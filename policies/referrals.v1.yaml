@@ -1,0 +1,24 @@
+# Referring a friend. The colleague shares a link; the friend applies for themselves. Nothing about the friend is typed
+# in or stored by a colleague, because the friend has not agreed to it (DPDP Act). The score never sees a referral.
+pack: referrals
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Who may share a job, and what they are told about it afterwards.
+
+defaults:
+  helps_decide: false
+  live_links: 0
+
+tables:
+  hiring_roles: { roles: [talent_acquisition_lead] }
+  limits: { most_links: 10 }
+
+guards:
+  - { id: RF-G1, assert: "helps_decide == False", error: "you help choose who gets this job, so you cannot refer someone for it" }
+  - { id: RF-G2, assert: "live_links < lookup('limits', 'most_links')", error: "you are already sharing ten jobs" }
+
+tests:
+  - { name: "a colleague shares a job", given: { live_links: 2 }, expect: {} }
+  - { name: "an interviewer cannot", given: { helps_decide: true }, expect_error: "cannot refer" }
+  - { name: "an eleventh link", given: { live_links: 10 }, expect_error: "ten jobs" }

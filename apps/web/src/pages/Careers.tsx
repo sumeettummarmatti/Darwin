@@ -16,12 +16,26 @@ export default function Careers({ arg }: { arg: string | null }) {
     const [id, code] = arg.split(":");
     return <Status id={id} code={code || ""} />;
   }
-  if (arg?.startsWith("JOB-")) return <Apply jobId={arg} />;
+  if (arg?.startsWith("JOB-")) {
+    const [jobId, referral] = arg.split(":");
+    return <Apply jobId={jobId} referral={referral} />;
+  }
   return <Board />;
 }
 
 function Board() {
-  const { go } = useApp();
+  const { go, toast } = useApp();
+  const [shared, reload] = usePoll<any>("/api/referrals", 10000);
+  async function refer(jobId: string) {
+    try {
+      const r = await api.post(`/api/referrals/${jobId}`, {});
+      const link = `${window.location.origin}${window.location.pathname}${r.links.find((l: any) => l.job_id === jobId).route}`;
+      await navigator.clipboard?.writeText(link).then(() => toast("Link copied. Send it to your friend."), () => toast(link));
+      reload();
+    } catch (e: any) {
+      toast(e.message);
+    }
+  }
   const [data] = usePoll<any>("/api/recruitment/careers", 10000);
   return (
     <>
@@ -35,8 +49,9 @@ function Board() {
         {data?.jobs.map((j: any) => (
           <section key={j.job_id} className="panel panel-pad row">
             <Briefcase size={18} />
-            <div><b>{j.title}</b><div className="small muted">{j.location} · grade {j.grade}</div></div>
+            <div><b>{j.title}</b><div className="small muted">{j.location} · grade {j.grade}</div><Shared link={shared?.links.find((l: any) => l.job_id === j.job_id)} /></div>
             <span className="spacer" />
+            <button className="btn" onClick={() => refer(j.job_id)}>Refer a friend</button>
             <button className="btn primary" onClick={() => go(`careers/${j.job_id}`)}>Read and apply</button>
           </section>
         ))}
@@ -45,7 +60,13 @@ function Board() {
   );
 }
 
-function Apply({ jobId }: { jobId: string }) {
+// Counts only. Who applied, and how it went, is between them and the hiring team.
+function Shared({ link }: { link?: any }) {
+  if (!link) return null;
+  return <div className="small">You shared this. {link.applied ? `${link.applied} applied${link.joined ? `, ${link.joined} hired` : ""}.` : "Nobody has applied with your link yet."}</div>;
+}
+
+function Apply({ jobId, referral }: { jobId: string; referral?: string }) {
   const { go, toast } = useApp();
   const [job] = usePoll<any>(`/api/recruitment/careers/${jobId}`, 0);
   const [name, setName] = useState("");
@@ -57,7 +78,7 @@ function Apply({ jobId }: { jobId: string }) {
   async function submit() {
     setBusy(true);
     try {
-      const r = await api.post(`/api/recruitment/careers/${jobId}/apply`, { name, email, resume_text: resume, answers });
+      const r = await api.post(`/api/recruitment/careers/${jobId}/apply`, { name, email, resume_text: resume, answers, referral });
       toast(r.duplicate ? "You had already applied; here is your application." : "Application sent.");
       go(`careers/${r.application_id}:${r.access_code}`);
     } catch (e: any) {
@@ -82,6 +103,7 @@ function Apply({ jobId }: { jobId: string }) {
             religion, caste, disability, photograph or college. An AI reads your résumé for job-related facts and quotes
             them; a person makes every decision.
           </div>
+          {referral && <div className="notice small">A colleague sent you this link. They will see that one more person applied, not that it was you. The hiring team is not told you were referred.</div>}
           <label className="field">Your name<input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="field">Email (synthetic, e.g. name@example.net)<input style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <label className="field">Résumé (paste the text)<textarea style={{ ...area, minHeight: 160 }} value={resume} onChange={(e) => setResume(e.target.value)} /></label>

@@ -20,7 +20,7 @@ export const FEATURES: Record<string, Feature> = {
   "teams-preview": { about: "The same assistant inside Microsoft Teams", words: "microsoft teams message card" },
   "hiring-pipeline": { about: "From a hiring request to an accepted offer", words: "recruitment candidate interview offer requisition applicant" },
   talent: { about: "Reach people who never applied, fairly", words: "sourcing candidates outreach consent" },
-  careers: { about: "Open jobs, and how to apply", words: "job vacancy apply resume cv" },
+  careers: { about: "Open jobs, how to apply, and referring a friend", words: "job vacancy apply resume cv refer referral friend" },
   people: { about: "Find a colleague and see their record", words: "employee directory profile phone bank pan" },
   "org-chart": { about: "Who reports to whom", words: "manager team structure hierarchy" },
   performance: { about: "Goals, reviews and improvement plans", words: "goal rating review feedback appraisal pip calibration" },
