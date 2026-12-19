@@ -562,3 +562,17 @@ Open **Performance** in the menu.
 2. **You are: Priya Raman** (HR) → same profile. Bank account shows **Hidden** with a **Show** button. Pick a purpose, type a reason, press **Show it**: the number appears and the view is now in Rahul's **History**.
 3. **Org chart** → press **Voyagent Middle East FZ-LLC** to see only the Dubai entity; **+** opens a manager's team.
 4. **You are: Pooja Nair** (HR Ops) → **Import people** → **Try the sample**: "10 to create, 0 to update, 0 unchanged, 0 errors". Press **Import**. Try the sample again: everything is "No change".
+
+## Module: Reports (30 seconds)
+
+1. **You are: Priya Raman** (HR) → **Reports**. Headcount by department is already on screen. Click **Engineering**: the people behind the number. **CSV** downloads exactly what the table shows.
+2. Pick **Attrition**, group by **Grade**, **Run**. The L7 row says *too few to show* and won't open: groups under five people are hidden (rule RP-003 in `reports@v1`).
+3. **Ask a question**: type *leave taken in Engineering this year*. The AI only picks a report and filters; the checked choice appears in a box first. Press **Run this report**. **Save this report** keeps it in *My saved reports* (yours only).
+4. **You are: Sameer Kapoor** (Head of Engineering) → **Reports**: only Engineering and Data, and the rows behind a number have no names.
+
+## Module: Workforce plan (30 seconds)
+
+1. **You are: Sameer Kapoor** (Head of Engineering) → **Workforce plan**. Plan vs here today vs people leaving vs approved posts, the gap and what it costs a year. Engineering's gap counts the two people whose exits are in progress.
+2. The seeded request (2 × L4) waits for him: press **Ask the AI to approve**: refused and logged. Press **Approve**.
+3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two while the gap shrinks.
+4. Send a new request with **Request headcount**; a double click or retry still makes one request.
