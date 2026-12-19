@@ -17,14 +17,14 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | choosing who gives feedback (goal progress and handing work down are built) |
 | Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI | dotted-line managers |
 | Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
-| Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | forms in sections, more documents (policy sign-off is built) |
+| Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | more documents (sections, HR's check, reminders and policy sign-off are built) |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
 | Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | nothing large: groups, photos, points and awards are built |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
-| Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions, stories in plain sentences with pins | custom dashboards, scheduled reports |
+| Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions, stories in plain sentences with pins, own dashboards, shared or sent weekly or monthly | engagement index |
 | Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat answers for pay, claims, tickets, journeys, time and thanks; waiting cards | booking by card; decisions stay in the web app on purpose |
-| Studio / agents | build apps and agents without code | workflow blocks, rules editor | setting up an automation by clicking, connector page (form builder is built) |
+| Studio / agents | build apps and agents without code | workflow blocks, rules editor | agents made without code (form builder, automations by clicking and the connected systems page are built) |
 | Localisation | country rules, languages | state rules for leave, gratuity, PF and the settlement date; UAE | interface language choice |
 
 **What we have extra, and keep:** reserved human decisions, the Devil's Advocate, the tamper-evident history, name masking
@@ -60,7 +60,7 @@ Notes on behaviour, in our own words. Our screens, names and wording are origina
 | Raise a ticket | Title, description, category and sub-category, up to three files, links; ticket number and a link back | Built on Helpdesk: topic, target, replies, score. No files or sub-topics |
 | Look someone up | Yourself or a colleague; a short card, a link to the full profile, then "did that help?" | Profiles exist. To build: the card, limited to what the asker may see |
 | Holidays | Fixed and optional days; request an optional one with a note to the manager; status on each row | Built on Leave: fixed and optional days. An optional day is limited by rule, not asked for |
-| Policies | A link to the policy library | Rules answered in chat. To build: a readable library |
+| Policies | A link to the policy library | Built: Company policies, with signing. To build: a link from chat |
 | Suggestions | A menu of everything the assistant can do | Built as Pip |
 
 **Where ours goes further:** approval opens HR Autopilot so the decision leaves a receipt, every answer names its rule,
@@ -94,11 +94,11 @@ recruitment head or candidate); onboarding as a new joiner and as an administrat
 | Flow | What it does | Ours |
 |---|---|---|
 | Goals | Weighted goals with progress, smaller activities under each, hand a goal down to the team with targets, team and company views | Weighted goals with checks. Built: progress, activities, handing down, team and department views |
-| 360 feedback | HR opens a round; the employee names peers, reports and outsiders; the manager approves; reminders and status | Feedback comments with an AI draft summary. To build: naming who gives feedback |
+| 360 feedback | HR opens a round; the employee names peers, reports and outsiders; the manager approves; reminders and status | Built: naming people, the manager agrees, status, AI draft summary. To build: people from outside, reminders |
 | Calibration | A list of rounds, ratings changed in a table, a history for each person, publish to manager or employee | Built, with a guideline that is never enforced |
 | Recruiter | Section menu, tasks, my interviews, openings, requisitions, candidates by stage with a match score, offer with template, preview and approval | Built, except a personal interview list and an offer preview |
-| New joiner | Welcome page with progress and key people, a form in sections, company policies to sign, statutory forms, tasks | Welcome page and tasks. Policy sign-off is built. To build: sections |
-| Onboarding desk | Start one or many, choose the templates, progress for each person, nudge whoever is late | Built: bulk start and progress. To build: choosing templates, nudges |
+| New joiner | Welcome page with progress and key people, a form in sections, company policies to sign, statutory forms, tasks | Welcome page and tasks. Sections, HR's check, reminders and policy sign-off are built |
+| Onboarding desk | Start one or many, choose the templates, progress for each person, nudge whoever is late | Built: bulk start, progress, reminders. To build: choosing templates |
 | Layout | A side panel under your own name, and a section menu for each area | Built, with our own look |
 
 **Where ours goes further:** each figure names its rule, the AI is refused if it tries to approve or sign, and a signed pay

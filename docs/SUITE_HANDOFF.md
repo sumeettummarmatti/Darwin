@@ -83,6 +83,14 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Company policies** (`_handbook_service.py`, `Handbook.tsx`, `handbook.v1`): read to the end, sign, a change is signed again.
 - **Acting for yourself**: use `acting(k, user, person_id)` from `_kernel_record.py`, not `k.principal`. Priya looks after other
   departments, so the kernel used to refuse her own check-in, leave and claims.
+- **Feedback for reviews** (`_feedback_service.py`, `Feedback.tsx`, `feedback.v1`): the employee names people, the manager agrees,
+  answers fill the manager's form. Only the manager reads the words. `performance._open_item(own=)` shows each person their own task.
+- **Joiner form in sections** (`joiners.v2`, table `joiner_sections`): seen by the joiner and HR only, never the manager.
+- **My dashboards** (`_dashboard_service.py`, `dashboards.v1`): stores questions, not numbers; each reader's own access applies.
+- **Automations** (`_automation_service.py`, `automations.v1`): clicks become `workflows/auto_*.yaml` through `apps/api/workflow_files.py`,
+  the same checks as the workflow editor. A demo reset moves those files out. Never commit an `auto_*.yaml`.
+- **Background jobs**: `apps/api/background.py` (outside `core/`). Add a job there if it is safe to call twice.
+- A rule file dated later than the test clock does not apply yet: date new versions 2026-12-01.
 - `intents.v6` recognises "keeps harassing me" and similar, which v5 missed.
 
 ## How to test and push
@@ -114,10 +122,9 @@ assistant, helpdesk, rewards. Rewards show badges and values received and recent
 Demos walked on 20 December: onboarding to the end; performance (goals, start of 360 feedback, calibration); recruitment as a
 recruiter. Not seen: self review, recruitment head and candidate, role access in core HR, and the later steps of the
 demos listed as "in part" in `docs/SUITE_PARITY.md`.
-**Build next, in order:** naming who gives feedback (the manager types peer comments in by hand today, in `CommentsEditor`; let the
-employee name people, the manager agree, each write their own, then fill that editor); sections in the joiner form; scheduled
-reports and custom dashboards (build on `reports_saved` in `_reports_service.py`); automations made by clicking, with a connector page; my interviews and an offer
-preview; a loan still owed at exit in the final settlement; interface language; dotted-line managers.
+**Build next, in order:** the interviewers' own list and an offer preview; a loan still owed at exit taken back in the final
+settlement (needs settlement v4 and exit v4, so the workflow can pass `loan_left`); other languages; dotted-line managers.
+Then the smaller gaps in `SUITE_PARITY.md`, the demo parts not seen yet, and a page-by-page comparison.
 
 ## Good to know
 - Full tests take about 5 minutes: `.venv/bin/python -m pytest -p no:hypothesispytest -q`, then `hrx validate` and `hrx test`.

@@ -224,6 +224,19 @@ Only the ones that could change what we do this week. Full list in `DESIGN.md` �
 
 ## Session log
 
+### 2026-12-20 — Suite expansion: feedback, joiner form, dashboards, automations (branch `feature/suite-parity`)
+
+**Shipped** — naming who gives feedback; a private joiner form HR checks; own dashboards, shared or sent regularly; automations made
+by clicking; a page of connected systems; feed groups and photos; company policies with signing. `core/` is unchanged.
+
+**Decided** — a shared dashboard is worked out with the reader's own access. An automation is written as an ordinary workflow and passes
+the same checks. Complaints, ratings and confidential opinions cannot start one. Timed work runs in `apps/api/background.py`.
+
+**Fixed** — HR staff could not act on their own record; a manager's feedback task was hidden until the self review came in; goal ids
+gave away the review process behind them.
+
+**Open** — a failed connector step always goes to the HR business partner: the kernel fixes that, so an automation cannot choose who is told.
+
 ### 2026-12-20 — Suite build on `feature/suite-parity` (not merged, not live)
 
 - **Shipped:** slim sidebar, top bar, home, all apps and a side panel for each area; org chart; talent review; stories; awards; shifts and hours; form builder; bonuses, arrears and loans (`payroll.v2`); tax proofs (`tax_proofs.v1`); goal progress (`goals.v1`). `core/` unchanged. What is left is in `docs/SUITE_HANDOFF.md`.
