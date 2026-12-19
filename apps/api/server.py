@@ -19,7 +19,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from apps.api import access, auth
+from apps.api import access, auth, published
 from core import config, intents, metrics
 from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
@@ -60,7 +60,8 @@ class Holder:
                 self.kernel.stop_worker()
                 self.kernel.store.close()
             from tools.seed import reset_and_seed
-            summary = reset_and_seed()
+            undone = published.undo_all()      # rules and workflows made live on screen, before the fresh start loads them
+            summary = {**reset_and_seed(), "rules_put_back": undone}
             self.kernel = Kernel()
             if os.environ.get("SETU_WORKER", "1") == "1":
                 self.kernel.start_worker()
@@ -486,7 +487,9 @@ def policy_activate(name: str, body: dict[str, Any] = Body(...)) -> dict[str, An
         return {"ok": False, "reason": f"{path.name} already exists — bump the version"}
     path.write_text(body["yaml"])
     result = k.reload()
-    if not result["ok"]:
+    if result["ok"]:
+        published.note(path)
+    else:
         path.unlink()
     return {"ok": result["ok"], "path": str(path.relative_to(config.ROOT)), "reload": result}
 
@@ -557,6 +560,7 @@ def workflow_activate(name: str, body: dict[str, Any] = Body(...)) -> dict[str, 
     if not reloaded["ok"]:
         path.unlink()
         return {"ok": False, "reason": "reload refused", "reload": reloaded}
+    published.note(path)
     return {"ok": True, "path": str(path.relative_to(config.ROOT)), "ref": f"{wf.name}@v{wf.version}"}
 
 
@@ -585,7 +589,9 @@ def reserved_update(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     path = config.POLICIES_DIR / f"reserved_decisions.v{candidate.version}.yaml"
     path.write_text(body["yaml"])
     result = k.reload()
-    if not result["ok"]:
+    if result["ok"]:
+        published.note(path)
+    else:
         path.unlink()
     return {"ok": result["ok"], "path": str(path.relative_to(config.ROOT)), "reload": result}
 

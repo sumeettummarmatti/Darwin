@@ -2,6 +2,8 @@
 
 This is the Round 2 developer guide and the script for the live extension test. It walks through a real addition that is in the repository: **leave encashment on exit, capped at thirty days, Finance sign-off above ₹50,000** (`workflows/leave_encashment.v1.yaml`, `policies/leave_encashment.v1.yaml`, commit `leave_encashment: add line cold with hrx`).
 
+> **During the live extension test, don't press Reset.** Reset puts back every rule and workflow made live on screen. If it happens, the file is in `var/published/<time>/`: copy it back to `policies/` or `workflows/` and restart.
+
 You will touch `workflows/`, `policies/` and `tests/`. You will not touch `core/`. If you think you need to, stop: that is a design finding to raise, not a change to make quietly.
 
 ---

@@ -41,7 +41,7 @@ Press **Reset** first. Change person with **Demo: switch user**. Each step is on
 | **Sign out** | Back to the sign-in page. |
 | **Date** (clock) | The demo's "today". Things scheduled for the future wait for this date. |
 | **+1 day / +30 days** | Move the date forward to make scheduled things happen. |
-| **Reset** | Wipe everything back to the start. Use it before a fresh run-through. |
+| **Reset** | Wipe everything back to the start, including rules and workflows made live on screen. Use it before a fresh run-through, **never in the middle of the live extension test**: it would take your new version out of force (a copy stays in `var/published/`). |
 
 ### Sign-in and roles (30 seconds)
 

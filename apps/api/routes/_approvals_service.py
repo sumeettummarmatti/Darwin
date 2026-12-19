@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from apps.api import published
 from core import approvals, config, org
 from core.audit import AuditEntry
 from core.rules.packs import PackLoadError, PolicyPack, parse_pack
@@ -218,6 +219,7 @@ def activate(k: Any, user: dict[str, Any], draft: dict[str, Any]) -> dict[str, A
     if not reloaded["ok"]:
         path.unlink()
         return {"ok": False, "errors": ["the platform refused to load the new version"], "reload": reloaded}
+    published.note(path)
     ref = candidate.ref
     k.audit.append(AuditEntry(actor=f"human:{user['id']}", action="approval_chains.make_live", kind="policy", outcome="ok",
                               policy_versions=[ref, k.registry.reserved.ref], rule_ids=[r["id"] for r in raw["rules"]],

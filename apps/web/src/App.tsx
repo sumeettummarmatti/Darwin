@@ -225,7 +225,7 @@ export default function App() {
             <span className="clock"><Clock3 size={15} /> {fmtTime(boot.clock)}</span>
             <button className="btn small" onClick={() => advance(1)}>+1 day</button>
             <button className="btn small" onClick={() => advance(30)}>+30 days</button>
-            <button className="btn small ghost" onClick={reset} title="Start the demo again from scratch"><RotateCcw size={14} /> Reset</button>
+            <button className="btn small ghost" onClick={reset} title="Start the demo again from scratch, including any rules or workflows made live on screen"><RotateCcw size={14} /> Reset</button>
           </header>
           <main className="content">
             <div style={{ marginBottom: 16 }}><ProviderKey compact onlyRejected={!["story"].includes(page)} /></div>

@@ -19,6 +19,7 @@ from typing import Any
 
 import yaml
 
+from apps.api import published
 from core import config, org
 from core.audit import AuditEntry
 from core.rules.packs import PackLoadError, PolicyPack, parse_pack
@@ -275,6 +276,7 @@ def activate(k: Any, user: dict[str, Any], edits: dict[str, dict[str, Any]], eff
     if not reloaded["ok"]:
         path.unlink()
         return {"ok": False, "errors": ["the platform refused to load the new version"], "reload": reloaded}
+    published.note(path)
     ref = f"{PACK}@v{raw['version']}"
     k.audit.append(AuditEntry(actor=f"human:{user['id']}", action="state_rules.make_live", kind="policy", outcome="ok",
                               policy_versions=[ref], inputs={"changes": changes, "effective_from": raw["effective_from"].isoformat()},
