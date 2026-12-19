@@ -380,7 +380,7 @@ Wall-clock time: 02:47 to 03:00 IST, then (after a usage-limit pause) 06:43 to 0
 
 ## Module: Speak up, Pulse surveys and My career (grievance, pulse, career)
 
-Zero `core/` changes. Wall-clock time: 07:16 to about 11:20 IST on 2026-12-19 by the system clock, including a long pause for a usage limit, a network drop and slow test runs under memory pressure.
+Zero `core/` changes. Wall-clock time: 07:16 to 11:09 IST on 2026-12-19 by the system clock, including a long pause for a usage limit, a network drop and slow test runs under memory pressure.
 
 | File | What it is |
 |---|---|
