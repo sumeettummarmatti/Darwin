@@ -253,8 +253,9 @@ def test_api_routes(tmp_path, monkeypatch):
         login(IT)
         r = client.post("/api/exit_v2/cases/EXC-1005/tasks/clearance_it", json={"outcome": "done"})
         assert r.status_code == 200
-        assert client.get("/api/exit_v2/cases/EXC-1005").json()["tasks"][0]["state"] == "done"
+        assert client.get("/api/exit_v2/cases/EXC-1005").status_code == 403      # the case file is not IT's
         login(HR_OPS)
+        assert client.get("/api/exit_v2/cases/EXC-1005").json()["tasks"][0]["state"] == "done"
         r = client.post("/api/exit_v2/cases", json={"person_id": "EMP-5045"})
         assert r.status_code == 403                    # HR Ops can clear, not start an exit
     server.holder.kernel.store.close()

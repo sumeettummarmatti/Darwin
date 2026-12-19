@@ -42,6 +42,10 @@ def test_interest_manager_approves_one_move_recorded_hr_processes(kernel):
     assert req["state"] == "waiting" and req["id"].startswith("CAR-")
     out = svc.decide(kernel, _user(kernel, "USR-111"), req["id"], "approve", req["task"]["context_hash"])
     settle(kernel)
+    moved = "SELECT * FROM lifecycle_events WHERE event='career.move_approved' AND person_id='EMP-3310'"
+    assert not kernel.store.query(moved)      # the approval chain also asks the HR partner, in Approvals
+    decide_open(kernel, action="career.approve_move", user="USR-101")
+    settle(kernel)
     events = kernel.store.query("SELECT * FROM lifecycle_events WHERE event='career.move_approved' AND person_id='EMP-3310'")
     assert len(events) == 1
     assert svc.requests_of(kernel, "EMP-3310")[0]["state"] == "approved", out

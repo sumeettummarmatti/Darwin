@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 
+from apps.api import access
 from apps.api.auth import current_user
 from apps.api.routes import kernel
 from core.queue import QueueError
@@ -145,6 +146,21 @@ def _pip_row(k: Any, run: dict[str, Any]) -> dict[str, Any]:
 
 # ── reads ─────────────────────────────────────────────────────────────────────
 
+# The working notes behind a review: never shown to the person it is about.
+WORKING_NOTES = {"comments": [], "summary": None, "recency": None, "manager_rating": None, "calibrated_rating": None,
+                 "proposed_rating": None}
+
+
+def _review_for(viewer: access.Viewer, row: dict[str, Any]) -> dict[str, Any] | None:
+    """One review as this person may see it: theirs without the working notes, or one they lead or decide."""
+    if row["person_id"] == viewer.person_id:
+        task = row["task"]
+        if task and task["kind"] == "reserved":                # they see who it waits for, not what is being decided
+            task = {**task, "title": "", "question": "", "summary": None}
+        return {**row, **WORKING_NOTES, "task": task, "pip_eligible": row["pip_eligible"] if row["final_rating"] else None}
+    return row if viewer.follows(row["person_id"], row["run_id"]) else None
+
+
 @router.get("")
 def overview(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     k = kernel()
@@ -153,12 +169,11 @@ def overview(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     reviews = [_review_row(k, run, labels) for run in _latest_runs(k, REVIEW).values()]
     reviews.sort(key=lambda r: r["name"])
     pips = [_pip_row(k, run) for run in _latest_runs(k, PIP).values()]
-    if not set(user["roles"]) - {"employee"}:
-        # An employee sees only their own review, and not the working notes behind it.
-        hidden = {"comments": [], "summary": None, "recency": None, "manager_rating": None, "calibrated_rating": None,
-                  "proposed_rating": None}
-        reviews = [{**r, **hidden} for r in reviews if r["person_id"] == user.get("person_id")]
-        pips = [p for p in pips if p["person_id"] == user.get("person_id")]
+    viewer = access.Viewer(k, user)
+    if not viewer.sees_everything:
+        reviews = [seen for r in reviews if (seen := _review_for(viewer, r))]
+        # A plan the person has not been told about yet (HR has not started it) stays out of their view.
+        pips = [p for p in pips if (p["started"] if p["person_id"] == viewer.person_id else viewer.follows(p["person_id"], p["run_id"]))]
     me = None
     if user.get("person_id"):
         person = k.sor.person(user["person_id"])
@@ -207,6 +222,8 @@ def act(item_id: str, body: dict[str, Any] = Body(...), user: dict[str, Any] = D
     context hash; this route only adds that an employee task belongs to that employee."""
     k = kernel()
     item = k.queue.get(item_id)
+    if not item["run_id"] or k.orchestrator.run(item["run_id"])["workflow"] not in (REVIEW, PIP):
+        raise HTTPException(404, "not a performance task")      # other decisions have their own rules and screens
     if item["kind"] == "person_task" and "employee" in item["approver_roles"]:
         if item["packet"].get("subject_id") != user.get("person_id"):
             raise HTTPException(403, "this task belongs to someone else")

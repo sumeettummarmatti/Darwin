@@ -229,6 +229,24 @@ Press **Fix it** when done.
 
 **Also try:** as Tanvi, **What is the notice period?** (answered from the rules) and **Apply leave tomorrow** (short notice, so it goes to her manager).
 
+### 3.7 Ask about anything else that's yours
+**Do:** As **Rahul Menon**, type each of these in Chat:
+
+| Ask | You'll see |
+|---|---|
+| **What do I need to do?** | His open task: write your self review. |
+| **What's my review status?** | The stage and his next step. A rating appears only once it is published. |
+| **Any surveys for me?** | The Engineering pulse survey and its closing date. |
+| **Any open jobs?** | Published openings, and how far he is from his next role. |
+| **I want to raise a complaint anonymously** | How Speak up works, with a button to open it. |
+| **I want to resign**, then **Where is my F&F?** | Where the exit stands. Once the exit is accepted: teams done, teams waiting and why, and the F&F due date. |
+
+**You'll see:** **No AI needed** on each answer (except the resignation itself), and a button to the right screen. The exit answer has no button, because the exit screen is for HR.
+
+**What it means:** Answers come from the same records as the screens. Asking never starts a second resignation.
+
+**Also try:** **I want to report harassment anonymously**. It is passed to a person, exactly as in 3.6.
+
 ---
 
 ## Part 4: Someone writes a bad rule

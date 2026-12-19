@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from apps.api import org_import
+from apps.api import access, org_import
 from apps.api.auth import AccessRefused, current_user
 from apps.api.routes import kernel
 from core import org
@@ -182,7 +182,7 @@ def profile(person_id: str, user: dict = Depends(current_user)) -> dict[str, Any
         "pay": section("basic_monthly", a.get("basic_monthly")),
         "leave": section("leave_balance", a.get("leave_balance")),
         "documents": section("documents", lambda: _documents(k, person_id)),
-        "history": section("history", lambda: _history(k, person_id)),
+        "history": section("history", lambda: access.Viewer(k, user).history(_history(k, person_id))),
         "policy": viewer.pack.ref,
     }
 
@@ -245,7 +245,7 @@ def chart(user: dict = Depends(current_user)) -> dict[str, Any]:
     return {"entities": org.entities(k), "nodes": nodes, "me": org.person_for_user(k, user)}
 
 
-# ── importer (HR only: route_roles in policies/rbac.v4.yaml) ──────────────────
+# ── importer (HR only: route_roles in the rbac pack) ──────────────────
 
 class ImportBody(BaseModel):
     csv: str
