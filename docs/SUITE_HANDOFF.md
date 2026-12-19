@@ -30,6 +30,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 ## Waiting on the user
 - The user filled in the form for the Teams demo on 19 December and it was walked in full; notes are in
   `docs/SUITE_PARITY.md`. Each other demo may ask for its own form: the user fills it in, we never work around it.
+  Once that was done, the attendance demo opened without a form too. Still to walk: the manager parts of attendance and
+  leave, then the other 15 demos. The yellow panel's arrow button lists a demo's topics.
   In a demo, the right arrow key moves to the next step. Use only Chrome on the user's own Mac.
 
 ## Next

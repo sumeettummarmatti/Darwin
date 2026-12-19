@@ -64,3 +64,15 @@ Notes on behaviour, in our own words. Our screens, names and wording are origina
 
 **Where ours goes further:** approval opens HR Autopilot so the decision leaves a receipt, every answer names its rule,
 and a ticket that reads like harassment or a grievance goes to the private route instead.
+
+### Leave and attendance (walked in part on 19 December)
+Seen: the first 7 of 27 employee leave steps and most of the 26 employee attendance steps.
+**Not yet seen:** the manager parts (17 leave steps, 35 attendance steps).
+
+| Flow | What it does | Ours |
+|---|---|---|
+| Leave balances | For each type: available, earned this year, carried over, used, yearly total; the policy behind it | Balance only. To build: the breakdown, with the rule ID |
+| Ask for leave | Type, dates on a calendar that marks days off, half days, total working days before sending; for yourself or someone else | Booked in chat. To build: the form |
+| Check in | Place and planned work; may be limited by network or location | To build, without storing location |
+| Month view | Present, absent, unpaid and overtime totals; average hours; late arrivals; shift, weekly off and the policy that applies | To build |
+| Requests | Missed check-in, work outside the office, planned overtime, shift change; overnight shifts and breaks | To build; a manager decides (`attendance.regularise`) |
