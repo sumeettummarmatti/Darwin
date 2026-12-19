@@ -555,3 +555,10 @@ Open **Performance** in the menu.
 3. **You are: Vikram Shah** (Finance) → **Exit tasks**: Payroll's card stays *locked* until IT, Admin and HR Ops are done.
 4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
 5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.
+
+## Module: People, org chart and import (30 seconds)
+
+1. **You are: Rohan Das** (manager) → **People** → open **Rahul Menon**. You see his job, reporting line and leave, but "6 personal fields are not shown to your role".
+2. **You are: Priya Raman** (HR) → same profile. Bank account shows **Hidden** with a **Show** button. Pick a purpose, type a reason, press **Show it**: the number appears and the view is now in Rahul's **History**.
+3. **Org chart** → press **Voyagent Middle East FZ-LLC** to see only the Dubai entity; **+** opens a manager's team.
+4. **You are: Pooja Nair** (HR Ops) → **Import people** → **Try the sample**: "10 to create, 0 to update, 0 unchanged, 0 errors". Press **Import**. Try the sample again: everything is "No change".
