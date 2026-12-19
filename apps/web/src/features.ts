@@ -11,6 +11,7 @@ export const FEATURES: Record<string, Feature> = {
   expenses: { about: "Claim what you spent, ask to travel, attach receipts", words: "expense claim reimbursement receipt bill trip travel flight hotel advance per diem mileage" },
   pay: { about: "Your payslips, your tax choice and the monthly pay run", words: "payslip salary payroll tax declaration regime pf provident fund take home ctc pay run" },
   "pay-review": { about: "Propose raises for your team inside a budget", words: "compensation salary review raise increment merit budget appraisal hike" },
+  tickets: { about: "Ask a team for help and follow the answer", words: "ticket helpdesk support issue problem laptop access letter it admin raise" },
   chat: { about: "Ask HR anything, or book leave", words: "leave holiday balance question assistant resign helpdesk" },
   "teams-preview": { about: "The same assistant inside Microsoft Teams", words: "microsoft teams message card" },
   "hiring-pipeline": { about: "From a hiring request to an accepted offer", words: "recruitment candidate interview offer requisition applicant" },

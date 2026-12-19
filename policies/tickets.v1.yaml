@@ -1,0 +1,46 @@
+# Helpdesk tickets: what they are about, which team answers, and how soon. Wording about harassment, a grievance or
+# wrongdoing is recognised by policies/intents before a ticket is made, and goes to the private route instead.
+pack: tickets
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Ticket topics, the team for each, time targets, and when a closed ticket may be opened again.
+
+defaults:
+  topic: null
+  urgent: false
+  hours_open: null
+  days_closed: null
+  score: null
+
+tables:
+  topics:
+    pay: "Pay and tax"
+    leave: "Leave and attendance"
+    documents: "Letters and documents"
+    it: "Laptop, accounts and access"
+    office: "Office, seating and travel desk"
+    other: "Something else"
+  team: { pay: finance_controller, leave: hr_ops, documents: hr_ops, it: it_lead, office: admin_ops, other: hr_ops, default: hr_ops }
+  target_hours: { pay: 48, leave: 24, documents: 48, it: 8, office: 24, other: 48, default: 48 }
+  urgent_hours: { default: 4 }
+  see_all: { roles: [hr_head, hr_ops] }
+  reopen_days: { default: 7 }
+
+derive:
+  - { id: TK-001, name: team, when: "topic != None", expr: "lookup('team', topic)" }
+  - { id: TK-002, name: target_hours, when: "topic != None", expr: "lookup('urgent_hours', 'default') if urgent else lookup('target_hours', topic)" }
+  - { id: TK-003, name: late, when: "topic != None and hours_open != None", expr: "hours_open > target_hours" }
+
+guards:
+  - { id: TK-G1, assert: "topic == None or in_table('topics', topic)", error: "choose what it is about from the list" }
+  - { id: TK-G2, assert: "days_closed == None or days_closed <= lookup('reopen_days', 'default')", error: "this was closed more than seven days ago, so raise a new ticket" }
+  - { id: TK-G3, assert: "score == None or (score >= 1 and score <= 5)", error: "give between one and five" }
+
+tests:
+  - { name: "IT answers laptop tickets within a working day", given: { topic: it }, expect: { team: it_lead, target_hours: 8 } }
+  - { name: "urgent means four hours", given: { topic: pay, urgent: true }, expect: { target_hours: 4 } }
+  - { name: "past its target", given: { topic: it, hours_open: 9 }, expect: { late: true } }
+  - { name: "still inside its target", given: { topic: leave, hours_open: 9 }, expect: { late: false } }
+  - { name: "a topic nobody owns", given: { topic: weather }, expect_error: "from the list" }
+  - { name: "closed too long ago", given: { days_closed: 8 }, expect_error: "new ticket" }

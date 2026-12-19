@@ -1,0 +1,65 @@
+"""Tickets: the right team answers, nobody else can see one, and a private matter never becomes a ticket."""
+
+import pytest
+
+from apps.api.routes import _ticket_service as svc
+
+
+def _user(kernel, user_id="USR-3310"):
+    return next(u for u in kernel.users() if u["id"] == user_id)
+
+
+def _raise(kernel, key="k", **changes):
+    svc.open_ticket(kernel, _user(kernel), {"topic": "it", "title": "VPN", "text": "It will not connect.", "idempotency_key": key, **changes})
+    return svc.page(kernel, _user(kernel))["mine"][0]
+
+
+def test_the_owning_team_answers_and_the_person_scores_it(kernel):
+    ticket = _raise(kernel)
+    with pytest.raises(svc.TicketError):
+        svc.move(kernel, _user(kernel, "USR-112"), ticket["id"], {"move": "take"})                  # Admin does not own IT tickets
+    svc.move(kernel, _user(kernel, "USR-109"), ticket["id"], {"move": "take"})
+    with pytest.raises(svc.TicketError, match="reply first"):
+        svc.move(kernel, _user(kernel, "USR-109"), ticket["id"], {"move": "close"})
+    svc.move(kernel, _user(kernel, "USR-109"), ticket["id"], {"move": "close", "text": "Reset. Try now."})
+    for score, ok in ((9, False), (4, True)):
+        if ok:
+            svc.move(kernel, _user(kernel), ticket["id"], {"move": "score", "score": score})
+        else:
+            with pytest.raises(svc.TicketError, match="one and five"):
+                svc.move(kernel, _user(kernel), ticket["id"], {"move": "score", "score": score})
+    mine = svc.page(kernel, _user(kernel))["mine"][0]
+    assert mine["state"] == "closed" and mine["score"] == 4 and mine["taken_by"] == "Kabir Singh"
+
+
+@pytest.mark.parametrize("text", ["I was harassed by a colleague", "My manager has been bullying me"])
+def test_a_private_matter_is_never_saved_as_a_ticket(kernel, text):
+    before = kernel.store.one("SELECT COUNT(*) AS n FROM tickets")["n"]
+    with pytest.raises(svc.TicketError, match="Speak up") as caught:
+        _raise(kernel, text=text)
+    assert caught.value.private and kernel.store.one("SELECT COUNT(*) AS n FROM tickets")["n"] == before
+    assert not kernel.store.one("SELECT 1 AS x FROM ticket_messages WHERE text LIKE ?", (f"%{text}%",))
+
+
+def test_colleagues_cannot_see_it_and_the_log_holds_no_text(kernel):
+    ticket = _raise(kernel)
+    assert ticket["id"] not in str(svc.page(kernel, _user(kernel, "USR-2207")))
+    with pytest.raises(svc.TicketError) as caught:
+        svc.move(kernel, _user(kernel, "USR-2207"), ticket["id"], {"move": "reply", "text": "hi"})
+    assert caught.value.status == 404 and not kernel.store.one("SELECT 1 AS x FROM audit WHERE inputs LIKE '%will not connect%'")
+
+
+def test_sending_twice_makes_one_and_bad_topics_are_refused(kernel):
+    first = _raise(kernel)
+    assert _raise(kernel)["id"] == first["id"]
+    with pytest.raises(svc.TicketError, match="TK-G1"):
+        _raise(kernel, key="other", topic="weather")
+
+
+def test_an_old_ticket_cannot_be_reopened(kernel):
+    ticket = _raise(kernel)
+    svc.move(kernel, _user(kernel, "USR-109"), ticket["id"], {"move": "close", "text": "Done."})
+    with kernel.store.tx() as conn:
+        conn.execute("UPDATE tickets SET closed_at='2020-01-01T00:00:00+00:00' WHERE id=?", (ticket["id"],))
+    with pytest.raises(svc.TicketError, match="TK-G2"):
+        svc.move(kernel, _user(kernel), ticket["id"], {"move": "reopen"})

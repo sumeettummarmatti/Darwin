@@ -1,0 +1,130 @@
+"""Helpdesk tickets: raise one, the right team answers within a target, the person says whether it helped.
+
+* Topics, teams and targets: policies/tickets. A ticket is seen by the person who raised it, the team that owns the
+  topic, and the pack's `see_all` roles. Nobody else can tell it exists.
+* Text that reads like harassment, a grievance or wrongdoing is never stored as a ticket: the same wording rules the chat
+  uses send the person to Speak up. No model reads ticket text.
+* Every move is in the history log, without the text.
+"""
+from __future__ import annotations
+
+import threading
+from datetime import datetime
+from typing import Any
+
+from core.audit import AuditEntry
+
+SCHEMA = ("""CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL, name TEXT NOT NULL,
+             topic TEXT NOT NULL, title TEXT NOT NULL, urgent INTEGER NOT NULL, state TEXT NOT NULL, taken_by TEXT, score INTEGER,
+             created_at TEXT NOT NULL, closed_at TEXT)""",
+          "CREATE TABLE IF NOT EXISTS ticket_messages (ticket_id TEXT NOT NULL, author TEXT NOT NULL, staff INTEGER NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL)")
+_lock = threading.Lock()
+
+
+class TicketError(Exception):
+    def __init__(self, message: str, status: int = 400, private: bool = False):
+        super().__init__(message)
+        self.status, self.private = status, private
+
+
+def _pack(k: Any) -> Any:
+    return k.registry.pack("tickets", k.clock.today())
+
+
+def _ready(k: Any) -> None:
+    with k.store.tx() as conn:
+        for statement in SCHEMA:
+            conn.execute(statement)
+
+
+def _hours(a: str, b: str) -> float:
+    return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds() / 3600
+
+
+def _log(k: Any, user: dict[str, Any], move: str, ticket_id: str, rules: Any = None) -> None:
+    k.audit.append(AuditEntry(actor=k.principal(user["id"]).label, action=f"ticket.{move}", kind="step", outcome="ok",
+                              policy_versions=[_pack(k).ref], rule_ids=rules.rule_ids if rules else [], inputs={"ticket": ticket_id}))
+
+
+def _keep_private(k: Any, text: str) -> None:
+    """The chat's own wording rules. A match means this must not become an ordinary ticket."""
+    decision = k.registry.pack("intents", k.clock.today()).evaluate({"text": text.lower()})
+    if decision.ok and decision.outputs.get("intent") == "route_only":
+        raise TicketError("This sounds private, so it was not saved as a ticket. Use Speak up: it goes straight to the right person, "
+                          "and you can stay anonymous.", 409, private=True)
+
+
+def _view(k: Any, row: dict[str, Any]) -> dict[str, Any]:
+    ruled = _pack(k).evaluate({"topic": row["topic"], "urgent": bool(row["urgent"]), "hours_open": _hours(row["created_at"], row["closed_at"] or k.clock.now_iso())})
+    return {**row, "urgent": bool(row["urgent"]), **{f: ruled.outputs[f] for f in ("team", "target_hours", "late")}, "topic_label": _pack(k).tables["topics"][row["topic"]],
+            "messages": k.store.query("SELECT author, staff, text, at FROM ticket_messages WHERE ticket_id=? ORDER BY rowid", (row["id"],))}
+
+
+def _answers(k: Any, user: dict[str, Any], ticket: dict[str, Any]) -> bool:
+    return ticket["user_id"] != user["id"] and bool(set(user["roles"]) & {ticket["team"], *_pack(k).tables["see_all"]["roles"]})
+
+
+def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
+    _ready(k)
+    every = [_view(k, r) for r in k.store.query("SELECT * FROM tickets ORDER BY created_at DESC, rowid DESC")]
+    desk = [t for t in every if _answers(k, user, t)]
+    tables = _pack(k).tables
+    on_desk = bool(set(user["roles"]) & {*tables["team"].values(), *tables["see_all"]["roles"]})
+    closed = [t for t in desk if t["state"] == "closed"]
+    scores = [t["score"] for t in closed if t["score"]]
+    return {"topics": tables["topics"], "targets": tables["target_hours"], "urgent_hours": tables["urgent_hours"]["default"], "policy": _pack(k).ref, "mine": [t for t in every if t["user_id"] == user["id"]],
+            "desk": sorted(desk, key=lambda t: (t["state"] == "closed", not t["late"])) if on_desk else None,
+            "numbers": {"open": len(desk) - len(closed), "late": sum(t["late"] and t["state"] != "closed" for t in desk), "closed": len(closed),
+                        "in_time": round(100 * sum(not t["late"] for t in closed) / len(closed)) if closed else None,
+                        "score": round(sum(scores) / len(scores), 1) if scores else None} if on_desk else None}
+
+
+def open_ticket(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    title, text, key = (str(body.get(f) or "").strip() for f in ("title", "text", "idempotency_key"))
+    if not key or not title or not text:
+        raise TicketError("Give the ticket a title and say what you need.", 422)
+    _keep_private(k, f"{title}. {text}")
+    ruled = k.pdp.evaluate("tickets", {"topic": str(body.get("topic") or "")}, actor=f"human:{user['id']}")
+    if not ruled.ok:
+        raise TicketError(f"{(ruled.error_rule and ruled.error or 'choose what it is about from the list').capitalize()} (rule TK-G1).", 422)
+    with _lock:
+        _ready(k)
+        if not k.store.one("SELECT 1 AS x FROM tickets WHERE idem_key=?", (f"{user['id']}:{key}",)):
+            ticket_id, now = f"HLP-{k.store.one('SELECT COUNT(*) AS n FROM tickets')['n'] + 1001}", k.clock.now_iso()
+            with k.store.tx() as conn:
+                conn.execute("INSERT INTO tickets VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (ticket_id, f"{user['id']}:{key}", user["id"], user["name"], body["topic"], title[:120],
+                                                                                      int(bool(body.get("urgent"))), "open", None, None, now, None))
+                conn.execute("INSERT INTO ticket_messages VALUES (?,?,?,?,?)", (ticket_id, user["name"], 0, text[:2000], now))
+            _log(k, user, "raised", ticket_id, ruled)
+    return page(k, user)
+
+
+def move(k: Any, user: dict[str, Any], ticket_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """take and close: the team. reply: both sides. reopen and score: the person who raised it."""
+    with _lock:
+        _ready(k)
+        row = k.store.one("SELECT * FROM tickets WHERE id=?", (ticket_id,))
+        ticket = _view(k, row) if row else None
+        mine, staff = bool(ticket) and ticket["user_id"] == user["id"], bool(ticket) and _answers(k, user, ticket)
+        if not (mine or staff):
+            raise TicketError("There is no ticket like that for you to open.", 404)
+        what, text, now = str(body.get("move") or ""), str(body.get("text") or "").strip()[:2000], k.clock.now_iso()
+        closed = ticket["state"] == "closed"
+        allowed = {"take": staff and not closed, "reply": not closed and bool(text), "close": staff and not closed and bool(text), "reopen": mine and closed, "score": mine and closed}
+        if not allowed.get(what):
+            raise TicketError("Write a reply first." if what in ("reply", "close") and not text else "That cannot be done on this ticket now.", 409)
+        if text and mine:
+            _keep_private(k, text)
+        facts = {"days_closed": _hours(ticket["closed_at"], now) / 24} if what == "reopen" else {"score": body["score"] if isinstance(body.get("score"), int) else 0} if what == "score" else {}
+        ruled = k.pdp.evaluate("tickets", facts, actor=f"human:{user['id']}")
+        if not ruled.ok:
+            raise TicketError(f"{ruled.error.capitalize()} (rule {ruled.error_rule}).", 409)
+        change = {"take": ("state='open', taken_by=?", user["name"]), "close": ("state='closed', closed_at=?", now), "reopen": ("state='open', closed_at=?", None),
+                  "score": ("score=?", body.get("score"))}.get(what)
+        with k.store.tx() as conn:
+            if change:
+                conn.execute(f"UPDATE tickets SET {change[0]} WHERE id=?", (change[1], ticket_id))
+            if text and what in ("reply", "close"):
+                conn.execute("INSERT INTO ticket_messages VALUES (?,?,?,?,?)", (ticket_id, user["name"], int(staff), text, now))
+        _log(k, user, what, ticket_id, ruled)
+    return page(k, user)
