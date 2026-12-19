@@ -49,7 +49,8 @@ def test_interest_manager_approves_one_move_recorded_hr_processes(kernel):
     events = kernel.store.query("SELECT * FROM lifecycle_events WHERE event='career.move_approved' AND person_id='EMP-3310'")
     assert len(events) == 1
     assert svc.requests_of(kernel, "EMP-3310")[0]["state"] == "approved", out
-    decide_open(kernel, kind="person_task", user="USR-113", decision="submit", values={"note": "Title updated"})
+    run_id = kernel.store.one("SELECT run_id FROM career_requests WHERE id=?", (req["id"],))["run_id"]     # the demo data has open tasks too
+    decide_open(kernel, kind="person_task", user="USR-113", decision="submit", values={"note": "Title updated"}, run_id=run_id)
     settle(kernel)
     assert svc.requests_of(kernel, "EMP-3310")[0]["state"] == "done"
 
