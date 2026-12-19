@@ -14,7 +14,6 @@ inputs:
   total_raise: { type: number }
   outside: { type: string, default: "" }
   from_date: { type: date }
-  changes: { type: array }
 metrics:
   budget_inr_per_run: 0.05
   target_automation_rate: 0.50
@@ -39,5 +38,5 @@ steps:
     connector: hr.self
     action: record_event
     needs: [approve]
-    args: { person_id: "{{inputs.review_id}}", event: pay.review_approved, payload: { from: "{{inputs.from_date}}", changes: "{{inputs.changes}}", approved_by: "{{steps.approve.decided_by}}" } }
+    args: { person_id: "{{inputs.review_id}}", event: pay.review_approved, payload: { from: "{{inputs.from_date}}", approved_by: "{{steps.approve.decided_by}}" } }
     idempotency_key: "pay_review:{{inputs.review_id}}:approved:v1"

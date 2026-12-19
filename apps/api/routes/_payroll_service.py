@@ -15,6 +15,7 @@ from typing import Any
 from apps.api.routes import _attendance_service as attendance
 from apps.api.routes import _expense_service as expenses
 from apps.api.routes._work_calendar import holidays_off
+from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
 from core.db import dumps, loads
 from core.types import Principal, ProposedAction
@@ -22,6 +23,7 @@ from core.types import Principal, ProposedAction
 WORKFLOW = "payroll_run"
 SCHEMA = """CREATE TABLE IF NOT EXISTS payroll_runs (id TEXT PRIMARY KEY, month TEXT NOT NULL, lines TEXT NOT NULL, blocked TEXT NOT NULL,
     total REAL NOT NULL, fingerprint TEXT NOT NULL, run_id TEXT, prepared_by TEXT NOT NULL, created_at TEXT NOT NULL)"""
+CHOICES = "CREATE TABLE IF NOT EXISTS tax_choices (id TEXT PRIMARY KEY, person_id TEXT NOT NULL, said TEXT NOT NULL)"
 DECLARED = ("savings", "health", "rent")
 FIGURES = ("gross", "house_rent", "allowance", "unpaid", "pf", "professional_tax", "income_tax", "net", "look_again")
 _lock = threading.Lock()
@@ -51,16 +53,20 @@ def _ready(k: Any) -> None:
 def basic_on(k: Any, person_id: str, day: str) -> float | None:
     """The monthly basic in force on a day: the record's figure, or the latest approved pay change that had begun."""
     basic = k.sor.person(person_id)["attrs"].get("basic_monthly")
-    for row in k.store.query("SELECT payload FROM lifecycle_events WHERE event='pay.review_approved' ORDER BY seq"):
-        review = loads(row["payload"], {})
-        if review["from"] <= day:
-            basic = next((c["basic"] for c in review["changes"] if c["person_id"] == person_id), basic)
+    for row in k.store.query("SELECT person_id AS review_id, payload FROM lifecycle_events WHERE event='pay.review_approved' ORDER BY seq"):
+        if loads(row["payload"], {})["from"] <= day:
+            lines = loads(k.store.one("SELECT lines FROM pay_reviews WHERE id=?", (row["review_id"],))["lines"], [])
+            basic = next((line["new_basic"] for line in lines if line["person_id"] == person_id), basic)
     return basic
 
 
 def declaration(k: Any, person_id: str) -> dict[str, Any]:
-    row = k.store.one("SELECT payload FROM lifecycle_events WHERE person_id=? AND event='payroll.declared' ORDER BY seq DESC LIMIT 1", (person_id,))
-    return {"regime": "new", **{f: 0 for f in DECLARED}, **(loads(row["payload"], {}) if row else {})}
+    """The latest tax choice. The recorded event only points to it, because events are copied into the history log."""
+    with k.store.tx() as conn:
+        conn.execute(CHOICES)
+    event = k.store.one("SELECT payload FROM lifecycle_events WHERE person_id=? AND event='payroll.declared' ORDER BY seq DESC LIMIT 1", (person_id,))
+    row = k.store.one("SELECT said FROM tax_choices WHERE id=?", (loads(event["payload"], {}).get("choice"),)) if event else None
+    return {"regime": "new", **{f: 0 for f in DECLARED}, **(loads(row["said"], {}) if row else {})}
 
 
 def _tax_facts(k: Any, person_id: str, day: str) -> dict[str, Any]:
@@ -219,14 +225,17 @@ def declare(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any
         raise PayrollError(str(exc), 422) from None
     if said["regime"] not in _pack(k).tables["regimes"]:
         raise PayrollError("Choose the new or the old tax rules (rule PR-G3).", 422)
-    ruled = k.pdp.evaluate("payroll", {**_tax_facts(k, person_id, k.clock.today()), **said}, actor=f"human:{user['id']}")
+    ruled = evaluate_quietly(k, "payroll", {**_tax_facts(k, person_id, k.clock.today()), **said}, user, ("regime",))
     if not ruled.ok:
         raise PayrollError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
     if said != {f: declaration(k, person_id)[f] for f in said}:
         seq = k.store.one("SELECT COUNT(*) AS n FROM lifecycle_events WHERE person_id=? AND event='payroll.declared'", (person_id,))["n"]
+        key = f"payroll:declared:{person_id}:{seq + 1}"
+        with k.store.tx() as conn:
+            conn.execute("INSERT OR REPLACE INTO tax_choices VALUES (?,?,?)", (key, person_id, dumps(said)))
         done = k.executor.submit(ProposedAction(action="hr.self.record_event", connector="hr.self", connector_action="record_event", subject_id=person_id,
-                                                idem_key=f"payroll:declared:{person_id}:{seq + 1}", workflow="payroll",
-                                                args={"person_id": person_id, "event": "payroll.declared", "payload": said}),
+                                                idem_key=key, workflow="payroll",
+                                                args={"person_id": person_id, "event": "payroll.declared", "payload": {"choice": key}}),
                                  k.principal(user["id"]), k.sor.subject_view(person_id))
         if not done.done:
             raise PayrollError(f"Not recorded: {done.reason}", done.status)

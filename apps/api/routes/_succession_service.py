@@ -9,6 +9,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
 from core.audit import AuditEntry
 
@@ -67,8 +68,8 @@ def name(k: Any, user: dict[str, Any], holder: str, body: dict[str, Any]) -> dic
             sql, args = "DELETE FROM successors WHERE holder_id=? AND person_id=?", (holder, person_id)
         else:
             ready, reason = str(body.get("ready") or ""), str(body.get("reason") or "").strip()[:300]
-            ruled = k.pdp.evaluate("succession", {"ready": ready, "reason": reason, "is_holder": person_id == holder, "is_self": person_id == me,
-                                                  "names": len(plan["named"]) - already}, actor=f"human:{user['id']}")
+            ruled = evaluate_quietly(k, "succession", {"ready": ready, "reason": reason, "is_holder": person_id == holder, "is_self": person_id == me,
+                                                  "names": len(plan["named"]) - already}, user)
             if not ruled.ok:
                 raise SuccessionError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
             sql = "INSERT INTO successors VALUES (?,?,?,?,?,?) ON CONFLICT(holder_id, person_id) DO UPDATE SET ready=excluded.ready, reason=excluded.reason, named_by=excluded.named_by, at=excluded.at"

@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from apps.api.routes import _work_calendar as calendar
+from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
 from core.audit import AuditEntry
 
@@ -110,8 +111,9 @@ def start(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         asks_private = by != "person" and _private(k, template)
         on_it = not asks_private and any(_view(k, r, set())["state"] in ("on_track", "late") for r in k.store.query(
             "SELECT * FROM journeys WHERE person_id=? AND template=?", (person_id, template)))
-        ruled = k.pdp.evaluate("journeys", {"template": template if template in tables["templates"] else "unknown", "started_by": by, "already_on_it": on_it,
-                                            "days_from_today": (begins - date.fromisoformat(k.clock.today())).days}, actor=f"human:{user['id']}")
+        shown = ("started_by",) if _private(k, template) else ("template", "started_by", "days_from_today")
+        ruled = evaluate_quietly(k, "journeys", {"template": template if template in tables["templates"] else "unknown", "started_by": by, "already_on_it": on_it,
+                                            "days_from_today": (begins - date.fromisoformat(k.clock.today())).days}, user, shown)
         if not ruled.ok:
             raise JourneyError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 409)
         journey_id, off = f"JRN-{k.store.one('SELECT COUNT(*) AS n FROM journeys')['n'] + 1}", calendar.holidays_off(k, person_id)

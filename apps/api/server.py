@@ -377,7 +377,8 @@ def person(person_id: str) -> dict[str, Any]:
 
 @app.get("/api/dpdp/access/{person_id}")
 def dsr_access(person_id: str, request: Request, user_id: str | None = None) -> dict[str, Any]:
-    return K().dpdp.access(person_id, f"human:{_me(request)}")
+    from apps.api.routes._own_records import everything_about
+    return {**K().dpdp.access(person_id, f"human:{_me(request)}"), "everyday_records": everything_about(K(), person_id)}
 
 
 @app.post("/api/dpdp/erase")

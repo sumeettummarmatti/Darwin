@@ -1,8 +1,8 @@
 """HR letters a person makes for themselves, and a check that a letter is real.
 
 * Wording and who may have one: policies/letters. The facts come from the record, never from the person or an AI.
-* A letter is kept exactly as it was made. Its code lets whoever receives it confirm that it was issued and is unchanged:
-  they see the type, the date and the fingerprint, not the contents.
+* A letter is kept exactly as it was made. Its code lets a colleague in HR confirm for a bank that it was issued and is
+  unchanged: the answer gives the type, the date and the fingerprint, not the contents. There is no public check page.
 """
 from __future__ import annotations
 

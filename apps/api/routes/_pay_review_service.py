@@ -2,6 +2,7 @@
 
 * Guideline, limits, eligibility and budget: policies/pay_review. Ratings are the published ones, never a draft.
 * Nobody sees or sets their own raise. A person learns their new pay from their payslip once it starts.
+* Each person's pay stays in this table: the workflow and the history log carry totals only.
 * No model is called anywhere in this file.
 """
 from __future__ import annotations
@@ -10,6 +11,7 @@ import threading
 from typing import Any
 
 from apps.api.routes import _payroll_service as payroll
+from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
 from core.db import dumps, loads
 from core.types import Principal, ProposedAction
@@ -89,7 +91,7 @@ def send(k: Any, user: dict[str, Any], raises: list[dict[str, Any]]) -> dict[str
             except (TypeError, ValueError):
                 raise ReviewError("A raise is a number of percent.", 422) from None
             reason = str(r.get("reason") or "").strip()[:200]
-            ruled = k.pdp.evaluate("pay_review", {**_facts(k, r["person_id"]), "raise_pct": pct, "reason": reason}, actor=f"human:{user['id']}")
+            ruled = evaluate_quietly(k, "pay_review", {**_facts(k, r["person_id"]), "raise_pct": pct, "reason": reason}, user)
             if not ruled.ok:
                 raise ReviewError(f"{team[r['person_id']]['name']}: {ruled.error} (rule {ruled.error_rule}).", 422)
             lines.append({"person_id": r["person_id"], "name": team[r["person_id"]]["name"], "basic": team[r["person_id"]]["basic"], "raise_pct": pct,
@@ -103,10 +105,14 @@ def send(k: Any, user: dict[str, Any], raises: list[dict[str, Any]]) -> dict[str
         with k.store.tx() as conn:
             conn.execute("INSERT INTO pay_reviews VALUES (?,?,?,?,?,?,?,?)",
                          (review_id, now["cycle"]["id"], person_id, dumps(lines), now["total_pay"], extra, None, k.clock.now_iso()))
-        run_id = k.orchestrator.start(WORKFLOW, subject_id=None, principal=k.principal(user["id"]), inputs={
-            "review_id": review_id, "manager": user["name"], "people": len(lines), "total_pay": now["total_pay"], "total_raise": extra,
-            "outside": f"{len(outside)} outside the guideline, with reasons." if outside else "", "from_date": now["cycle"]["from"],
-            "changes": [{"person_id": line["person_id"], "basic": line["new_basic"]} for line in lines if line["raise_pct"]]})
+        try:
+            run_id = k.orchestrator.start(WORKFLOW, subject_id=None, principal=k.principal(user["id"]), inputs={
+                "review_id": review_id, "manager": user["name"], "people": len(lines), "total_pay": now["total_pay"], "total_raise": extra,
+                "outside": f"{len(outside)} outside the guideline, with reasons." if outside else "", "from_date": now["cycle"]["from"]})
+        except Exception:
+            with k.store.tx() as conn:                 # nothing was sent, so the manager can send it again
+                conn.execute("DELETE FROM pay_reviews WHERE id=?", (review_id,))
+            raise
         with k.store.tx() as conn:
             conn.execute("UPDATE pay_reviews SET run_id=? WHERE id=?", (run_id, review_id))
     return page(k, user)
