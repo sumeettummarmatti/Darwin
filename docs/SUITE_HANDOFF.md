@@ -101,6 +101,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   Deciding several leave or attendance requests at once is built (`decide_together.v1.yaml`, one receipt each). Handing leave, attendance and travel
   approvals to a stand-in is built (`stand_in.v1.yaml`, `_stand_in_service.py`): it adds the stand-in to the request's approval chain, so
   `core/` is unchanged. Still missing: download, edit and import of requests.
+- **Loan at exit** is built: exit v4 (`confirm_loan`, only when `has_loan`), settlement v4 (leave payout only, at most half, never gratuity),
+  pay extras v2 (no new loan while leaving). The figure always comes from the pay runs (`confirming_loan`). Counsel to confirm the limit.
 - **Known limit**: `core/clock.py` gives today's date in UTC, so from midnight to 5:30 am in India the app still shows yesterday.
 - **Background jobs**: `apps/api/background.py` (outside `core/`). Add a job there if it is safe to call twice.
 - A rule file dated later than the test clock does not apply yet: date new versions 2026-12-01.
