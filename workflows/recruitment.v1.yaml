@@ -175,7 +175,7 @@ steps:
     deterministic: true
     when: "get(facts, 'shortlisted') == True"
     needs: [book_interviews]
-    escalate_to_roles: [hiring_manager]
+    escalate_to_roles: [hiring_manager, reporting_manager, dept_head]   # the panel; the last interviewer's form completes it
     args:
       task: panel_feedback
       title: "Panel feedback"
