@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Bot, Check, Plus, Sparkles } from "lucide-react";
 import { api, fmtTime } from "../api";
@@ -16,7 +17,7 @@ export default function Career() {
   return (
     <>
       <div className="page-head">
-        <h1>My career</h1>
+        <h1>{say("My career")}</h1>
         <p>Your next step and what it takes, worked out from the company's career rules. The AI only explains and suggests; your manager and then your HR partner decide on any move.</p>
       </div>
       {error && <section className="panel panel-pad small muted">{error}</section>}

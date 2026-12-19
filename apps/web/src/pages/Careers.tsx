@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { ArrowLeft, Bot, Briefcase, UserCheck } from "lucide-react";
 import { api, fmtTime } from "../api";
@@ -40,7 +41,7 @@ function Board() {
   return (
     <>
       <div className="page-head">
-        <h1>Careers</h1>
+        <h1>{say("Careers")}</h1>
         <p>Open roles at TBO (synthetic demo). Anyone can apply, including colleagues. We only ask for what the job needs.</p>
       </div>
       {!data && <div className="panel empty">Loading open roles…</div>}

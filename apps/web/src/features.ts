@@ -55,6 +55,9 @@ export const FEATURES: Record<string, Feature> = {
 };
 
 // Every word typed must start a word in the page's name, description or extra words. Matches in the name come first.
+/** The menu may be in another language; people still type the English name. */
+const english = (page: object) => (page as { english?: string }).english || "";
+
 export function findFeatures<T extends { id: string; label: string }>(pages: T[], query: string): T[] {
   const typed = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!typed.length) return pages;
@@ -62,7 +65,7 @@ export function findFeatures<T extends { id: string; label: string }>(pages: T[]
   return pages
     .map((page) => {
       const f = FEATURES[page.id] || { about: "", words: "" };
-      const score = typed.map((w) => (starts(page.label, w) ? 3 : starts(f.words, w) ? 2 : starts(f.about, w) ? 1 : 0));
+      const score = typed.map((w) => (starts(`${page.label} ${english(page)}`, w) ? 3 : starts(f.words, w) ? 2 : starts(f.about, w) ? 1 : 0));
       return { page, score: score.includes(0) ? 0 : score.reduce((a: number, b) => a + b, 0) };
     })
     .filter((r) => r.score > 0)
@@ -83,7 +86,7 @@ export function askFeatures<T extends { id: string; label: string }>(pages: T[],
   const ranked = pages
     .map((page) => {
       const f = FEATURES[page.id] || { about: "", words: "" };
-      return { page, score: words.reduce((sum, w) => sum + (has(page.label, w) ? 3 : has(f.words, w) ? 2 : has(f.about, w) ? 1 : 0), 0) };
+      return { page, score: words.reduce((sum, w) => sum + (has(`${page.label} ${english(page)}`, w) ? 3 : has(f.words, w) ? 2 : has(f.about, w) ? 1 : 0), 0) };
     })
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score);

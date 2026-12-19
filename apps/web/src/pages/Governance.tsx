@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api, fmtTime } from "../api";
 import { useApp } from "../context";
@@ -11,7 +12,7 @@ export default function Governance() {
   return (
     <>
       <div className="page-head">
-        <h1>Safety controls</h1>
+        <h1>{say("Safety controls")}</h1>
         <p>Test the limits, pause things in an emergency, and choose what only people can decide.</p>
       </div>
       <div className="stack" style={{ gap: 16 }}>

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { Fragment, useEffect, useState } from "react";
 import { ArrowLeft, Bot, CalendarClock, ExternalLink, Eye, EyeOff, Plus, Search, UserCheck } from "lucide-react";
 import { api, fmtTime } from "../api";
@@ -87,7 +88,7 @@ function Requisitions() {
   return (
     <>
       <div className="page-head">
-        <h1>Hiring pipeline</h1>
+        <h1>{say("Hiring pipeline")}</h1>
         <p>From a hiring manager's request to an accepted offer. The AI drafts posts, reads résumés with quotes and summarises answers. Rules score. People approve, shortlist, reject, decide and make offers.</p>
       </div>
       <section className="panel panel-pad row" style={{ marginBottom: 16, gap: 8, flexWrap: "wrap" }}>

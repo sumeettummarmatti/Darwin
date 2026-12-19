@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Check, Lock } from "lucide-react";
 import { api } from "../api";
@@ -18,7 +19,7 @@ export default function OneToOnes() {
   const tabs = [["talks", "Meetings"], ["growth", "My development"], ...(data.team.length ? [["team", `My team${late ? ` (${late} due)` : ""}`]] : [])];
   return (
     <>
-      <div className="page-head"><h1>One-to-ones</h1><p>Time to talk, and what you both agreed. Only the two of you can open a meeting, and none of it is used in reviews.</p></div>
+      <div className="page-head"><h1>{say("One-to-ones")}</h1><p>Time to talk, and what you both agreed. Only the two of you can open a meeting, and none of it is used in reviews.</p></div>
       <div className="tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}</div>
       {tab === "talks" && <><Plan data={data} send={send} />{data.planned.map((m: any) => <Meeting key={m.id} m={m} data={data} send={send} />)}{data.held.slice(0, 6).map((m: any) => <Meeting key={m.id} m={m} data={data} send={send} />)}
         {!data.planned.length && !data.held.length && <div className="empty">No meetings yet. Plan the first one above.</div>}</>}

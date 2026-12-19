@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -16,7 +17,7 @@ export default function Policies({ arg }: { arg: string | null }) {
   return (
     <>
       <div className="page-head">
-        <h1>Rules</h1>
+        <h1>{say("Rules")}</h1>
         <p>HR rules like notice periods and leave. A change only goes live after the Devil's Advocate tries to break it.</p>
       </div>
       <div className="split">

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -47,7 +48,7 @@ export default function StateRules() {
   return (
     <>
       <div className="page-head">
-        <h1>State rules</h1>
+        <h1>{say("State rules")}</h1>
         <p>Leave, Provident Fund, gratuity and the F&F deadline for each state where we have an office, and for the Dubai entity, where Indian law doesn't apply. Every value is checked against the law before it goes live.</p>
       </div>
 

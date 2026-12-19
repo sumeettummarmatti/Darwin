@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { Bot, CalendarCheck, Plus, Trash2 } from "lucide-react";
 import { api } from "../api";
@@ -54,7 +55,7 @@ export default function Performance() {
   return (
     <>
       <div className="page-head">
-        <h1>Performance</h1>
+        <h1>{say("Performance")}</h1>
         <p>{policy.cycle.name}. The AI only drafts a summary of written feedback. People approve goals, choose ratings and decide outcomes.</p>
       </div>
       <CycleWindows cycle={policy.cycle} today={data.today} />

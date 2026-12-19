@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Bot, Send } from "lucide-react";
 import { api, fmtInr, fmtTime } from "../api";
@@ -25,7 +26,7 @@ export default function Workforce() {
   return (
     <>
       <div className="page-head">
-        <h1>Workforce plan</h1>
+        <h1>{say("Workforce plan")}</h1>
         <p>The approved plan against the people here today. The gap counts people who are on their way out and the posts already approved. Plan and cost figures come from {plan.policy}.</p>
       </div>
 

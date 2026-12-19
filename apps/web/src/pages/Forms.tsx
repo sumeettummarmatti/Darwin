@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { api } from "../api";
@@ -23,7 +24,7 @@ export default function Forms() {
   if (form) return <Fill key={form.id} form={form} onSend={(b) => post(`/${form.id}/send`, b, "Your form is sent.")} onClose={() => setOpen(null)} />;
   return (
     <>
-      <div className="page-head row"><h1>Forms</h1><span className="spacer" />{data.can_make && <button className="btn primary" onClick={() => setMaking(true)}><Plus size={16} /> Make a form</button>}</div>
+      <div className="page-head row"><h1>{say("Forms")}</h1><span className="spacer" />{data.can_make && <button className="btn primary" onClick={() => setMaking(true)}><Plus size={16} /> Make a form</button>}</div>
       <div className="org-units">{data.forms.map((f: any) => <section key={f.id} className="panel panel-pad form-card"><h2>{f.title}</h2><p className="small muted">{f.questions.length} {f.questions.length === 1 ? "question" : "questions"}. {f.approver === "none" ? `Goes straight to ${f.team_label}.` : `${f.approver_label === "HR" ? "HR approves" : "Your manager approves"}, then ${f.team_label} acts on it.`}</p>
         <div className="row"><button className="btn" onClick={() => setOpen(f.id)}>Fill in <ChevronRight size={15} /></button>{data.can_make && <><span className="spacer" /><button className="btn small ghost" onClick={async () => { const problem = await post(`/${f.id}/close`, {}, "The form is closed."); if (problem) toast(problem); }}>Close form</button></>}</div></section>)}</div>
       {!data.forms.length && <div className="empty">No forms are open.</div>}

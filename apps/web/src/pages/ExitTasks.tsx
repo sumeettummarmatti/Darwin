@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 // Exit tasks: the clearance cards for the signed-in person's team (IT, Admin, HR Ops) and Payroll's F&F sign-off.
 // "Mark done" is a decision only a person in that team can make; "Can't complete" asks for a reason from the rules.
 import { useState } from "react";
@@ -23,7 +24,7 @@ export default function ExitTasks() {
   return (
     <>
       <div className="page-head">
-        <h1>Exit tasks</h1>
+        <h1>{say("Exit tasks")}</h1>
         <p>Your team's part of each exit. Mark a card done when it is done, or say why it can't be. Payroll's sign-off opens once IT, Admin and HR Ops have all finished.</p>
       </div>
       {error && <div className="refusal">{error}</div>}

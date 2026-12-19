@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { api } from "../api";
@@ -15,7 +16,7 @@ export default function Handbook() {
   const policy = data.policies.find((p: any) => p.id === open) || data.policies[0];
   const waiting = data.policies.filter((p: any) => p.must_sign).length;
   return <>
-    <div className="page-head"><h1>Company policies</h1><p>{waiting ? `${waiting} for you to read and sign, within ${data.days_to_sign} days.` : "You have signed everything that is for you."}</p></div>
+    <div className="page-head"><h1>{say("Company policies")}</h1><p>{waiting ? `${waiting} for you to read and sign, within ${data.days_to_sign} days.` : "You have signed everything that is for you."}</p></div>
     {data.can_publish && !edit && <div style={{ marginBottom: 16 }}><button className="btn" onClick={() => setEdit({ title: "", audience: "everyone", text: "" })}>Publish a policy</button></div>}
     {edit ? <Edit start={edit} data={data} done={(saved) => { setEdit(null); if (saved) reload(); }} /> : policy ? <div className="split handbook">
       <section className="panel"><nav aria-label="Policies">{data.policies.map((p: any) => <button key={p.id} className={policy.id === p.id ? "active" : ""} aria-current={policy.id === p.id} onClick={() => setOpen(p.id)}><span>{p.title}</span>{p.must_sign ? <span className="tag warn">To sign</span> : p.signed_at ? <span className="tag ok">Signed</span> : null}</button>)}</nav></section>

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Bell, Check } from "lucide-react";
 import { api } from "../api";
@@ -91,7 +92,7 @@ function Office({ data, reload }: { data: any; reload: () => void }) {
   const start = async () => { try { const r = await api.post<any>("/api/joiners/start", { people: chosen }); setResult(r); setChosen([]); reload(); } catch (e: any) { toast(e.message); } };
   return (
     <>
-      <div className="page-head"><h1>New joiners</h1><p>People who said yes and have not started yet. Starting onboarding orders the laptop, access card, accounts and payroll set-up for each of them.</p></div>
+      <div className="page-head"><h1>{say("New joiners")}</h1><p>People who said yes and have not started yet. Starting onboarding orders the laptop, access card, accounts and payroll set-up for each of them.</p></div>
       {result && <div className={result.left_out.length ? "refusal" : "notice"} style={{ marginBottom: 16 }}>{result.started.length > 0 && `Started for ${result.started.join(", ")}. `}{result.left_out.map((x: any) => `${x.name}: ${x.why}. `)}</div>}
       {looking && <CheckDetails joiner={looking} sections={data.sections} reload={reload} close={() => setOpen("")} />}
       {!data.joiners.length ? <div className="empty">{data.can_start ? "Nobody is waiting to join." : "Nobody is joining your team soon."}</div> : <section className="panel">

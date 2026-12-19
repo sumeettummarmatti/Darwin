@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Award, Gift, Medal } from "lucide-react";
 import { api } from "../api";
@@ -17,7 +18,7 @@ export default function Awards() {
   const mine = data.mine;
   return (
     <>
-      <div className="page-head"><h1>Awards</h1><p>Every thank-you you receive adds {data.points.a_thanks} points, and an award adds {data.points.an_award}. Points never count towards ratings or pay.</p></div>
+      <div className="page-head"><h1>{say("Awards")}</h1><p>Every thank-you you receive adds {data.points.a_thanks} points, and an award adds {data.points.an_award}. Points never count towards ratings or pay.</p></div>
       <div className="feed"><div className="stack">
         <section className="panel panel-pad"><h2>Your badges</h2>{mine.badges.length ? <div className="badge-row">{mine.badges.map((b: any) => <div key={b.label} className={`badge ${b.level}`}><i><Medal size={26} aria-hidden /></i><b>{b.label}</b><span className="small muted">{b.count} {b.count === 1 ? "time" : "times"}, {b.level}</span></div>)}</div>
           : <p className="muted">No badges yet. They appear when a colleague thanks you on <button className="linkish" onClick={() => go("together")}>Together</button>.</p>}

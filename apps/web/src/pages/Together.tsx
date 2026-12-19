@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { CalendarDays, HandHeart, Heart, ImagePlus, Megaphone, Users } from "lucide-react";
 import { api } from "../api";
@@ -22,7 +23,7 @@ export default function Together() {
   const quick = async (id: string, body: any) => { const problem = await send(`/api/together/${id}`, body); if (problem) toast(problem); };
   return (
     <>
-      <div className="page-head"><h1>Together</h1><p>News, questions and thanks from around the company.</p></div>
+      <div className="page-head"><h1>{say("Together")}</h1><p>News, questions and thanks from around the company.</p></div>
       {data.news.map((n: any) => <section key={n.id} className="feed-news"><Megaphone size={20} aria-hidden /><div><b>{n.text}</b><div className="small">{n.name}, {nice(n.at)}</div></div>{n.can_remove && <button className="btn small ghost" onClick={() => quick(n.id, { what: "remove" })}>Take down</button>}</section>)}
       <div className="feed">
         <div>{open && <div className="row feed-open"><Users size={18} aria-hidden /><div><b>{open.name}</b><div className="small muted">{open.about}</div></div><span className="spacer" /><button className="btn small" onClick={() => setGroup("")}>Back to everything</button></div>}

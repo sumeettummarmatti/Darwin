@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
 import { usePoll } from "../hooks";
@@ -20,7 +21,7 @@ export default function Hours() {
   const says = (r: any) => r.kind === "shift" ? `${data.shifts[r.detail.shift]}, ${nice(r.first_day)} to ${nice(r.last_day)}` : r.kind === "overtime" ? `${r.detail.minutes / 60} extra hours on ${nice(r.first_day)}` : `Timesheet, week of ${nice(r.first_day)}: ${r.detail.lines.reduce((n: number, l: any) => n + l.minutes, 0) / 60} hours`;
   return (
     <>
-      <div className="page-head"><h1>Shifts and hours</h1><p>Your shift today: {data.shifts[data.shift]}. Your manager decides every request.</p></div>
+      <div className="page-head"><h1>{say("Shifts and hours")}</h1><p>Your shift today: {data.shifts[data.shift]}. Your manager decides every request.</p></div>
       <div className="row org-bar"><div className="seg" role="group" aria-label="View">{tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} className={`btn ${tab === id ? "primary" : ""}`} onClick={() => setTab(id)}>{label}</button>)}</div></div>
       {tab === "ask" && <div className="hours-two"><Shift data={data} send={send} /><Overtime data={data} send={send} /></div>}
       {tab === "timesheet" && <Timesheet data={data} send={send} />}

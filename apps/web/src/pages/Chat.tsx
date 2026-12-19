@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Hash } from "lucide-react";
 import { api } from "../api";
@@ -42,7 +43,7 @@ export default function Chat() {
   return (
     <>
       <div className="page-head">
-        <h1>Chat</h1>
+        <h1>{say("Chat")}</h1>
         <p>Employees ask HR things here, like in Microsoft Teams. Try one of the suggestions.</p>
       </div>
       <section className="panel chat">

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { useApp } from "../context";
 import { FEATURES, findFeatures } from "../features";
@@ -12,7 +13,7 @@ export default function AllApps({ pages }: { pages: Page[] }) {
   const shown = findFeatures(pages.filter((p) => p.id !== "apps" && p.id !== "home"), typed);
   return (
     <>
-      <div className="page-head"><h1>All apps</h1></div>
+      <div className="page-head"><h1>{say("All apps")}</h1></div>
       <div className="time-fix" style={{ maxWidth: 420, marginBottom: 24 }}><input autoFocus aria-label="Find an app" placeholder="Find an app" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Enter" && shown[0] && go(shown[0].id)} /></div>
       {!shown.length && <div className="empty">No app matches that. Try another word, or ask Pip.</div>}
       {Object.keys(TITLES).map((group) => { const items = shown.filter((p) => p.group === group); return items.length > 0 && (

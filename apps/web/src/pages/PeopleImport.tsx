@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -53,7 +54,7 @@ export default function PeopleImport({ arg: _arg }: { arg: string | null }) {
   return (
     <>
       <div className="page-head">
-        <h1>Import people</h1>
+        <h1>{say("Import people")}</h1>
         <p>Load or update employees from a spreadsheet. You see exactly what will change before anything is saved.</p>
       </div>
       <div className="stack">

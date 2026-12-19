@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -74,7 +75,7 @@ export default function Workflows({ arg }: { arg: string | null }) {
   return (
     <>
       <div className="page-head">
-        <h1>Workflows</h1>
+        <h1>{say("Workflows")}</h1>
         <p>Every process is a list of blocks in a file. Add, remove or reorder blocks without touching the engine.</p>
       </div>
       <div className="split">

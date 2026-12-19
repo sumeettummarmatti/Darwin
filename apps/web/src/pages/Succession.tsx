@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
 import { usePoll } from "../hooks";
@@ -14,7 +15,7 @@ export default function Succession() {
   const count = (s: string) => data.roles.filter((r: any) => r.state === s).length;
   return (
     <>
-      <div className="page-head"><h1>Succession</h1><p>Who could take over from each team leader. People name people here, with a reason; AI is not used. Nobody is told by this tool that they were named, and nobody sees the plan for their own role.</p></div>
+      <div className="page-head"><h1>{say("Succession")}</h1><p>Who could take over from each team leader. People name people here, with a reason; AI is not used. Nobody is told by this tool that they were named, and nobody sees the plan for their own role.</p></div>
       {!role ? <div className="empty">No team leaders report to you, so there is nothing to plan.</div> : <>
         <p className="small muted">{count("covered")} covered, {count("growing")} growing, {count("none")} with nobody named.</p>
         <div className="split ticket-split"><div className="panel ticket-list">{data.roles.map((r: any) => <button key={r.holder_id} className={r === role ? "active" : ""} onClick={() => setOpen(r.holder_id)}><b>{r.holder}</b><span className="small muted">{r.role}, leads {r.team}</span><span><span className={`tag ${STATE[r.state][1]}`}>{STATE[r.state][0]}</span></span></button>)}</div>

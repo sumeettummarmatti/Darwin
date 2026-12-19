@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
 import { humanize } from "../components/Pretty";
@@ -13,7 +14,7 @@ export default function Interviews() {
   if (failed) return <div className="refusal">{failed}</div>;
   if (!data) return <div className="empty">Loading your interviews…</div>;
   const due = data.interviews.filter((i: any) => i.state === "due").length;
-  return <><div className="page-head"><h1>My interviews</h1><p>{due ? `${due} waiting for your feedback. ` : ""}You see other interviewers' feedback once yours is in.</p></div>
+  return <><div className="page-head"><h1>{say("My interviews")}</h1><p>{due ? `${due} waiting for your feedback. ` : ""}You see other interviewers' feedback once yours is in.</p></div>
     <div className="stack" style={{ gap: 16 }}>{data.interviews.map((i: any) => <One key={i.application_id + i.round} i={i} scale={data.scale} reload={reload} />)}{!data.interviews.length && <div className="empty">No interviews are booked for you.</div>}</div></>;
 }
 

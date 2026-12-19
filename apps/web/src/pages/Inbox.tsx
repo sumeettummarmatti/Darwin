@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api, fmtTime } from "../api";
 import { useApp } from "../context";
@@ -49,7 +50,7 @@ export default function Inbox() {
   return (
     <>
       <div className="page-head">
-        <h1>Approvals</h1>
+        <h1>{say("Approvals")}</h1>
         <p>Things only a person can decide. Each one shows what HR Autopilot worked out and asks one question.</p>
       </div>
       <div className="row" style={{ marginBottom: 12 }}>

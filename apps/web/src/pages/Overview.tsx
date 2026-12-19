@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { api, fmtDur, fmtInr, fmtPct } from "../api";
@@ -31,7 +32,7 @@ export default function Overview() {
   return (
     <>
       <div className="page-head">
-        <h1>Dashboard</h1>
+        <h1>{say("Dashboard")}</h1>
         <p>Real numbers from the processes run so far. Click a number to see what's behind it.</p>
       </div>
 

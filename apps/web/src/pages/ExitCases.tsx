@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 // Exit cases: the F&F dashboard (cards, a table coloured by the F&F clock, delay reasons), a form for HR to start
 // an exit, and one case's timeline. Every number comes from /api/exit_v2/dashboard, computed from the data.
 import { useState } from "react";
@@ -29,7 +30,7 @@ export default function ExitCases({ arg }: { arg: string | null }) {
   return (
     <>
       <div className="page-head">
-        <h1>Exit cases</h1>
+        <h1>{say("Exit cases")}</h1>
         <p>Every exit, from resignation or termination to the final settlement (F&F). F&F is due {dash.targets.fnf_target_days} days after the last working day (or as the employee's state rule says) and turns amber on day {dash.targets.fnf_amber_day}.</p>
       </div>
 

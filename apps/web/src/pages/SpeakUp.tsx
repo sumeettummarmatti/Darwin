@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Lock, MessageCircle, Search, Send } from "lucide-react";
 import { api } from "../api";
@@ -21,7 +22,7 @@ export default function SpeakUp() {
   return (
     <>
       <div className="page-head">
-        <h1>Speak up</h1>
+        <h1>{say("Speak up")}</h1>
         <p>Tell us what would make work better. You choose how it travels: anonymous feedback, or privately to the one person who handles serious matters.</p>
       </div>
       <div className="split main-first">

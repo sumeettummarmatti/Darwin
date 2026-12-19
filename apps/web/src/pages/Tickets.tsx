@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -17,7 +18,7 @@ export default function Tickets() {
   const list = tab === "desk" ? data.desk : data.mine, open = list?.find((t: any) => t.id === at) || list?.[0], n = data.numbers;
   return (
     <>
-      <div className="page-head"><h1>Helpdesk</h1><p>Ask once, and it goes to the team that can fix it. For harassment, bullying or wrongdoing use Speak up, which is private.</p></div>
+      <div className="page-head"><h1>{say("Helpdesk")}</h1><p>Ask once, and it goes to the team that can fix it. For harassment, bullying or wrongdoing use Speak up, which is private.</p></div>
       <div className="tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => { setTab(id); setAt(null); }}>{label}</button>)}</div>
       {tab === "desk" && <p className="small muted">{n.late ? `${n.late} past the target. ` : "Nothing is past its target. "}{n.in_time != null && `${n.in_time}% answered in time. `}{n.score != null && `People gave ${n.score} out of 5.`}</p>}
       {tab === "new" ? <Ask data={data} onSent={() => { setTab("mine"); reload(); }} /> : !list?.length ? <div className="empty">{tab === "desk" ? "Nothing to answer." : "No tickets yet."}</div> : (

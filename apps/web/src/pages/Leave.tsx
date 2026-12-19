@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "../api";
@@ -32,7 +33,7 @@ export default function Leave() {
 
   return (
     <>
-      <div className="page-head"><h1>Leave</h1><p>Pick your days on the calendar. Short requests with notice are booked straight away; longer ones go to your manager.</p></div>
+      <div className="page-head"><h1>{say("Leave")}</h1><p>Pick your days on the calendar. Short requests with notice are booked straight away; longer ones go to your manager.</p></div>
       <section className="leave-balances">{data.types.map((t: any) => <Balance key={t.id} t={t} state={data.state} yearEnd={data.year_end} />)}</section>
       <div className="split main-first">
         <div className="stack" style={{ gap: 16 }}>
@@ -42,7 +43,7 @@ export default function Leave() {
         <div className="stack" style={{ gap: 16 }}>
           <Request key={range?.join()} data={data} range={range} onClear={() => setRange(null)}
             onSent={(state) => { setRange(null); reload(); toast(state === "booked" ? "Booked." : "Sent. You will see the answer here."); }} />
-          <section className="panel panel-pad stack"><h2 style={{ margin: 0 }}>My requests</h2>
+          <section className="panel panel-pad stack"><h2 style={{ margin: 0 }}>{say("My requests")}</h2>
             {!data.bookings.length && <p className="small muted" style={{ margin: 0 }}>Nothing yet. Leave you book here or in chat shows up in this list.</p>}
             {data.bookings.slice(0, 8).map((b: any) => (
               <div key={b.run_id} className="leave-row small">
@@ -52,7 +53,7 @@ export default function Leave() {
                 {b.can_cancel && <button className="btn small ghost" onClick={() => act(`/api/leave/requests/${b.run_id}/cancel`, {}, "Cancelled. The days are back in your balance.")}>Cancel</button>}
               </div>))}
           </section>
-          <section className="panel panel-pad stack"><h2 style={{ margin: 0 }}>Holidays ahead</h2>
+          <section className="panel panel-pad stack"><h2 style={{ margin: 0 }}>{say("Holidays ahead")}</h2>
             {data.holidays.map((h: any) => (
               <div key={h.day} className="row small"><span>{h.name}</span><span className="spacer" /><span className="muted">{nice(h.day)}</span>
                 {h.kind === "optional" && (h.mine ? <span className="tag ok">Chosen</span> : <button className="btn small" onClick={() => act("/api/leave/holidays", { day: h.day }, `${h.name} is now a day off for you.`)}>Take it</button>)}</div>))}
@@ -69,7 +70,7 @@ function Balance({ t, state, yearEnd }: { t: any; state: string; yearEnd: any })
   return (
     <div className="leave-balance">
       <div className="leave-n">{n(t.available)}</div>
-      <div className="leave-what"><b>{t.label}</b>
+      <div className="leave-what"><b>{say(t.label)}</b>
         <div className="leave-bar" title={`${n(t.available)} left, ${n(t.waiting)} waiting, ${n(t.booked)} booked`}>
           <i style={{ width: `${(100 * Math.max(t.available - t.waiting, 0)) / total}%` }} /><i className="waiting" style={{ width: `${(100 * Math.min(t.waiting, t.available)) / total}%` }} /></div>
         <p className="small muted">{t.yearly != null && `${t.yearly} a year in ${state || "your office"}. `}{t.booked > 0 && `${n(t.booked)} booked. `}{t.waiting > 0 && `${n(t.waiting)} waiting. `}
@@ -120,7 +121,7 @@ function Request({ data, range, onSent, onClear }: { data: any; range: [string, 
     return () => { current = false; };
   }, [range?.[0], range?.[1], form.leave_type, form.part]);
 
-  if (!range) return <section className="panel panel-pad"><h2 style={{ margin: 0 }}>Ask for leave</h2><p className="small muted" style={{ margin: "4px 0 0" }}>Choose a day on the calendar. Choose a later one to make it longer.</p></section>;
+  if (!range) return <section className="panel panel-pad"><h2 style={{ margin: 0 }}>{say("Ask for leave")}</h2><p className="small muted" style={{ margin: "4px 0 0" }}>Choose a day on the calendar. Choose a later one to make it longer.</p></section>;
   async function send() {
     setBusy(true);
     try { onSent((await api.post<any>("/api/leave/requests", body!)).state); } catch (e: any) { setError(e.message); setBusy(false); }

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, Printer } from "lucide-react";
 import { api } from "../api";
@@ -20,7 +21,7 @@ export default function Pay() {
   const tabs = [["slips", "My payslips"], ["tax", "My tax"], ["extras", "Extras and loans"], ...(me.sees_run ? [["run", "Pay run"]] : [])];
   return (
     <>
-      <div className="page-head"><h1>Pay</h1><p>Every figure is worked out by {me.policy}, never by AI. Demo figures, not tax advice.</p></div>
+      <div className="page-head"><h1>{say("Pay")}</h1><p>Every figure is worked out by {me.policy}, never by AI. Demo figures, not tax advice.</p></div>
       <div className="row no-print"><div className="tabs" role="tablist" style={{ flex: 1 }}>{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}</div>
         <button className="btn small" onClick={() => setShown(!shown)}>{shown ? <EyeOff size={15} /> : <Eye size={15} />} {shown ? "Hide amounts" : "Show amounts"}</button></div>
       <div className={shown ? "" : "pay-hidden"}>

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -96,7 +97,7 @@ export default function ApprovalChains() {
   return (
     <>
       <div className="page-head">
-        <h1>Approval chains</h1>
+        <h1>{say("Approval chains")}</h1>
         <p>Who approves what, by department, legal entity, office, state, grade and amount. The approvers the approval rules require are the minimum: a chain can name people and add steps, never remove one. Nobody approves their own request.</p>
       </div>
       <div className="split" style={{ alignItems: "flex-start" }}>

@@ -1,3 +1,4 @@
+import { t } from "../languages";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { FEATURES, findFeatures } from "../features";
@@ -28,7 +29,7 @@ export function Finder({ pages, go }: { pages: Page[]; go: (route: string) => vo
   return (
     <div className="finder">
       <Search size={16} aria-hidden />
-      <input ref={input} value={query} placeholder="Find a page or a task" role="combobox" aria-label="Find a page or a task"
+      <input ref={input} value={query} placeholder={t("Find a page or a task")} role="combobox" aria-label={t("Find a page or a task")}
         aria-expanded={open} aria-controls="finder-hits" aria-activedescendant={open && hits[at] ? `finder-${hits[at].id}` : undefined}
         onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
         onChange={(e) => { setQuery(e.target.value); setAt(0); setOpen(true); }}

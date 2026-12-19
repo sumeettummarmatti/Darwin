@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api, fmtInr, fmtTime } from "../api";
 import { usePoll } from "../hooks";
@@ -24,7 +25,7 @@ export default function Privacy({ arg }: { arg: string | null }) {
   return (
     <>
       <div className="page-head">
-        <h1>Privacy</h1>
+        <h1>{say("Privacy")}</h1>
         <p>See exactly what the AI was sent. Names and ID numbers are hidden before anything leaves.</p>
       </div>
       <div className="split">

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Printer } from "lucide-react";
 import { api } from "../api";
@@ -19,7 +20,7 @@ export default function Letters() {
   const check = async () => { try { const r = await api.get<any>(`/api/letters/check/${encodeURIComponent(code.trim())}`); setFound(`Yes, we issued this: ${r.label}, on ${nice(r.day)}. Its fingerprint should read ${r.fingerprint}.`); } catch (e: any) { setFound(e.message); } };
   return (
     <>
-      <div className="page-head"><h1>Letters</h1><p>Make a letter for a bank, a landlord or a visa, straight from your record. No waiting and no AI: the wording is fixed by HR.</p></div>
+      <div className="page-head"><h1>{say("Letters")}</h1><p>Make a letter for a bank, a landlord or a visa, straight from your record. No waiting and no AI: the wording is fixed by HR.</p></div>
       {error && <div className="refusal no-print" style={{ marginBottom: 16 }}>{error}</div>}
       <div className="split ticket-split"><div className="stack no-print">
         <div className="panel ticket-list">{data.letters.map((l: any) => <button key={l.id} onClick={() => make(l.id)}><b>{l.label}</b><span className="small muted">{l.for}</span></button>)}</div>

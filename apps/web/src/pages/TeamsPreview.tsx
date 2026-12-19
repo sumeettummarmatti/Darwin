@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { api } from "../api";
@@ -77,7 +78,7 @@ export default function TeamsPreview() {
   return (
     <>
       <div className="page-head">
-        <h1>Teams preview</h1>
+        <h1>{say("Teams preview")}</h1>
         <p>What people see when they message HR Autopilot in Microsoft Teams. Nothing is approved in Teams: cards only link back here.</p>
       </div>
 

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -32,7 +33,7 @@ export default function Attendance() {
 
   return (
     <>
-      <div className="page-head"><h1>My time</h1><p>{data.shift}. Late, half days and overtime are worked out by {data.policy}. We record the place you choose, never your location.</p></div>
+      <div className="page-head"><h1>{say("My time")}</h1><p>{data.shift}. Late, half days and overtime are worked out by {data.policy}. We record the place you choose, never your location.</p></div>
       {data.may_record && (
         <section className="panel panel-pad row time-now">
           <div><b>{date(today.day)}</b><div><Tag of={today.status} map={STATUS} />{today.time_in && <span className="small muted"> In at {today.time_in}{today.time_out ? `, out at ${today.time_out}` : ""}</span>}</div></div>

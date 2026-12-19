@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
@@ -74,7 +75,7 @@ export default function OrgChart({ arg }: { arg: string | null }) {
 
   return (
     <>
-      <div className="page-head"><h1>Org chart</h1></div>
+      <div className="page-head"><h1>{say("Org chart")}</h1></div>
       <div className="row org-bar">
         <div className="seg" role="group" aria-label="View">{VIEWS.map(([id, label]) => <button key={id} aria-pressed={view === id} className={`btn ${view === id ? "primary" : ""}`} onClick={() => setView(id)}>{label}</button>)}</div>
         <select aria-label="Company" value={entity} onChange={(e) => setEntity(e.target.value)}><option value="">Whole group</option>{(data?.entities || []).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select>

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { api } from "../api";
@@ -18,7 +19,7 @@ export default function FeedbackInsights() {
   return (
     <>
       <div className="page-head">
-        <h1>Feedback insights</h1>
+        <h1>{say("Feedback insights")}</h1>
         <p>Themes from anonymous feedback. A theme, a quote or a filter shows only when at least {data.k_min} entries share it, so nothing points at a person. Rules from {data.policy}.</p>
       </div>
       <div className="row" style={{ gap: 8, marginBottom: 12, flexWrap: "wrap" }}>

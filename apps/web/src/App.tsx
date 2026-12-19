@@ -1,3 +1,4 @@
+import { chooseLanguage, language, LANGUAGES, t } from "./languages";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Home as HomeIcon, Inbox as InboxIcon, Landmark, Bell, LayoutGrid, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
 import { api, fmtTime } from "./api";
@@ -142,7 +143,7 @@ export default function App() {
     return { allowed, needs_roles: mod?.roles };
   };
   const all: NavItem[] = [...PAGES, ...MODULES];
-  const nav = all.filter((p) => access(p.id).allowed);
+  const nav = all.filter((p) => access(p.id).allowed).map((p) => ({ ...p, english: p.label, label: t(p.label) }));
   const rail = [...PINNED, ...(PINNED.includes(page) || page === "apps" ? [] : [page]), "apps"].map((id) => nav.find((p) => p.id === id)).filter(Boolean) as NavItem[];
   const known = all.find((p) => p.id === page);
   const refused = known && !access(page).allowed ? access(page) : null;
@@ -175,6 +176,7 @@ export default function App() {
             <span className="grow" />
             <button className="top-icon" aria-label={`Approvals, ${mine} waiting`} title="Approvals" onClick={() => go("inbox")}><Bell size={20} />{mine > 0 && <span className="count">{mine}</span>}</button>
             <button className="top-me" title={`Signed in as ${user.name}`} onClick={() => go(current.user.person_id && access("people").allowed ? `people/${current.user.person_id}` : "home")}><i aria-hidden>{user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</i><span><b>{user.name}</b><span>{user.title}</span></span></button>
+            <select className="language" aria-label={t("Language")} title={t("Language")} value={language} onChange={(e) => chooseLanguage(e.target.value)}>{Object.entries(LANGUAGES).map(([id, name]) => <option key={id} value={id} lang={id}>{name}</option>)}</select>
             <button className="top-icon" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={18} /></button>
           </header>
           <div className="demo-bar"><b>Demo controls</b>

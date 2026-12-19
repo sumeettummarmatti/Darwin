@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
 import { usePoll } from "../hooks";
@@ -13,7 +14,7 @@ export default function TalentReview() {
   const chip = (p: any) => <button key={p.person_id} className="talent-name" aria-pressed={p.person_id === open} onClick={() => setOpen(p.person_id)}>{p.name}</button>;
   return (
     <>
-      <div className="page-head"><h1>Talent review</h1><p>For planning conversations about your team. You place each person and say why; AI is not used, and nothing here changes pay. If someone asks what we hold about them, this is included.</p></div>
+      <div className="page-head"><h1>{say("Talent review")}</h1><p>For planning conversations about your team. You place each person and say why; AI is not used, and nothing here changes pay. If someone asks what we hold about them, this is included.</p></div>
       {!data.people.length ? <div className="empty">Nobody reports to you, so there is no one to review.</div> : <>
         <div className="talent-split"><div className="talent-grid" role="table" aria-label="Talent grid">
           {Object.entries(data.growth).reverse().map(([g, growth]) => <div key={g} className="talent-row" role="row"><div className="talent-side" role="rowheader">{growth as string}</div>

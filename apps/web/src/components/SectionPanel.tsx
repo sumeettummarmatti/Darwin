@@ -1,3 +1,4 @@
+import { t } from "../languages";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, IdCard } from "lucide-react";
 import type { User } from "../context";
@@ -21,18 +22,18 @@ export function SectionPanel({ page, arg, nav, user, go }: { page: string; arg: 
   const section = SECTIONS.find((s) => s.pages.includes(own));
   if (!section) return null;
   const items = section.pages.map((id) => id === "profile"
-    ? (user.person_id && nav.some((p) => p.id === "people") ? { id, label: "Profile", icon: IdCard, to: `people/${user.person_id}` } : null)
+    ? (user.person_id && nav.some((p) => p.id === "people") ? { id, label: t("Profile"), icon: IdCard, to: `people/${user.person_id}` } : null)
     : (() => { const p = nav.find((n) => n.id === id); return p ? { ...p, to: id } : null; })()).filter(Boolean) as { id: string; label: string; icon: any; to: string }[];
   if (items.length < 2) return null;
   const mine = section.title === "me";
   const toggle = () => { localStorage.setItem(KEY, closed ? "0" : "1"); setClosed(!closed); };
   return (
-    <aside className={`side-panel no-print ${closed ? "closed" : ""}`} aria-label={mine ? "My pages" : section.title}>
+    <aside className={`side-panel no-print ${closed ? "closed" : ""}`} aria-label={mine ? "My pages" : t(section.title)}>
       <button className="side-fold" onClick={toggle} aria-expanded={!closed} aria-label={closed ? "Open this menu" : "Fold this menu"}>{closed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>
       {!closed && (mine
         ? <div className="side-me"><i aria-hidden>{user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</i><b>{user.name}</b><span>{user.title}</span>{user.person_id && <span>{user.person_id}</span>}</div>
-        : <h2>{section.title}</h2>)}
-      <nav aria-label={mine ? "My pages" : section.title}>{items.map((p) => <button key={p.id} className={own === p.id ? "active" : ""} aria-current={own === p.id ? "page" : undefined} title={closed ? p.label : undefined} aria-label={p.label} onClick={() => go(p.to)}><p.icon size={18} />{!closed && <span>{p.label}</span>}</button>)}</nav>
+        : <h2>{t(section.title)}</h2>)}
+      <nav aria-label={mine ? "My pages" : t(section.title)}>{items.map((p) => <button key={p.id} className={own === p.id ? "active" : ""} aria-current={own === p.id ? "page" : undefined} title={closed ? p.label : undefined} aria-label={p.label} onClick={() => go(p.to)}><p.icon size={18} />{!closed && <span>{p.label}</span>}</button>)}</nav>
     </aside>
   );
 }

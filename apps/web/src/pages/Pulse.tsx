@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { Fragment, useState } from "react";
 import { Plus, Send } from "lucide-react";
 import { api } from "../api";
@@ -15,7 +16,7 @@ export default function Pulse() {
   return (
     <>
       <div className="page-head">
-        <h1>Pulse surveys</h1>
+        <h1>{say("Pulse surveys")}</h1>
         <p>Short surveys, answered once. Your answers are kept without your name, and results show only for groups of 5 or more. Rules from {data.policy}.</p>
       </div>
       <div className="stack" style={{ gap: 16 }}>

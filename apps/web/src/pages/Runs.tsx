@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { api, fmtInr, fmtTime } from "../api";
@@ -21,7 +22,7 @@ export default function Runs({ arg }: { arg: string | null }) {
   return (
     <>
       <div className="page-head">
-        <h1>Processes</h1>
+        <h1>{say("Processes")}</h1>
         <p>Every joiner, leaver, leave request and question, step by step.</p>
       </div>
       <StartRun />

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Link2, Search } from "lucide-react";
 import { api } from "../api";
@@ -49,7 +50,7 @@ export default function Talent() {
   return (
     <>
       <div className="page-head">
-        <h1>Hiring</h1>
+        <h1>{say("Hiring")}</h1>
         <p>Find and rank candidates fairly. The AI can rank, but only a person can reject.</p>
       </div>
 

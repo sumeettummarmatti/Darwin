@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { api } from "../api";
@@ -22,7 +23,7 @@ export default function Dashboards() {
   const change = async (body: any) => { try { await api.post(`/api/dashboards/${d.id}`, body); if (body.what === "delete") setOpen(""); reload(); return true; } catch (e: any) { toast(e.message); return false; } };
   const make = async () => { try { const r = await api.post<any>("/api/dashboards", { name }); setName(null); setCopy(""); setOpen(r.open.id); setPanel("add"); reload(); } catch (e: any) { toast(e.message); } };
   return <>
-    <div className="page-head"><h1>My dashboards</h1><p>Your charts on one page. Whoever you share with sees only the people and departments they look after.</p></div>
+    <div className="page-head"><h1>{say("My dashboards")}</h1><p>Your charts on one page. Whoever you share with sees only the people and departments they look after.</p></div>
     <div className="split handbook">
       <section className="panel"><nav aria-label="Dashboards">
         {data.dashboards.map((x: any) => <button key={x.id} className={!received && d?.id === x.id ? "active" : ""} aria-current={!received && d?.id === x.id} onClick={() => { setOpen(x.id); setCopy(""); setPanel(""); }}><span>{x.name}{!x.mine && <span className="small muted"> from {x.by_name}</span>}</span></button>)}

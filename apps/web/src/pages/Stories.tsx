@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { Pin, PinOff } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
@@ -17,7 +18,7 @@ export default function Stories() {
   const pin = async (id: string, on: boolean) => { await api.post(`/api/stories/${id}/pin`, { on }); reload(); };
   return (
     <>
-      <div className="page-head"><h1>Stories</h1><p>What the reports say, in plain sentences. The figures are the ones you would see in Reports.</p></div>
+      <div className="page-head"><h1>{say("Stories")}</h1><p>What the reports say, in plain sentences. The figures are the ones you would see in Reports.</p></div>
       {!story ? <div className="empty">There is not enough data for a story yet.</div> : <>
         <div className="row org-bar"><div className="seg" role="group" aria-label="Story">{tabs.map((t) => <button key={t.id} aria-pressed={t === story} className={`btn ${t === story ? "primary" : ""}`} onClick={() => setTab(t.id)}>{t.title}</button>)}</div>
           <span className="spacer" /><button className="btn small ghost" onClick={() => go("reports")}>Open Reports</button></div>

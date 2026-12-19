@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { Bookmark, Download, Play, Sparkles, Trash2 } from "lucide-react";
 import { api, fmtInr } from "../api";
@@ -42,7 +43,7 @@ export default function Reports() {
   return (
     <>
       <div className="page-head">
-        <h1>Reports</h1>
+        <h1>{say("Reports")}</h1>
         <p>Every number is worked out from the HR record and the process history when you press Run, and opens to the rows behind it.
           {cat.scope.includes("*") ? "" : ` You see your own departments only (${cat.scope.join(", ")}).`}
           {cat.access.sees_names ? "" : " Names are hidden for your role."}</p>

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { Check, Lock } from "lucide-react";
 import { api } from "../api";
@@ -19,7 +20,7 @@ export default function Journeys() {
   const tabs = [["mine", "My journeys"], ...(data.team ? [["team", `People I look after (${data.numbers.live})`]] : []), ["start", "Start one"]];
   return (
     <>
-      <div className="page-head"><h1>Journeys</h1><p>Short plans for the moments that matter: a new job, a new team, a new child. Everyone sees what is next and whose turn it is.</p></div>
+      <div className="page-head"><h1>{say("Journeys")}</h1><p>Short plans for the moments that matter: a new job, a new team, a new child. Everyone sees what is next and whose turn it is.</p></div>
       <div className="tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}</div>
       {tab === "mine" && (data.mine.length ? data.mine.map((j: any) => <Trail key={j.id} j={j} act={act} mine />) : <div className="empty">You are not on a journey. You can start one yourself.</div>)}
       {tab === "team" && <>

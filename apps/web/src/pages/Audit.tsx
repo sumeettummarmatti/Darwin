@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useState } from "react";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { api } from "../api";
@@ -19,7 +20,7 @@ export default function Audit() {
   return (
     <>
       <div className="page-head">
-        <h1>History log</h1>
+        <h1>{say("History log")}</h1>
         <p>Everything HR Autopilot did, in order. Each entry is locked to the one before, so a secret edit gets caught.</p>
       </div>
       <section className="panel panel-pad row" style={{ marginBottom: 16, gap: 16 }}>

@@ -1,3 +1,4 @@
+import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { api, fmtTime } from "../api";
 import { useApp } from "../context";
@@ -31,7 +32,7 @@ export default function People({ arg }: { arg: string | null }) {
   return (
     <>
       <div className="page-head">
-        <h1>People</h1>
+        <h1>{say("People")}</h1>
         <p>Find anyone in {structure?.company?.name || "the company"}: their job, team and manager. Personal details are shown only to the people who need them.</p>
       </div>
       <div className="split">
