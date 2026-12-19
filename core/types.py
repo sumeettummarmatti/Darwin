@@ -16,6 +16,7 @@ class Principal:
     roles: list[str] = field(default_factory=list)
     org_units: list[str] = field(default_factory=list)
     on_behalf_of: "Principal | None" = None
+    person_id: str | None = None                # the employee record this user is, if any
 
     @property
     def label(self) -> str:

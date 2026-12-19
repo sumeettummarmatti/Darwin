@@ -110,6 +110,11 @@ class HumanQueue:
         if context_hash_seen != item["context_hash"]:
             raise QueueError("stale context: the packet changed after it was displayed — reload before deciding", 409)
 
+        # A task addressed to one person (e.g. "write your self review") is theirs alone, whatever roles others hold.
+        assignee = (item.get("packet") or {}).get("assignee_person")
+        if assignee and approver.person_id != assignee:
+            raise QueueError("this task is addressed to another person", 403)
+
         roles_required = item["approver_roles"]
         mode = "any_of"
         if item["kind"] == "reserved" and item.get("action"):
