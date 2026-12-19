@@ -1,0 +1,87 @@
+# Reports (Round 2, module `reports`).
+#
+# Which standard reports exist, what each may be grouped and filtered by, who may open them, which
+# columns only HR sees, the smallest group a sensitive number may be shown for, and the age buckets
+# for open approvals. The API, the "ask a question" checker and the screen read every one of these;
+# none is written in Python or in a prompt.
+#
+# Small-group suppression: a rate about people (attrition, leave taken) for a group smaller than
+# k_min could point at one person, so it shows "too few to show" and its rows cannot be opened.
+pack: reports
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Standard reports, their allowed groupings and filters, who sees names, and small-group suppression.
+
+defaults:
+  report: null
+  group_size: null
+  role: null
+  age_hours: null
+
+tables:
+  # The smallest group a suppressed report shows a number for.
+  k_min: { default: 5 }
+  # Reports whose numbers are about individual people's behaviour are suppressed for small groups.
+  suppress_small_groups: { attrition: true, leave_usage: true, default: false }
+
+  # The report catalogue. `dimensions`: what it can be grouped by. `filters`: what can narrow it.
+  # This is also the allow-list for "ask a question": the AI may only name what is here.
+  reports:
+    headcount:       { title: "Headcount",                     dimensions: [department, location, grade], filters: [department, location, grade] }
+    movements:       { title: "Joiners and leavers by month",  dimensions: [],                            filters: [department, location, grade, date_from, date_to] }
+    attrition:       { title: "Attrition",                     dimensions: [department, location, grade], filters: [department, location, grade, date_from, date_to] }
+    leave_usage:     { title: "Leave taken",                   dimensions: [department, location, grade], filters: [department, location, grade, date_from, date_to] }
+    exit_fnf:        { title: "Exit settlement (F&F) on time", dimensions: [],                            filters: [department, date_from, date_to] }
+    onboarding_time: { title: "Time to get a joiner ready",    dimensions: [department, location, grade], filters: [department, location, grade, date_from, date_to] }
+    open_approvals:  { title: "Open approvals by age",         dimensions: [],                            filters: [] }
+    automation_cost: { title: "Automation and cost per process", dimensions: [],                          filters: [] }
+
+  # Who may open the Reports screen at all. Everyone else is refused with this rule.
+  may_view: { roles: [hr_head, hr_business_partner, hr_ops, finance_controller, dept_head, legal] }
+  # Who sees people's names in the rows behind a number. Everyone else sees the row without the name.
+  full_rows: { hr_head: true, hr_business_partner: true, hr_ops: true }
+  masked_columns: { columns: [name] }
+
+  # Open approvals: upper bound in hours for each age bucket, oldest last.
+  approval_age_hours: { under_a_day: 24, one_to_three_days: 72, three_to_seven_days: 168 }
+
+derive:
+  - id: RP-001
+    name: k_min
+    expr: "lookup('k_min', 'default')"
+  - id: RP-002
+    name: report_known
+    when: "report != None"
+    expr: "in_table('reports', report)"
+  - id: RP-003
+    name: show_number
+    when: "group_size != None"
+    expr: "group_size >= k_min or not lookup('suppress_small_groups', report)"
+  - id: RP-004
+    name: may_view
+    when: "role != None"
+    expr: "role in lookup('may_view', 'roles')"
+  - id: RP-005
+    name: sees_names
+    when: "role != None"
+    expr: "in_table('full_rows', role)"
+  - id: RP-006
+    name: age_bucket
+    when: "age_hours != None"
+    expr: "'under_a_day' if age_hours < lookup('approval_age_hours', 'under_a_day') else ('one_to_three_days' if age_hours < lookup('approval_age_hours', 'one_to_three_days') else ('three_to_seven_days' if age_hours < lookup('approval_age_hours', 'three_to_seven_days') else 'over_a_week'))"
+
+tests:
+  - { given: { report: attrition, group_size: 3 }, expect: { show_number: false }, name: "attrition for three people is too few to show" }
+  - { given: { report: attrition, group_size: 5 }, expect: { show_number: true }, name: "attrition at k_min is shown" }
+  - { given: { report: leave_usage, group_size: 4 }, expect: { show_number: false }, name: "leave taken by four people is too few to show" }
+  - { given: { report: headcount, group_size: 1 }, expect: { show_number: true }, name: "a headcount is not about behaviour: shown even for one" }
+  - { given: { report: salaries }, expect: { report_known: false }, name: "a report not in the catalogue is unknown" }
+  - { given: { report: attrition }, expect: { report_known: true, k_min: 5 } }
+  - { given: { role: dept_head }, expect: { may_view: true, sees_names: false }, name: "a department head sees numbers, not names" }
+  - { given: { role: hr_business_partner }, expect: { may_view: true, sees_names: true } }
+  - { given: { role: employee }, expect: { may_view: false, sees_names: false }, name: "an employee cannot open reports" }
+  - { given: { age_hours: 5 }, expect: { age_bucket: under_a_day } }
+  - { given: { age_hours: 50 }, expect: { age_bucket: one_to_three_days } }
+  - { given: { age_hours: 100 }, expect: { age_bucket: three_to_seven_days } }
+  - { given: { age_hours: 400 }, expect: { age_bucket: over_a_week } }

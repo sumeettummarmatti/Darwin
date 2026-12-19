@@ -1,0 +1,109 @@
+# Workforce planning (Round 2, module `workforce`). SYNTHETIC plan and cost figures.
+#
+# The approved headcount plan per department per quarter, the yearly cost of a person by grade band,
+# who may ask for more headcount and how many at once. The gap, the cost of the gap and the cost of a
+# request are computed here by rule; the API and the screen only read the answers.
+#
+# Approving a headcount request is reserved (headcount.approve: department head, then finance).
+pack: workforce
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Planned headcount per department and quarter, cost per grade band, and headcount request limits.
+
+defaults:
+  department: null
+  quarter: null
+  grade: null
+  headcount: null
+  actual: null
+  open_requisitions: 0
+  pending_exits: 0
+  role: null
+
+tables:
+  # Planned headcount: department → quarter → people. "default" covers quarters not listed.
+  planned_headcount:
+    ENG:     { "2026-Q3": 14, "2026-Q4": 16, "2027-Q1": 18, "2027-Q2": 19, default: 19 }
+    DATA:    { "2026-Q3": 10, "2026-Q4": 12, "2027-Q1": 13, "2027-Q2": 13, default: 13 }
+    PRODUCT: { "2026-Q3": 10, "2026-Q4": 11, "2027-Q1": 11, "2027-Q2": 12, default: 12 }
+    FIN:     { "2026-Q3": 9,  "2026-Q4": 9,  "2027-Q1": 10, "2027-Q2": 10, default: 10 }
+    SALES:   { "2026-Q3": 11, "2026-Q4": 12, "2027-Q1": 13, "2027-Q2": 14, default: 14 }
+    OPS:     { "2026-Q3": 9,  "2026-Q4": 10, "2027-Q1": 10, "2027-Q2": 10, default: 10 }
+  # Grade → band, and the fully loaded yearly cost of one person in each band (₹, synthetic).
+  grade_band: { L1: junior, L2: junior, L3: mid, L4: mid, L5: senior, L6: lead, L7: lead }
+  band_cost_inr_per_year: { junior: 650000, mid: 1400000, senior: 2600000, lead: 4200000 }
+  band_labels: { junior: "Junior (L1–L2)", mid: "Mid (L3–L4)", senior: "Senior (L5)", lead: "Lead (L6–L7)" }
+  # The grade a gap is costed at when nobody has said which grade will be hired.
+  gap_costed_at_grade: { ENG: L4, DATA: L4, PRODUCT: L4, default: L3 }
+  # Who may ask for headcount, who may open the plan, and the size of one request.
+  may_request: { roles: [dept_head, hr_head, hr_business_partner] }
+  may_view: { roles: [dept_head, hr_head, hr_business_partner, finance_controller] }
+  request_limits: { min: 1, max: 10 }
+
+derive:
+  - id: WF-001
+    name: planned
+    when: "department != None and quarter != None"
+    expr: "get(lookup('planned_headcount', department, None), quarter, get(lookup('planned_headcount', department, None), 'default', 0))"
+  # Gap: planned minus the people who will still be here (actual less those leaving), less posts already approved.
+  - id: WF-002
+    name: gap
+    when: "actual != None and department != None and quarter != None"
+    expr: "planned - (actual - pending_exits) - open_requisitions"
+  - id: WF-003
+    name: gap_to_fill
+    when: "actual != None and department != None and quarter != None"
+    expr: "max(gap, 0)"
+  - id: WF-004
+    name: gap_cost_inr_per_year
+    when: "actual != None and department != None and quarter != None"
+    expr: "gap_to_fill * lookup('band_cost_inr_per_year', lookup('grade_band', lookup('gap_costed_at_grade', department)))"
+  - id: WF-005
+    name: band
+    when: "grade != None and in_table('grade_band', grade)"
+    expr: "lookup('grade_band', grade)"
+  - id: WF-006
+    name: cost_inr_per_head_per_year
+    when: "grade != None and in_table('grade_band', grade)"
+    expr: "lookup('band_cost_inr_per_year', band)"
+  - id: WF-007
+    name: request_cost_inr_per_year
+    when: "grade != None and in_table('grade_band', grade) and headcount != None"
+    expr: "headcount * cost_inr_per_head_per_year"
+  - id: WF-008
+    name: may_request
+    when: "role != None"
+    expr: "role in lookup('may_request', 'roles')"
+  - id: WF-009
+    name: may_view
+    when: "role != None"
+    expr: "role in lookup('may_view', 'roles')"
+
+guards:
+  - id: WF-G01
+    when: "headcount != None"
+    assert: "headcount >= lookup('request_limits', 'min') and headcount <= lookup('request_limits', 'max')"
+    error: "A headcount request must be for between 1 and 10 people; split a larger ask into separate requests"
+  - id: WF-G02
+    when: "headcount != None"
+    assert: "department != None and in_table('planned_headcount', department)"
+    error: "A headcount request needs a department that has a plan"
+  - id: WF-G03
+    when: "grade != None"
+    assert: "in_table('grade_band', grade)"
+    error: "Unknown grade"
+
+tests:
+  - { given: { department: ENG, quarter: "2026-Q4" }, expect: { planned: 16 }, name: "plan is read per department per quarter" }
+  - { given: { department: ENG, quarter: "2029-Q1" }, expect: { planned: 19 }, name: "a quarter beyond the plan uses the department default" }
+  - { given: { department: ENG, quarter: "2026-Q4", actual: 12, pending_exits: 1, open_requisitions: 2 }, expect: { gap: 3, gap_to_fill: 3, gap_cost_inr_per_year: 4200000 }, name: "pending exits widen the gap; approved posts close it" }
+  - { given: { department: FIN, quarter: "2026-Q4", actual: 12 }, expect: { gap: -3, gap_to_fill: 0, gap_cost_inr_per_year: 0 }, name: "over plan costs nothing to fill" }
+  - { given: { grade: L5, headcount: 2, department: ENG }, expect: { band: senior, request_cost_inr_per_year: 5200000 } }
+  - { given: { grade: L3, headcount: 11, department: ENG }, expect_error: "between 1 and 10" }
+  - { given: { grade: L3, headcount: 0, department: ENG }, expect_error: "between 1 and 10" }
+  - { given: { grade: L3, headcount: 2, department: MARKETING }, expect_error: "department that has a plan" }
+  - { given: { grade: L9 }, expect_error: "Unknown grade" }
+  - { given: { role: dept_head }, expect: { may_request: true, may_view: true } }
+  - { given: { role: finance_controller }, expect: { may_request: false, may_view: true }, name: "finance approves headcount but does not ask for it" }
+  - { given: { role: employee }, expect: { may_request: false, may_view: false } }
