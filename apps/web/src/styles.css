@@ -307,3 +307,18 @@ details.more > summary:hover { color: var(--ink); }
 .dot-b-system { background: #f1f3f7; border: 1.5px solid #8c97ad; }
 .dot-b-person { background: var(--seal); }
 .dot-b-route { background: var(--seal-soft); border: 1.5px dashed var(--seal); }
+
+/* ── home and search ───────────────────────────────────────────────────── */
+.finder { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 220px; max-width: 360px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--muted); }
+.finder:focus-within { border-color: var(--agent); }
+.finder input { flex: 1; min-width: 0; border: 0; padding: 7px 0; background: none; color: var(--ink); outline: none; font-size: 14px; }
+.finder-hits { position: absolute; top: calc(100% + 6px); left: 0; right: 0; min-width: 300px; z-index: 30; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 12px 32px rgba(24, 32, 58, 0.16); }
+.finder-hits button, .home-tile { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); cursor: pointer; padding: 9px 10px; border-radius: var(--r-sm); }
+.finder-hits button.at, .finder-hits button:hover, .home-tile:hover { background: var(--agent-soft); }
+.finder-hits svg, .home-tile svg { flex-shrink: 0; margin-top: 2px; color: var(--agent); }
+.finder-hits button > span, .home-tile > span { display: flex; flex-direction: column; }
+.home-waiting { margin: var(--s-4) 0 var(--s-6); }
+.home-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line-2); background: none; color: var(--ink); padding: 11px 0; cursor: pointer; }
+.home-row:hover { color: var(--agent); }
+.home-group { margin-bottom: var(--s-5); }
+.home-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px var(--s-4); margin: 0 -10px; }

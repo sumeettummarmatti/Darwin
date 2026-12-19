@@ -1,0 +1,50 @@
+// What each page is for, in plain words. The home screen and the search box both read this list,
+// so a page is described once. Access is decided elsewhere (App.tsx and the server), never here.
+export type Feature = { about: string; words: string };
+
+export const FEATURES: Record<string, Feature> = {
+  story: { about: "A short tour of what HR Autopilot does", words: "help guide tour begin demo" },
+  overview: { about: "What ran, what was blocked and what it cost", words: "numbers cost savings metrics" },
+  inbox: { about: "Decisions waiting for you", words: "approve reject pending requests tasks sign off" },
+  chat: { about: "Ask HR anything, or book leave", words: "leave holiday balance question assistant resign helpdesk" },
+  "teams-preview": { about: "The same assistant inside Microsoft Teams", words: "microsoft teams message card" },
+  "hiring-pipeline": { about: "From a hiring request to an accepted offer", words: "recruitment candidate interview offer requisition applicant" },
+  talent: { about: "Reach people who never applied, fairly", words: "sourcing candidates outreach consent" },
+  careers: { about: "Open jobs, and how to apply", words: "job vacancy apply resume cv" },
+  people: { about: "Find a colleague and see their record", words: "employee directory profile phone bank pan" },
+  "org-chart": { about: "Who reports to whom", words: "manager team structure hierarchy" },
+  performance: { about: "Goals, reviews and improvement plans", words: "goal rating review feedback appraisal pip calibration" },
+  career: { about: "Your next role and the skills it needs", words: "promotion growth skill learning move" },
+  "exit-cases": { about: "Everyone who is leaving, and what is holding them up", words: "resignation termination settlement fnf f&f notice relieving" },
+  "exit-tasks": { about: "Your team's part in each exit", words: "clearance laptop access card handover" },
+  grievance: { about: "Raise a concern, with or without your name", words: "complaint harassment posh anonymous whistleblower grievance" },
+  pulse: { about: "Short surveys, answered in a minute", words: "survey engagement mood poll" },
+  "feedback-insights": { about: "Themes in what people are telling us", words: "sentiment trend feedback theme" },
+  reports: { about: "Build a report, or ask for one in words", words: "headcount attrition csv export analytics" },
+  workforce: { about: "Planned people against people today", words: "headcount budget plan hiring cost" },
+  approvals: { about: "Who approves what, and in which order", words: "hierarchy approver chain delegate" },
+  state_rules: { about: "Leave, PF, gratuity and dues, state by state", words: "pf gratuity law statutory haryana karnataka dubai leave" },
+  policies: { about: "Every HR rule, its tests and its history", words: "policy notice period rule version" },
+  workflows: { about: "The steps of each process, as blocks", words: "process builder step automation" },
+  "people-import": { about: "Bring people in from a spreadsheet", words: "upload csv excel bulk employees" },
+  governance: { about: "Test the limits, or stop everything", words: "pause emergency stop ai provider security" },
+  privacy: { about: "What the AI was shown, and what gets deleted", words: "dpdp personal data delete mask" },
+  audit: { about: "Who did what, when and why", words: "audit trail log tamper" },
+  runs: { about: "Follow any process step by step", words: "workflow onboarding status progress" },
+};
+
+// Every word typed must start a word in the page's name, description or extra words. Matches in the name come first.
+export function findFeatures<T extends { id: string; label: string }>(pages: T[], query: string): T[] {
+  const typed = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!typed.length) return pages;
+  const starts = (text: string, word: string) => text.toLowerCase().split(/[\s,.]+/).some((w) => w.startsWith(word));
+  return pages
+    .map((page) => {
+      const f = FEATURES[page.id] || { about: "", words: "" };
+      const score = typed.map((w) => (starts(page.label, w) ? 3 : starts(f.words, w) ? 2 : starts(f.about, w) ? 1 : 0));
+      return { page, score: score.includes(0) ? 0 : score.reduce((a: number, b) => a + b, 0) };
+    })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((r) => r.page);
+}

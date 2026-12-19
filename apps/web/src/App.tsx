@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Blocks as BlocksIcon, BookOpenText, ChevronDown, ChevronRight, Clock3, FileCheck2, Gauge, Inbox as InboxIcon, Landmark, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
+import { Blocks as BlocksIcon, BookOpenText, ChevronDown, ChevronRight, Clock3, FileCheck2, Gauge, Home as HomeIcon, Inbox as InboxIcon, Landmark, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
 import { api, fmtTime } from "./api";
 import { Ctx, PageAccess, Session, User } from "./context";
 import { usePoll } from "./hooks";
+import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import Story from "./pages/Story";
 import Runs from "./pages/Runs";
@@ -17,6 +18,7 @@ import Workflows from "./pages/Workflows";
 import Login from "./pages/Login";
 import { ProviderKey } from "./components/ProviderKey";
 import { PageBoundary } from "./components/PageBoundary";
+import { Finder } from "./components/Finder";
 import { WhyNot } from "./components/WhyNot";
 import { MODULES, NAV_GROUPS, NavGroup } from "./modules";
 
@@ -25,6 +27,7 @@ type NavItem = { id: string; label: string; icon: any; group: NavGroup; order: n
 // Built-in pages. Who sees each one is decided by the rbac pack (page_roles), not here.
 // `group` and `order` place them in the menu alongside the module pages from modules.ts.
 const PAGES: NavItem[] = [
+  { id: "home", label: "Home", icon: HomeIcon, group: "Home", order: 5 },
   { id: "story", label: "Start here", icon: BookOpenText, group: "Home", order: 10 },
   { id: "overview", label: "Dashboard", icon: Gauge, group: "Home", order: 20 },
   { id: "inbox", label: "Approvals", icon: InboxIcon, group: "Home", order: 30 },
@@ -119,7 +122,7 @@ export default function App() {
 
   const users: User[] = boot?.users || [];
   const user = session?.user as User;
-  const mine = (queue || []).filter((q) => user && q.approver_roles.some((r: string) => user.roles.includes(r))).length;
+  const mine = (queue || []).filter((q) => q.can_decide).length;
 
   const ctx = useMemo(() => ({ user, users, setUser, session: session as Session, signOut, boot, reloadBoot, go, toast }),
     [user, users, setUser, session, signOut, boot, reloadBoot, go, toast]);
@@ -168,7 +171,7 @@ export default function App() {
     .filter((s) => s.items.length > 0);
   const known = all.find((p) => p.id === page);
   const refused = known && !access(page).allowed ? access(page) : null;
-  const Page = ({ overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
+  const Page = ({ home: Home, overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
     policies: Policies, privacy: Privacy, audit: Audit, talent: Talent, workflows: Workflows } as Record<string, any>)[page]
     || MODULES.find((m) => m.id === page)?.component || Story;
 
@@ -221,6 +224,7 @@ export default function App() {
               </label>
             )}
             <button className="btn small ghost" onClick={signOut}><LogOut size={14} /> Sign out</button>
+            <Finder pages={nav} go={go} />
             <span className="grow" />
             <span className="clock"><Clock3 size={15} /> {fmtTime(boot.clock)}</span>
             <button className="btn small" onClick={() => advance(1)}>+1 day</button>
@@ -232,7 +236,7 @@ export default function App() {
             <PageBoundary page={page}>
               {refused
                 ? <WhyNot access={refused} label={known!.label} onHome={() => go(current.home)} />
-                : <Page arg={arg} />}
+                : <Page arg={arg} pages={nav} />}
             </PageBoundary>
           </main>
         </div>
