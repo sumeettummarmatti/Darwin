@@ -71,8 +71,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Private facts and the history log**: `pdp.evaluate` logs every fact. For a private one call `evaluate_quietly`
   (`_quiet_rules.py`), and never put it in workflow inputs or event payloads, which are logged too.
   `test_private_facts_stay_out_of_the_log.py` reads the whole log.
-- **What goes through the kernel**: pay, pay review, leave, expenses, check-in and exits. Tickets, the feed, journeys, joiner
-  answers, one-to-ones, referrals, succession and letters write their own tables directly, with a history entry. Say so if asked.
+- **What goes through the kernel**: pay, pay review, leave, expenses, check-in, exits, journeys, succession and letters (the
+  last three with `_kernel_record.py`). Tickets, the feed, joiner answers, one-to-ones and referrals write their own tables directly, with a history entry. Say so if asked.
 - **Data requests**: a new table with personal data needs a line in `_own_records.py`.
 
 ## How to test and push
