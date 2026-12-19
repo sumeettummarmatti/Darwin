@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Inbox as InboxIcon, Landmark, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, Users } from "lucide-react";
+import { Blocks as BlocksIcon, BookOpenText, ChevronDown, ChevronRight, Clock3, FileCheck2, Gauge, Inbox as InboxIcon, Landmark, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
 import { api, fmtTime } from "./api";
 import { Ctx, PageAccess, Session, User } from "./context";
 import { usePoll } from "./hooks";
@@ -18,22 +18,46 @@ import Login from "./pages/Login";
 import { ProviderKey } from "./components/ProviderKey";
 import { PageBoundary } from "./components/PageBoundary";
 import { WhyNot } from "./components/WhyNot";
-import { MODULES } from "./modules";
+import { MODULES, NAV_GROUPS, NavGroup } from "./modules";
+
+type NavItem = { id: string; label: string; icon: any; group: NavGroup; order: number };
 
 // Built-in pages. Who sees each one is decided by the rbac pack (page_roles), not here.
-const PAGES: { id: string; label: string; icon: any; group?: string }[] = [
-  { id: "story", label: "Start here", icon: BookOpenText },
-  { id: "overview", label: "Dashboard", icon: Gauge },
-  { id: "runs", label: "Processes", icon: LayoutList, group: "Work" },
-  { id: "inbox", label: "Approvals", icon: InboxIcon },
-  { id: "chat", label: "Chat", icon: MessagesSquare },
-  { id: "talent", label: "Hiring", icon: Users },
-  { id: "governance", label: "Safety controls", icon: Landmark, group: "Safety" },
-  { id: "workflows", label: "Workflows", icon: BlocksIcon },
-  { id: "policies", label: "Rules", icon: FileCheck2 },
-  { id: "privacy", label: "Privacy", icon: ScanEye },
-  { id: "audit", label: "History log", icon: ScrollText },
+// `group` and `order` place them in the menu alongside the module pages from modules.ts.
+const PAGES: NavItem[] = [
+  { id: "story", label: "Start here", icon: BookOpenText, group: "Home", order: 10 },
+  { id: "overview", label: "Dashboard", icon: Gauge, group: "Home", order: 20 },
+  { id: "inbox", label: "Approvals", icon: InboxIcon, group: "Home", order: 30 },
+  { id: "chat", label: "Chat", icon: MessagesSquare, group: "Home", order: 40 },
+  { id: "talent", label: "Fair sourcing", icon: UserSearch, group: "Lifecycle", order: 20 },
+  { id: "policies", label: "Rules", icon: FileCheck2, group: "Configure", order: 30 },
+  { id: "workflows", label: "Workflows", icon: BlocksIcon, group: "Configure", order: 40 },
+  { id: "governance", label: "Safety controls", icon: Landmark, group: "Trust", order: 10 },
+  { id: "privacy", label: "Privacy", icon: ScanEye, group: "Trust", order: 20 },
+  { id: "audit", label: "History log", icon: ScrollText, group: "Trust", order: 30 },
+  { id: "runs", label: "Processes", icon: LayoutList, group: "Trust", order: 40 },
 ];
+
+// Which menu sections a viewer has folded away, remembered per person in this browser.
+// With nothing saved, sections start open on a wide screen and folded on a phone, where the menu sits above the page.
+// Storage can be blocked (private mode, strict settings): then the same default applies.
+const collapsedKey = (userId: string) => `hr-autopilot.nav.collapsed.${userId}`;
+function loadCollapsed(userId: string): string[] {
+  const byDefault = window.matchMedia("(max-width: 760px)").matches ? [...NAV_GROUPS] : [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(collapsedKey(userId)) || "null");
+    return Array.isArray(saved) ? saved : byDefault;
+  } catch {
+    return byDefault;
+  }
+}
+function saveCollapsed(userId: string, groups: string[]) {
+  try {
+    window.localStorage.setItem(collapsedKey(userId), JSON.stringify(groups));
+  } catch {
+    // Not remembered; the menu still works for this visit.
+  }
+}
 
 function parseHash(): [string, string | null] {
   const [page, arg] = window.location.hash.replace(/^#\/?/, "").split("/");
@@ -66,6 +90,16 @@ export default function App() {
   }, []);
   const signedInAs = session?.user.id;
   useEffect(() => { if (signedInAs) reloadBoot(); }, [signedInAs, reloadBoot]);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  useEffect(() => { if (signedInAs) setCollapsed(loadCollapsed(signedInAs)); }, [signedInAs]);
+  const toggleGroup = useCallback((group: string) => {
+    if (!signedInAs) return;
+    setCollapsed((prev) => {
+      const next = prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group];
+      saveCollapsed(signedInAs, next);
+      return next;
+    });
+  }, [signedInAs]);
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
     window.addEventListener("hashchange", onHash);
@@ -126,32 +160,49 @@ export default function App() {
     const allowed = current.full_access || !mod?.roles || mod.roles.some((r) => user.roles.includes(r));
     return { allowed, needs_roles: mod?.roles };
   };
-  const all = [...PAGES, ...MODULES];
+  const all: NavItem[] = [...PAGES, ...MODULES];
   const nav = all.filter((p) => access(p.id).allowed);
+  // One menu section per group, in NAV_GROUPS order; empty sections (nothing this viewer may open) are left out.
+  const sections = NAV_GROUPS
+    .map((group) => ({ group, items: nav.filter((p) => p.group === group).sort((a, b) => a.order - b.order) }))
+    .filter((s) => s.items.length > 0);
   const known = all.find((p) => p.id === page);
   const refused = known && !access(page).allowed ? access(page) : null;
   const Page = ({ overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
     policies: Policies, privacy: Privacy, audit: Audit, talent: Talent, workflows: Workflows } as Record<string, any>)[page]
     || MODULES.find((m) => m.id === page)?.component || Story;
 
-  let lastGroup: string | undefined;
   return (
     <Ctx.Provider value={ctx}>
       <div className="shell">
         <nav className="nav" aria-label="Main">
           <div className="brand"><span className="wordmark">HR Autopilot</span></div>
-          {nav.map((p) => {
-            const header = p.group && p.group !== lastGroup ? <div key={p.group} className="section">{p.group}</div> : null;
-            if (p.group) lastGroup = p.group;
-            const Icon = p.icon;
+          {sections.map(({ group, items }) => {
+            // The section holding the open page never folds away, so you can always see where you are.
+            const holdsCurrent = items.some((p) => p.id === page);
+            const open = holdsCurrent || !collapsed.includes(group);
+            const listId = `nav-${group.toLowerCase()}`;
             return (
-              <span key={p.id} style={{ display: "contents" }}>
-                {header}
-                <button className={page === p.id ? "active" : ""} onClick={() => go(p.id)} aria-current={page === p.id ? "page" : undefined}>
-                  <Icon size={17} /> {p.label}
-                  {p.id === "inbox" && mine > 0 && <span className="count">{mine}</span>}
+              <div key={group} className="nav-group">
+                <button className="section" onClick={() => toggleGroup(group)} aria-expanded={open} aria-controls={listId}
+                  disabled={holdsCurrent} title={holdsCurrent ? "The page you are on is in this section" : undefined}>
+                  {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {group}
+                  {!open && group === "Home" && mine > 0 && <span className="count">{mine}</span>}
                 </button>
-              </span>
+                {open && (
+                  <div id={listId} className="nav-items">
+                    {items.map((p) => {
+                      const Icon = p.icon;
+                      return (
+                        <button key={p.id} className={page === p.id ? "active" : ""} onClick={() => go(p.id)} aria-current={page === p.id ? "page" : undefined}>
+                          <Icon size={17} /> {p.label}
+                          {p.id === "inbox" && mine > 0 && <span className="count">{mine}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
           <div className="foot">

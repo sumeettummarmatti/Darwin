@@ -41,6 +41,34 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 
 - (start here)
 
+### Round 2 overnight build (2026-12-19)
+
+**Shipped**, each with tests, a demo seed and a screen (files per module: README, "Round 2 modules")
+
+- **Exit v2**: resignation and involuntary cases, clearance cards per team, F&F clock with reminders.
+- **Performance and PIP**: goals, sourced feedback summary, ratings by people only, calibration, improvement plans that can hand over one involuntary exit.
+- **Org, directory, importer**: multi-entity org tree, role-based field hiding with logged reveal, re-runnable import.
+- **Recruitment and careers site**: requisition to offer, rule score with résumé quotes, interview booking, hand-off to onboarding.
+- **Reports and workforce plan**: fixed catalogue, AI only picks a report and filters, small groups hidden, headcount requests.
+- **Approval chains and state rules**: edited on screen, checked against the reserved registry and statutory limits before going live.
+- **Speak up, pulse surveys, career paths**; **Teams bot** with a preview screen.
+- Menu grouped into Home, Lifecycle, Voice, Insights, Configure and Trust, folded sections remembered per person.
+
+**Core changes since `83fe9cc`**: eight `core:` commits (`d0fe2e1`, `d40786f`, `e5f18c5`, `2957170`, `9dc0a12`, `475114c`, `39642dc`, `b83cca8`), each with its reason in the README. `b027516` also changed `core/intents.py` in the same commit as a workflow, which breaks our own rule.
+
+**Decided** (D21 to D24 below).
+
+**Checked**: the 3-minute demo in `docs/TRY_IT.md` was driven through the API on a fresh seed, not clicked through in a browser.
+
+**Open**
+
+1. Landing now as separate changes, not in this version: the Approvals reject fix (decision options per reserved action) and chat intents v4 with its core hook.
+2. `docs/CORE_REQUESTS.md`: every row is still open. Main ones: a step that starts another workflow, waiting on a named person, pinning the chain version at run start, compensation for fan-out steps, a job hook for module sweeps, Teams token validation and outbound messages, and keeping the Speak up submit route out of access logs.
+3. Re-run the bench and fault corpus on Groq; `bench/results/groq.md` is still the old gate A.
+4. Add the Round 2 modules to `make bench`; they have no measured cost or automation rate.
+5. The seeded workforce plan is below today's headcount in every department (Engineering 16 planned, 38 here), so the screen never shows a gap to fill.
+6. `docs/evidence/` is still the Round 1 capture (96 tests).
+
 ---
 
 ## Status at a glance
@@ -51,7 +79,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 | **Next gate** | Real model provider + TBO's mock contracts; then re-run `make bench` and the fault corpus |
 | **Blocking unknowns** | Round deadlines · TBO volumes · TBO mock API contracts · real model provider for calibration |
 | **Kernel decision** | Own durable state machine on SQLite (D14); workflow format unchanged |
-| **Tests** | 96 passing (`make test`); `hrx validate` and `hrx test` green |
+| **Tests** | 225 test functions (`def test_`). Last full run, 2026-12-19, before merging `f6b120e`: one failure in `test_career.py`, which that commit fixes, and one `sqlite3.IntegrityError` while setting up `test_openings_listed`, which did not repeat when the file was re-run. Open: find its cause |
 
 ### Gate status
 
@@ -70,10 +98,10 @@ From `make bench`, sim profile, synthetic dataset (bench/results/latest.md). Rup
 
 | Workflow | ₹/run p50 | ₹/run p95 | Automation rate | Cycle time p50 | Escalation rate | Measured on |
 |---|---|---|---|---|---|---|
-| Onboarding | ₹0.0070 | ₹0.0225 | 98% | demo clock (not meaningful) | 11% | 9 runs |
-| Exit | ₹0.0073 | ₹0.0081 | 81% | demo clock | 0% | 8 runs |
+| Onboarding | ₹0.0046 | ₹0.0201 | 98% | demo clock (not meaningful) | 11% | 9 runs |
+| Exit | ₹0.0049 | ₹0.0057 | 81% | demo clock | 0% | 8 runs |
 | Leave | ₹0.0000 | ₹0.0000 | 90% | demo clock | 0% | 40 runs |
-| Helpdesk | ₹0.0024 | ₹0.0278 | 100% | demo clock | 0% | 32 runs |
+| Helpdesk | ₹0.0028 | ₹0.0278 | 100% | demo clock | 0% | 16 runs |
 
 **On Groq** (`python -m bench.run --profile groq`, 2026-11-20; bench/results/groq.md): 80 real model calls (75 on gpt-oss-20b, 5 escalated to gpt-oss-120b), provider-reported tokens, Groq list prices at ₹88/$, no simulator fallbacks.
 
@@ -93,7 +121,7 @@ From `make bench`, sim profile, synthetic dataset (bench/results/latest.md). Rup
 | Objection precision (upheld by human) | 100% of resolved (resolutions are mostly kernel read-back verifications) | bench |
 | Catch rate on fault corpus | 88% (rules); 88% (rules + model) | 16 planted, sim |
 | False-alarm rate on clean steps | 0% | 4 clean |
-| Cost overhead | 21% of run cost (cap: 8% of run budget) | bench |
+| Cost overhead | 2% of run cost (cap: 8% of run budget) | bench, sim |
 
 ## Decisions
 
@@ -121,6 +149,10 @@ Append-only. If a decision is reversed, add a new row rather than editing the ol
 | D18 | 2026-11-19 | Devil's Advocate model residue runs once per run, not before every irreversible step | Measured 46% of run spend with no catches on the sim provider; now 21%. Deterministic checks still run on every irreversible step | — |
 | D19 | 2026-11-19 | Deterministic vault tokens (keyed HMAC of field + value) | Lets the kernel link a new hire to a prior contractor record (duplicate laptop) without anything outside the vault seeing the PAN | — |
 | D20 | 2026-11-19 | Asset linkage uses a dedicated identity-key token, not the PAN token | Passing the PAN token to the asset system would itself breach purpose limitation | — |
+| D21 | 2026-12-19 | The reserved registry is the **minimum** for approval chains: a chain may add approvers and name people, never remove a required role | Chains are edited on screen by HR; the safeguard must not be editable there. Checked when the pack loads | — |
+| D22 | 2026-12-19 | Small-group threshold **k_min = 5** for Speak up, pulse surveys and reports, held in each policy pack | Below five, a number can point at one person | — |
+| D23 | 2026-12-19 | **Nothing can be decided from Teams**; cards link to the console | A decision needs the full context packet and a receipt bound to what the person saw | — |
+| D24 | 2026-12-19 | A career move needs the reporting manager, **then** the HR business partner (chain `career_default`) | The registry asks for the manager only; the chain adds HR | — |
 
 ---
 

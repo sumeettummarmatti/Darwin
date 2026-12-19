@@ -43,7 +43,7 @@ export default function Chat() {
     <>
       <div className="page-head">
         <h1>Chat</h1>
-        <p>Employees ask HR things here, like in Slack. Try one of the suggestions.</p>
+        <p>Employees ask HR things here, like in Microsoft Teams. Try one of the suggestions.</p>
       </div>
       <section className="panel chat">
         <div className="row panel-pad" style={{ paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>

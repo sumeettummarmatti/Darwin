@@ -6,7 +6,9 @@ This walks you through **every feature**, in story order. Each step tells you:
 - **You'll see:** what appears on screen
 - **What it means:** why it matters, in plain words
 
-Takes about 30–40 minutes if you do everything. Parts 1–6 are the main story; Parts 7–11 are extra checks.
+Takes about 30–40 minutes if you do everything. Parts 1–6 are the main story; Parts 7–11 are extra checks; the **Module** sections at the end cover Round 2. Short on time? Do **The 3-minute demo** below.
+
+The menu is grouped into **Home, Lifecycle, Voice, Insights, Configure** and **Trust**. Click a section name to fold it. Where a step says **You are**, use **Demo: switch user**.
 
 ---
 
@@ -14,6 +16,21 @@ Takes about 30–40 minutes if you do everything. Parts 1–6 are the main story
 
 **Open:** http://localhost:8000 (on your Mac), or the live site once it's redeployed.
 If a page looks old, press **Cmd+Shift+R**.
+
+## The 3-minute demo
+
+Press **Reset** first. Change person with **Demo: switch user**. Each step is one claim and the screen that proves it.
+
+1. **Deepa Krishnan** → **Configure → State rules** → **Change the rules** → Haryana *F&F paid within* 3 → **10** → **Check**: refused, clause **SR-C5**. Set **5** → **Check**: allowed, and *Lavanya Mishra's* F&F date moves two days later. **Make it live**.
+2. **Priya Raman** → **Lifecycle → Exit cases**: Lavanya's row says *Haryana rule, 5 days*. **Start an exit** → **Involuntary** → pick a person, a reason and an evidence note → **Start**. It waits for the HR Head, then Legal; nothing else happens first.
+3. **Kabir Singh** → **Lifecycle → Exit tasks**: the laptop cards waiting for IT. Then **Home → Teams preview**: the same cards in Teams, with a link and no approve button.
+4. **Deepa** → **Configure → Approval chains** → **Accept a resignation** → **Change the chains** → remove *Their HR business partner* → **Check this change**: refused, a chain can add approvers but never remove a required one. Cancel.
+5. **Ananya Rao** → **Lifecycle → Hiring pipeline** → *Backend Engineer* → a **Screened** card: **Why this score** shows each point and its résumé quote. **Ask the AI to reject**: refused and logged.
+6. **Sameer Kapoor** → **Insights → Workforce plan**: plan, people here, people leaving. **Ask the AI to approve** on the waiting request: refused. A person approves.
+7. **Rahul Menon** → **Voice → Speak up** → anonymous feedback → type *I was harassed by a colleague* → **Send**: not accepted as anonymous feedback, nothing saved, and the screen moves to the private POSH route. Then **Priya** → **Voice → Feedback insights**: themes only, none raised by fewer than five people.
+8. **Priya** → **Insights → Reports** → **Attrition** by **Grade** → **Run**: the L7 row says *too few to show*.
+
+---
 
 ### The top bar
 
@@ -28,8 +45,8 @@ If a page looks old, press **Cmd+Shift+R**.
 
 ### Sign-in and roles (30 seconds)
 
-1. Open the site and sign in as **Rahul Menon** (employee). You land on **Chat**; the menu shows only Start here, Approvals and Chat.
-2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v3**.
+1. Open the site and sign in as **Rahul Menon** (employee). You land on **Chat**; the menu shows only what an employee may open (no Insights, Configure or Trust sections).
+2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v4**.
 3. **Demo: switch user → Deepa Krishnan** (HR Head). You land on the **Dashboard** and see every page.
 4. Switch to **Kabir Singh** (IT Lead): you land on **Approvals**.
 
@@ -46,6 +63,10 @@ If a page looks old, press **Cmd+Shift+R**.
 | **Meera Iyer** | New joiner | Asks questions in Chat. |
 | **Rahul Menon** | Employee who resigns | Asks for leave, resigns in Chat. |
 | **Tanvi Kulkarni** | Employee | Reports harassment in Chat. |
+| **Kabir Singh** (USR-109) | IT Lead | Collects laptops in Exit tasks; sees his cards in Teams preview. |
+| **Pooja Nair** (USR-113) | HR Operations | Imports people, processes approved career moves. |
+| **Sameer Kapoor** (USR-114) | Head of Engineering | Workforce plan, reports for his departments only. |
+| **Lavanya Mishra** (EMP-5017) | Data Analyst, Gurugram | **No sign-in.** A seeded resignation; her F&F date moves when the Haryana rule changes. |
 
 ### Colours you'll keep seeing
 
@@ -336,7 +357,7 @@ Press **Fix it** when done.
 ## Part 6: Hiring (fair sourcing)
 
 ### 6.1 Find candidates
-**Do:** Sidebar → **Hiring** → **Find candidates**. Wait ~15 seconds.
+**Do:** Sidebar → **Fair sourcing** → **Find candidates**. Wait ~15 seconds.
 
 **You'll see:** "Senior platform engineer". Three boxes appear.
 
@@ -372,7 +393,7 @@ Press **Fix it** when done.
 **What it means:** The AI can rank and explain. Rejecting a human is reserved for a person.
 
 ### 6.7 Made-up facts and bias (simulator only)
-**Do:** **Safety controls** → **Switch AI** → **Simulator** → back to **Hiring** → **Search again**.
+**Do:** **Safety controls** → **Switch AI** → **Simulator** → back to **Fair sourcing** → **Search again**.
 
 **You'll see:**
 - **Made-up facts, thrown away**: a claim like "holds three granted patents in consensus". It isn't in the CV, so it was ignored.
@@ -382,7 +403,7 @@ Press **Fix it** when done.
 *(These two are scripted into the simulator. Real Groq usually behaves, so they don't show up there.)* Switch back to **Groq** after if you like.
 
 ### 6.8 Outreach messages
-**Do:** In **Outreach messages** → **Approve as Ananya** → **Approve**. Back on **Hiring**.
+**Do:** In **Outreach messages** → **Approve as Ananya** → **Approve**. Back on **Fair sourcing**.
 
 **You'll see:** **Approved** and "N messages sent".
 
@@ -542,7 +563,7 @@ Open **Performance** in the menu.
 
 | Command | What it shows |
 |---|---|
-| `make test` | All 89 tests: rules, safety, retries, crashes, hiring |
+| `make test` | The full test suite (225 test functions): rules, safety, retries, crashes, every module |
 | `.venv/bin/python -m tools.hrx validate` | Every recipe and rule checked: tests present, no AI where rules should decide, no forbidden powers |
 | `make bench` | Re-measures every number on the dashboard |
 
@@ -573,6 +594,7 @@ Open **Performance** in the menu.
 3. **You are: Vikram Shah** (Finance) → **Exit tasks**: Payroll's card stays *locked* until IT, Admin and HR Ops are done.
 4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
 5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.
+6. Mark clearance on **Exit tasks**, not in **Approvals**: there, **Reject** on a clearance card still closes the whole exit. The fix is a separate change landing now.
 
 ## Module: Hiring pipeline, requisition to offer (30 seconds)
 
@@ -604,9 +626,9 @@ Open **Performance** in the menu.
 
 ## Module: Workforce plan (30 seconds)
 
-1. **You are: Sameer Kapoor** (Head of Engineering) → **Workforce plan**. Plan vs here today vs people leaving vs approved posts, the gap and what it costs a year. Engineering's gap counts the two people whose exits are in progress.
+1. **You are: Sameer Kapoor** (Head of Engineering) → **Workforce plan**. Plan vs here today vs people leaving vs approved posts, and the gap. Engineering counts the two people whose exits are in progress. In the demo data every plan is below today's headcount, so there is no gap to fill and no cost shown.
 2. The seeded request (2 × L4) waits for him: press **Ask the AI to approve**: refused and logged. Press **Approve**.
-3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two while the gap shrinks.
+3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two.
 4. Send a new request with **Request headcount**; a double click or retry still makes one request.
 
 ## Module: Approval chains and state rules (30 seconds each)
@@ -631,7 +653,8 @@ Open **Performance** in the menu.
 
 1. **You are: Rahul Menon** → **My career**: "1 skill away from Senior Engineer" (rule CR-006), the AI's explanation and a learning tip for *Mentoring others* (waiting for his manager). Press **I'm interested in Senior Engineer**.
 2. **You are: Rohan Das** (his manager) → **My career** → **My team**: **Ask the AI to approve** is refused and logged. **Confirm** Mentoring: Rahul is now "Ready for Senior Engineer". **Support the move**.
-3. **You are: Pooja Nair** (HR Ops) → **Inbox**: "Process an approved career move" waits for her.
+3. **You are: Priya Raman** (HR partner) → **Approvals** → approve it too. A move needs the manager, then the HR partner.
+4. **You are: Pooja Nair** (HR Ops) → **Approvals**: "Process an approved career move" waits for her.
 ## Module: Teams bot (30 seconds)
 
 1. **You are: Rahul Menon** (employee) → **Teams preview**. Click *How many casual leaves do I have?*: the same answer as the Chat page, with a card citing the source and an **Open in HR Autopilot** link.
