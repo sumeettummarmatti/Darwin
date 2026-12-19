@@ -1,0 +1,39 @@
+# HR letters a person can make for themselves, straight from the record. A letter only repeats facts HR already holds.
+# The wording is fixed here, so no AI writes a letter that a bank or an embassy will rely on.
+pack: letters
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: The letters on offer, what each may say, and who may have one.
+
+defaults:
+  letter: null
+  status: active
+  has_pay: true
+  made_today: 0
+
+tables:
+  letters:
+    employment: { label: "Proof of employment", for: "A bank, a landlord or a school", text: "This is to confirm that {name} has worked at {company} since {joined} and holds the position of {role}, based in {city}." }
+    salary: { label: "Proof of salary", for: "A loan or a visa", text: "This is to confirm that {name} has worked at {company} since {joined} as {role}. The current basic salary is {basic} a month." }
+    address: { label: "Office address", for: "A bank account or a phone connection", text: "This is to confirm that {name}, {role}, works at the {city} office of {company}." }
+  # Which letters print pay. The rule below stops one when there is no pay on record.
+  prints_pay: { salary: true, default: false }
+  limits: { a_day: 10 }
+
+derive:
+  - { id: LT-001, name: prints_pay, when: "letter != None", expr: "lookup('prints_pay', letter)" }
+
+guards:
+  - { id: LT-G1, assert: "letter == None or in_table('letters', letter)", error: "choose a letter from the list" }
+  - { id: LT-G2, assert: "status == 'active'", error: "letters are for people who work here now; ask HR through the Helpdesk" }
+  - { id: LT-G3, assert: "letter == None or prints_pay == False or has_pay == True", error: "there is no salary on your record yet" }
+  - { id: LT-G4, assert: "made_today < lookup('limits', 'a_day')", error: "that is enough letters for one day" }
+
+tests:
+  - { name: "proof of employment", given: { letter: employment }, expect: { prints_pay: false } }
+  - { name: "proof of salary", given: { letter: salary }, expect: { prints_pay: true } }
+  - { name: "no pay on record", given: { letter: salary, has_pay: false }, expect_error: "no salary" }
+  - { name: "someone who has not joined", given: { letter: employment, status: pre_joining }, expect_error: "work here now" }
+  - { name: "a letter nobody wrote", given: { letter: praise }, expect_error: "from the list" }
+  - { name: "an eleventh letter", given: { letter: employment, made_today: 10 }, expect_error: "enough" }

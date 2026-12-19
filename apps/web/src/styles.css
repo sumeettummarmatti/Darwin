@@ -429,3 +429,6 @@ table.t th.num { text-align: right; }
 .goal-steps i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; } .goal-steps .done i { background: var(--ok); border-color: var(--ok); }
 .heir { padding: 10px 0; border-bottom: 1px solid var(--line-2); align-items: flex-start; } .heir-form { padding-top: 16px; border-top: 1px solid var(--line); max-width: 520px; }
 @media (min-width: 1081px) { .split.ticket-split > section { position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 128px); overflow-y: auto; } }
+.letter { padding: 40px 48px; font-size: 16.5px; line-height: 1.65; } .letter h2 { margin: 24px 0; } .letter p { max-width: 62ch; } .letter footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); }
+.stack > .ticket-list { align-self: stretch; }
+@media print { .nav, .tabs, .toast { display: none !important; } .shell, .split.ticket-split { display: block; } .content { padding: 0; } .letter { border: 0; } }
