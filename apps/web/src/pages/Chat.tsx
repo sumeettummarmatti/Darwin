@@ -67,7 +67,8 @@ export default function Chat() {
                     {m.meta.citations?.length > 0 && <span className="tag rule">Source: {m.meta.citations.map((c: any) => c.clause || humanize(c.field || "")).join(", ")}</span>}
                     {m.meta.tier !== undefined && <span className={`tag ${m.meta.tier ? "agent" : ""}`}>{m.meta.tier ? "Used AI" : "No AI needed"}</span>}
                     {m.meta.queue_id && <span className="tag seal">Passed to a person. The AI didn't read it.</span>}
-                    {m.meta.run_id && <button className="btn small ghost" onClick={() => go(`runs/${m.meta.run_id}`)}>Open the process</button>}
+                    {m.meta.link && <button className="btn small ghost" onClick={() => go(m.meta.link.route.replace(/^#\//, ""))}>{m.meta.link.label}</button>}
+                    {m.meta.run_id && m.meta.link?.route !== `#/runs/${m.meta.run_id}` && <button className="btn small ghost" onClick={() => go(`runs/${m.meta.run_id}`)}>Open the process</button>}
                   </div>
                 )}
               </div>
