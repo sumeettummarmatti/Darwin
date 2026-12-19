@@ -13,8 +13,8 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, tax choice (illustrative) | loans, arrears, proofs, cost dashboard |
 | Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget | variable pay, pay equity, total rewards |
-| Performance | goals, reviews, feedback, calibration | yes | continuous feedback, one-to-ones |
-| Talent | skills, development plans, succession | career, skills, learning suggestions | development plans, succession |
+| Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | continuous feedback |
+| Talent | skills, development plans, succession | career, skills, learning suggestions, development goals | succession |
 | Recruitment | requisition, jobs, screening, offers, insights | yes | referrals, hiring insights |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | smart forms, checking more documents |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
@@ -30,7 +30,7 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 before any AI call, cost per process, notice-first sourcing, and statutory checks on rule changes.
 
 **Last step:** an original helper bot that takes people to the right feature, respecting what their role may open.
-It matches against the page list in code first and asks a model only when that fails.
+Built as Pip. It matches against the page list in code and never asks a model.
 
 ## Also missing (strategist review, 19 December)
 Leave screen with team calendar and holidays, HR letters, policy acknowledgement, asset register, stand-in approver,

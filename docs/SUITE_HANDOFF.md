@@ -60,6 +60,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   short tour. No AI. To teach it a word, add the word to that page's `words` in `features.ts`.
 - **Chat and Teams** (`chat_answers_daily.py`, `intents.v5`, `teams.v2`): answers for the new pages, never with pay figures.
   Complaint wording is now checked before "resign", so "I was harassed and want to resign" goes to a person, privately.
+- **One-to-ones and development goals** (`OneToOnes.tsx`, `_one_to_one_service.py`, `one_to_ones.v1`): shared agenda and actions,
+  private notes only their author can read, goals the manager agrees to. HR cannot open a meeting.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
