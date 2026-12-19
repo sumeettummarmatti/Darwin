@@ -205,10 +205,10 @@ export function Packet({ item, onDecided }: { item: any; onDecided?: (result: an
               {item.decision_options.refusal ? ` ${item.decision_options.refusal}.` : ""}
             </div>
           )}
-          {!canDecide && item.decide_refusal && <div className="small muted">{item.decide_refusal}. Change "You are" at the top.</div>}
+          {!canDecide && item.decide_refusal && <div className="small muted">{item.decide_refusal}. Use "Demo: switch user" at the top.</div>}
           {!canDecide && !item.decide_refusal && <div className="small muted">{nextStep
             ? `This step is for ${nextStep.names.length ? nextStep.names.join(" or ") : `any ${role(nextStep.role)}`}${(chain.excluded_users || []).includes(user.id) ? ". Nobody approves their own request" : ""}.`
-            : `Only the ${nextRole ? role(nextRole) : item.approver_roles.map(role).join(" or ")} can decide this.`} Change "You are" at the top.</div>}
+            : `Only the ${nextRole ? role(nextRole) : item.approver_roles.map(role).join(" or ")} can decide this.`} Use "Demo: switch user" at the top.</div>}
           {p.clauses?.length > 0 && (
             <More label="Which rules were used">
               <div className="row small">{p.clauses.map((c: any) => <span key={c.pack} className="tag rule">{humanize(c.pack.split("@")[0])} {c.rule_ids?.join(", ")}</span>)}</div>

@@ -174,3 +174,8 @@ def test_no_get_route_tells_an_employee_about_a_pending_termination(client, logi
     for user in (RAHUL, OTHER_EMPLOYEE):
         login_as(user)
         assert leaks() == {}, user
+
+
+def test_mock_systems_are_not_open_without_sign_in(client, monkeypatch):
+    monkeypatch.delenv("SETU_HTTP_MOCKS", raising=False)
+    assert client.post("/mocks/mail/send", json={}).status_code == 404

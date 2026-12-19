@@ -735,7 +735,10 @@ def demo_reset() -> dict[str, Any]:
 
 @app.post("/mocks/{system}/{op}")
 def mock_http(system: str, op: str, payload: dict[str, Any] = Body(default={})) -> Any:
-    """The TBO mocks over HTTP, for HttpTransport and for anyone who wants to poke them."""
+    """The TBO mocks over HTTP, for HttpTransport. Off unless SETU_HTTP_MOCKS=1: this path has no sign-in,
+    and calling a mock directly would skip the kernel."""
+    if os.environ.get("SETU_HTTP_MOCKS") != "1":
+        raise HTTPException(404, "The mock systems are not exposed over HTTP here.")
     try:
         return K().mocks.handle(system, op, payload)
     except TransportError as exc:

@@ -145,3 +145,21 @@ def test_hr_can_change_the_reserved_list_without_a_deploy(kernel):
         {"action": "it.assets.allocate", "principal": "agent", "expect": "refuse"}]
     candidate = parse_registry(raw)
     assert candidate.classify("it.assets.allocate", "agent").outcome == "refuse"
+
+
+def test_nobody_decides_about_themselves(kernel):
+    """Rohan is a manager, but not for a reserved decision about Rohan."""
+    from core.queue import QueueError
+    rohan = kernel.principal("USR-111")
+    assert rohan.person_id == "EMP-2101"          # staff accounts resolve to their own people record
+    item = next(i for i in kernel.queue.list("open", 1000) if i["kind"] == "reserved" and not i["approvals"]
+                and "reporting_manager" in i["approver_roles"] and not i["packet"].get("approver_chain"))
+    with pytest.raises(QueueError, match="about yourself") as err:
+        kernel.queue.decide(item["id"], rohan, "approve", context_hash_seen=item["context_hash"], subject=rohan.person_id)
+    assert err.value.status == 403
+    assert kernel.queue.get(item["id"])["status"] == "open"
+
+
+def test_ids_do_not_clash_within_a_second():
+    from core.clock import new_id
+    assert len({new_id("rcpt") for _ in range(20_000)}) == 20_000

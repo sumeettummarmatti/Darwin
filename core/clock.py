@@ -48,7 +48,7 @@ class Clock:
 def new_id(prefix: str) -> str:
     """Short, sortable-enough identifiers for runs, receipts and queue items."""
     stamp = datetime.now(timezone.utc).strftime("%y%m%d%H%M%S")
-    return f"{prefix}_{stamp}{secrets.token_hex(3)}"
+    return f"{prefix}_{stamp}{secrets.token_hex(6)}"
 
 
 def parse_ts(value: str) -> datetime:

@@ -43,7 +43,7 @@ export default function Inbox() {
                     </td>
                   </tr>
                 ))}
-                {!list.length && <tr><td className="empty">Nothing waiting for {tab === "mine" ? user.name.split(" ")[0] : "anyone"}. Change "You are" at the top to see someone else's.</td></tr>}
+                {!list.length && <tr><td className="empty">Nothing waiting for {tab === "mine" ? user.name.split(" ")[0] : "anyone"}. Use "Demo: switch user" at the top to see someone else's.</td></tr>}
               </tbody>
             </table>
           </section>

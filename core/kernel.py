@@ -74,8 +74,10 @@ class Kernel:
         user = self._users.get(user_id)
         if user is None:
             raise KeyError(f"unknown user {user_id}")
+        from core import org   # staff accounts are linked from the people record, not from users.yaml
+
         return Principal(id=user["id"], kind="human", name=user["name"], roles=list(user.get("roles") or []),
-                         org_units=list(user.get("org_units") or []), person_id=user.get("person_id"))
+                         org_units=list(user.get("org_units") or []), person_id=org.person_for_user(self, user))
 
     # ── reload (hot-swap packs and workflows, no restart) ─────────────────────
 
