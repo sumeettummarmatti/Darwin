@@ -12,4 +12,5 @@ def run(ctx):
         "explanation": str(out.get("explanation") or "").strip()[:400],
         "learning_suggestion": str(out.get("learning_suggestion") or "").strip()[:300],
         "readiness": ctx.input("args.readiness"),          # the rule's verdict, echoed, not the model's
+        "confidence": out.get("confidence") if isinstance(out.get("confidence"), (int, float)) else 0.0,
     }

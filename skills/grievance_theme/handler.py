@@ -27,4 +27,4 @@ def run(ctx):
         except (TypeError, ValueError):
             confidence = 0.0
         results.append({"n": item.get("n"), "theme": theme, "sentiment": sentiment, "confidence": confidence})
-    return {"results": results, "count": len(results)}
+    return {"results": results, "count": len(results), "confidence": min((r["confidence"] for r in results), default=1.0)}
