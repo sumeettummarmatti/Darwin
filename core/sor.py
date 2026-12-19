@@ -71,6 +71,48 @@ class SystemOfRecord:
             conn.execute("UPDATE people SET attrs=? WHERE id=?", (dumps(attrs), person_id))
         self.event(person_id, "record.corrected", {"changes": changes, "reason": reason}, actor)
 
+    def rename(self, person_id: str, display_name: str, actor: str, reason: str) -> None:
+        with self.store.tx() as conn:
+            conn.execute("UPDATE people SET display_name=? WHERE id=?", (display_name, person_id))
+        self.event(person_id, "record.corrected", {"changes": {"display_name": display_name}, "reason": reason}, actor)
+
+    # ── where a person sits in the organisation ───────────────────────────────
+
+    PLACEMENT_FIELDS = ("entity_id", "branch_id", "department_id", "position_id", "manager_id")
+
+    def placement(self, person_id: str) -> dict[str, Any] | None:
+        return self.store.one("SELECT * FROM org_placements WHERE person_id=?", (person_id,))
+
+    def place(self, person_id: str, placement: dict[str, Any], *, attrs: dict[str, Any] | None = None,
+              actor: str, reason: str) -> str:
+        """Put a person in the org tree, and set the matching ``attrs`` in the same transaction.
+
+        Idempotent: placing someone where they already sit changes nothing and writes no event.
+        Returns ``created`` (first placement), ``changed`` or ``unchanged``.
+        """
+        person = self.person(person_id)
+        if person is None:
+            raise KeyError(person_id)
+        before = self.placement(person_id)
+        after = {f: placement.get(f) for f in self.PLACEMENT_FIELDS}
+        moved = {f: {"from": (before or {}).get(f), "to": after[f]} for f in self.PLACEMENT_FIELDS
+                 if (before or {}).get(f) != after[f]}
+        attr_changes = {k: v for k, v in (attrs or {}).items() if person["attrs"].get(k) != v}
+        if before is not None and not moved and not attr_changes:
+            return "unchanged"
+        with self.store.tx() as conn:
+            conn.execute(
+                "INSERT INTO org_placements (person_id, entity_id, branch_id, department_id, position_id, manager_id, updated_at) "
+                "VALUES (?,?,?,?,?,?,?) ON CONFLICT(person_id) DO UPDATE SET entity_id=excluded.entity_id, "
+                "branch_id=excluded.branch_id, department_id=excluded.department_id, position_id=excluded.position_id, "
+                "manager_id=excluded.manager_id, updated_at=excluded.updated_at",
+                (person_id, *[after[f] for f in self.PLACEMENT_FIELDS], self.clock.now_iso()))
+            if attr_changes:
+                conn.execute("UPDATE people SET attrs=? WHERE id=?", (dumps({**person["attrs"], **attr_changes}), person_id))
+            self.event(person_id, "org.placed" if before is None else "org.moved",
+                       {"moved": moved, "attrs": attr_changes, "reason": reason}, actor)
+        return "created" if before is None else "changed"
+
     def set_mode(self, person_id: str, mode: str, basis: str | None, actor: str, reason: str) -> None:
         with self.store.tx() as conn:
             conn.execute("UPDATE people SET processing_mode=?, lawful_basis=COALESCE(?, lawful_basis) WHERE id=?", (mode, basis, person_id))

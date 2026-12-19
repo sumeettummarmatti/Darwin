@@ -10,10 +10,13 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Briefcase, ClipboardCheck, DoorOpen, KanbanSquare, TrendingUp } from "lucide-react";
+import { Briefcase, ClipboardCheck, DoorOpen, KanbanSquare, Network, TrendingUp, Upload, Users } from "lucide-react";
 import Careers from "./pages/Careers";
 import ExitCases from "./pages/ExitCases";
 import ExitTasks from "./pages/ExitTasks";
+import OrgChart from "./pages/OrgChart";
+import People from "./pages/People";
+import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
 import Recruitment from "./pages/Recruitment";
 
@@ -27,6 +30,10 @@ export type ModulePage = {
 };
 
 export const MODULES: ModulePage[] = [
+  { id: "people", label: "People", icon: Users as ModulePage["icon"], group: "Organisation", component: People },
+  { id: "org-chart", label: "Org chart", icon: Network as ModulePage["icon"], group: "Organisation", component: OrgChart },
+  { id: "people-import", label: "Import people", icon: Upload as ModulePage["icon"], group: "Organisation", component: PeopleImport,
+    roles: ["hr_head", "hr_business_partner", "hr_ops"] },
   { id: "performance", label: "Performance", icon: TrendingUp as ModulePage["icon"], group: "Work", component: Performance },
   { id: "exit-tasks", label: "Exit tasks", icon: ClipboardCheck as ModulePage["icon"], group: "Work", component: ExitTasks,
     roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller"] },

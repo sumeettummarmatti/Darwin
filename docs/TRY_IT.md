@@ -570,3 +570,9 @@ Open **Performance** in the menu.
    outside the band on a new offer: it is refused until you write a band-exception note.
 5. **Careers** (any user): apply with an `@example.net` email, answer the AI's screening chat. Its questions never touch
    age, family, college or any other prohibited criterion; code dropped the one about "family commitments".
+## Module: People, org chart and import (30 seconds)
+
+1. **You are: Rohan Das** (manager) → **People** → open **Rahul Menon**. You see his job, reporting line and leave, but "6 personal fields are not shown to your role".
+2. **You are: Priya Raman** (HR) → same profile. Bank account shows **Hidden** with a **Show** button. Pick a purpose, type a reason, press **Show it**: the number appears and the view is now in Rahul's **History**.
+3. **Org chart** → press **Voyagent Middle East FZ-LLC** to see only the Dubai entity; **+** opens a manager's team.
+4. **You are: Pooja Nair** (HR Ops) → **Import people** → **Try the sample**: "10 to create, 0 to update, 0 unchanged, 0 errors". Press **Import**. Try the sample again: everything is "No change".
