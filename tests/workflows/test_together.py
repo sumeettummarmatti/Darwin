@@ -83,5 +83,6 @@ def test_sending_twice_posts_once_and_the_log_holds_no_text(kernel):
 def test_nothing_that_rates_or_pays_people_reads_the_feed():
     root = pathlib.Path(__file__).parents[2]
     files = [*root.glob("core/**/*.py"), *root.glob("skills/**/*.py"), *(root / "apps/api/routes").glob("*.py")]
-    readers = [f.name for f in files if "feed_posts" in f.read_text()]
-    assert readers == ["_together_service.py"]
+    readers = {f.name for f in files if "feed_posts" in f.read_text()}
+    # The second one only hands a person their own posts when they ask what is held about them.
+    assert readers == {"_together_service.py", "_own_records.py"}
