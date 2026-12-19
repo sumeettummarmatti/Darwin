@@ -25,6 +25,7 @@ from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
 from core.db import loads
 from core.kernel import Kernel
+from apps.api.routes._pay_extras_service import confirming_loan
 from apps.api.routes.decide_together import can_join
 from core.queue import QueueError
 from core.rules.packs import PackLoadError, parse_pack
@@ -291,6 +292,9 @@ def queue(request: Request, status: str | None = "open", user_id: str | None = N
     viewer = _viewer(request)
     items = [viewer.annotate(viewer.withhold(i)) for i in viewer.queue_items(status or None)]
     areas = {r["id"]: r["workflow"] for r in K().store.query("SELECT id, workflow FROM workflow_runs")}
+    for i in items:
+        if i["status"] == "open" and i["can_decide"] and (left := confirming_loan(K(), i)) is not None:
+            i["question"] = f"{i['question']} Today that is ₹{left:,.0f}."
     return [{**i, "area": areas.get(i["run_id"], "other"), "together": i["can_decide"] and can_join(K(), i)} for i in items]
 
 
@@ -298,7 +302,11 @@ def queue(request: Request, status: str | None = "open", user_id: str | None = N
 def decide(item_id: str, request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
     viewer = _viewer(request)
-    viewer.require_offered(k.queue.get(item_id), body["decision"])
+    item = k.queue.get(item_id)
+    viewer.require_offered(item, body["decision"])
+    left = confirming_loan(k, item)
+    if left is not None:
+        body["values"] = {"loan_left": left}
     return k.decide(item_id, viewer.id, body["decision"], context_hash=body["context_hash"], note=body.get("note", ""),
                     values=body.get("values") or {}, channel=body.get("channel", "web"))
 

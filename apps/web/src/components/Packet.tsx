@@ -38,7 +38,7 @@ export function ComputedTable({ computed }: { computed: Record<string, any> }) {
 }
 
 // The handful of figures a decider actually weighs; everything else sits under "Show all the numbers".
-const KEY_FIGURES = ["last_working_day", "notice_days", "shortfall_days", "buyout_amount", "settlement_total", "gratuity_eligible",
+const KEY_FIGURES = ["last_working_day", "notice_days", "shortfall_days", "buyout_amount", "settlement_total", "loan_recovered", "loan_still_owed", "gratuity_eligible",
   "days", "leave_type", "start_date", "end_date", "balance", "balance_after", "encashment_amount", "review_date", "laptop_class", "outcome", "system", "step", "attempts", "last_error"];
 
 function KeyFigures({ computed }: { computed: Record<string, any> }) {

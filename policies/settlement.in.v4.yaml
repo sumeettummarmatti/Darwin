@@ -1,0 +1,119 @@
+# v4: a salary loan still owed is taken back, but only from the leave payout. Gratuity is protected (Payment of Gratuity Act s.13),
+# so it is never used. What is left over is shown, and the person and Finance agree how it is paid. Counsel to confirm.
+# Without a loan v4 gives v3's answer.
+#
+# v3: gratuity, PF and the due date follow the employee's state (policies/state_rules), passed in as facts.
+# Under v2 they were fixed at five years, PF always and two days, so a Dubai leaver was worked out on Indian law.
+# Without those facts v3 gives v2's answer. The UAE day rates are ILLUSTRATIVE; counsel to confirm.
+#
+# Full & final settlement: gratuity, leave encashment, EPF on final wages and
+# statutory timelines. The rules engine computes every number that acts; a
+# model may explain, never decide.
+#
+# Sources (summarised; counsel to confirm):
+#   Payment of Gratuity Act 1972 — s.4(1) five years' continuous service;
+#     s.4(2) 15 days' wages per completed year (wage/26 per day), a part year
+#     over six months counts as a year; ceiling ₹20,00,000.
+#   Code on Wages 2019 s.17(2) — wages due on resignation paid within two
+#     working days (calendar days used here; working-day calendar not modelled).
+#   PGA s.7(3) — gratuity paid within 30 days of becoming payable.
+#   EPF — employer share 12% of basic, on the statutory wage ceiling.
+pack: settlement
+jurisdiction: IN
+version: 4
+effective_from: 2026-12-01
+owner: finance_controller
+
+defaults:
+  earned_leave_balance: 0
+  jurisdiction: India
+  gratuity_min_years: 5
+  pf_applies: true
+  fnf_days: 2
+  loan_left: 0
+
+tables:
+  # Days of basic pay per year of service, and the days in a wage month, by body of law.
+  gratuity_days_per_year: { India: 15, UAE: 21 }
+  gratuity_wage_days: { India: 26, UAE: 30 }
+  encashment_cap_days: { default: 45 }
+  # The most of the leave payout that may go to paying back a loan. ILLUSTRATIVE, after the half-of-wages limit on deductions.
+  loan_share_of_leave_pay: { default: 0.5 }
+  gratuity_ceiling_inr: { default: 2000000 }
+  epf_wage_ceiling_inr: { default: 15000 }
+
+derive:
+  - id: ST-001
+    name: service_months
+    expr: "completed_months(date_of_joining, last_working_day)"
+  - id: ST-002
+    name: service_years_completed
+    expr: "service_months // 12"
+  - id: ST-003
+    name: gratuity_eligible
+    expr: "service_years_completed >= gratuity_min_years"
+  - id: ST-004
+    name: gratuity_years
+    expr: "service_years_completed + (1 if service_months % 12 >= 6 else 0) if jurisdiction == 'India' else service_months / 12"
+  - id: ST-005
+    name: gratuity_amount
+    expr: "min(round(basic_monthly * lookup('gratuity_days_per_year', jurisdiction) / lookup('gratuity_wage_days', jurisdiction) * gratuity_years), lookup('gratuity_ceiling_inr', 'default')) if gratuity_eligible else 0"
+  - id: ST-006
+    name: encashable_days
+    expr: "min(earned_leave_balance, lookup('encashment_cap_days', 'default'))"
+  - id: ST-007
+    name: leave_encashment
+    expr: "round(basic_monthly / 26 * encashable_days)"
+  - id: ST-008
+    name: epf_employer_on_final
+    expr: "round(min(basic_monthly, lookup('epf_wage_ceiling_inr', 'default')) * 0.12) if pf_applies else 0"
+  - id: ST-009
+    name: fnf_due_by
+    expr: "add_days(last_working_day, fnf_days)"
+  - id: ST-010
+    name: gratuity_due_by
+    expr: "add_days(last_working_day, 30) if gratuity_eligible else None"
+  - id: ST-012
+    name: loan_recovered
+    expr: "min(loan_left, round(leave_encashment * lookup('loan_share_of_leave_pay', 'default')))"
+  - id: ST-013
+    name: loan_still_owed
+    expr: "loan_left - loan_recovered"
+  - id: ST-011
+    name: settlement_total
+    expr: "gratuity_amount + leave_encashment - loan_recovered"
+
+guards:
+  - id: ST-G1
+    assert: "days_between(date_of_joining, last_working_day) > 0"
+    error: "last working day precedes date of joining"
+
+  - id: ST-G2
+    assert: "loan_left >= 0"
+    error: "the loan left to pay back can't be less than zero"
+
+tests:
+  - name: "a small loan is taken back in full from the leave payout"
+    given: { date_of_joining: "2022-09-15", last_working_day: "2026-11-30", basic_monthly: 92000, earned_leave_balance: 21, loan_left: 20000 }
+    expect: { leave_encashment: 74308, loan_recovered: 20000, loan_still_owed: 0, settlement_total: 54308 }
+  - name: "a large loan never touches gratuity, nor more than half of the leave payout"
+    given: { date_of_joining: "2020-01-10", last_working_day: "2026-08-20", basic_monthly: 52000, earned_leave_balance: 26, loan_left: 90000 }
+    expect: { gratuity_amount: 210000, leave_encashment: 52000, loan_recovered: 26000, loan_still_owed: 64000, settlement_total: 236000 }
+  - name: "4 years 2 months — not eligible for gratuity (the rule decides, not a model)"
+    given: { date_of_joining: "2022-09-15", last_working_day: "2026-11-30", basic_monthly: 92000, earned_leave_balance: 21 }
+    expect: { service_years_completed: 4, gratuity_eligible: false, gratuity_amount: 0, leave_encashment: 74308, fnf_due_by: "2026-12-02" }
+  - name: "6 years 7 months — part year over six months counts"
+    given: { date_of_joining: "2020-01-10", last_working_day: "2026-08-20", basic_monthly: 52000, earned_leave_balance: 60 }
+    expect: { gratuity_eligible: true, gratuity_years: 7, gratuity_amount: 210000, encashable_days: 45 }
+  - name: "gratuity is capped at the statutory ceiling"
+    given: { date_of_joining: "1996-01-01", last_working_day: "2026-06-30", basic_monthly: 900000 }
+    expect: { gratuity_amount: 2000000 }
+  - name: "Dubai, 2 years: gratuity is due after one year, no PF, 14 days to pay"
+    given: { date_of_joining: "2024-01-01", last_working_day: "2026-01-01", basic_monthly: 60000, jurisdiction: UAE, gratuity_min_years: 1, pf_applies: false, fnf_days: 14 }
+    expect: { gratuity_eligible: true, gratuity_amount: 84000, epf_employer_on_final: 0, fnf_due_by: "2026-01-15" }
+  - name: "Haryana, the same 2 years: no gratuity yet, PF applies, 3 days to pay"
+    given: { date_of_joining: "2024-01-01", last_working_day: "2026-01-01", basic_monthly: 60000, jurisdiction: India, gratuity_min_years: 5, pf_applies: true, fnf_days: 3 }
+    expect: { gratuity_eligible: false, gratuity_amount: 0, epf_employer_on_final: 1800, fnf_due_by: "2026-01-04" }
+  - name: "bad dates are refused"
+    given: { date_of_joining: "2026-12-01", last_working_day: "2026-11-01", basic_monthly: 1 }
+    expect_error: "precedes"

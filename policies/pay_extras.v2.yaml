@@ -1,0 +1,62 @@
+# Pay outside the monthly salary: a bonus, arrears (pay owed from earlier) and a salary loan. SYNTHETIC limits.
+# HR asks for a bonus or arrears; a person asks for their own loan. The HR Head and then Finance approve every one.
+pack: pay_extras
+version: 2
+effective_from: 2026-12-01
+owner: finance_controller
+description: Who may ask for a bonus, arrears or a loan, and how large each can be.
+
+defaults:
+  kind: null
+  for_self: false
+  can_ask: false
+  amount: null
+  basic: null
+  months: null
+  months_here: 0
+  open_loan: false
+  leaving: false
+  already_asked: false
+  month_closed: false
+  reason_length: 0
+  private_words: false
+
+tables:
+  askers: { roles: [hr_business_partner, hr_ops] }
+  kinds: { bonus: "Bonus", arrears: "Arrears", loan: "Salary loan" }
+  # As a multiple of monthly basic pay.
+  most: { bonus: 3, arrears: 12, loan: 2 }
+  limits: { most_loan_months: 12, months_before_loan: 12, shortest_reason: 10 }
+
+derive:
+  - { id: PX-001, name: monthly, when: "kind == 'loan' and months != None and months >= 1 and amount != None", expr: "ceil(amount / months)" }
+
+guards:
+  - { id: PX-G1, assert: "in_table('kinds', kind)", error: "choose a bonus, arrears or a loan" }
+  - { id: PX-G2, assert: "kind == 'loan' or can_ask == True", error: "only HR can ask for a bonus or arrears" }
+  - { id: PX-G3, assert: "kind == 'loan' or for_self == False", error: "you cannot ask for your own bonus or arrears" }
+  - { id: PX-G4, assert: "kind != 'loan' or for_self == True", error: "a person asks for their own loan" }
+  - { id: PX-G5, assert: "amount != None and amount > 0", error: "give an amount" }
+  - { id: PX-G6, assert: "basic != None", error: "there is no salary on record" }
+  - { id: PX-G7, assert: "amount == None or basic == None or amount <= basic * lookup('most', kind, default=0)", error: "that is more than the limit for this kind of pay" }
+  - { id: PX-G8, assert: "kind != 'loan' or (months != None and months >= 1 and months <= lookup('limits', 'most_loan_months'))", error: "a loan is paid back in one to twelve months" }
+  - { id: PX-G9, assert: "kind != 'loan' or months_here >= lookup('limits', 'months_before_loan')", error: "loans are open after a year here" }
+  - { id: PX-G10, assert: "open_loan == False", error: "you already have a loan that is not paid back" }
+  - { id: PX-G11, assert: "already_asked == False", error: "this has already been asked for this month" }
+  - { id: PX-G12, assert: "month_closed == False", error: "that month's pay has already been prepared; choose a later month" }
+  - { id: PX-G13, assert: "reason_length >= lookup('limits', 'shortest_reason')", error: "say why, in a few words" }
+  - { id: PX-G14, assert: "private_words == False", error: "leave out health, family and complaints" }
+  - { id: PX-G15, assert: "kind != 'loan' or leaving == False", error: "a loan can't start once someone is leaving" }
+
+tests:
+  - { name: "a loan while leaving", given: { kind: loan, for_self: true, amount: 5000, basic: 40000, months: 6, months_here: 20, leaving: true, reason_length: 20 }, expect_error: "leaving" }
+  - { name: "a bonus from HR", given: { kind: bonus, can_ask: true, amount: 40000, basic: 40000, reason_length: 20 }, expect: {} }
+  - { name: "a bonus from a manager", given: { kind: bonus, amount: 40000, basic: 40000, reason_length: 20 }, expect_error: "only HR" }
+  - { name: "HR asking for themselves", given: { kind: bonus, can_ask: true, for_self: true, amount: 1, basic: 40000, reason_length: 20 }, expect_error: "your own" }
+  - { name: "four months of basic as a bonus", given: { kind: bonus, can_ask: true, amount: 160000, basic: 40000, reason_length: 20 }, expect_error: "more than the limit" }
+  - { name: "a loan", given: { kind: loan, for_self: true, amount: 50000, basic: 40000, months: 7, months_here: 20, reason_length: 20 }, expect: { monthly: 7143 } }
+  - { name: "a loan for somebody else", given: { kind: loan, can_ask: true, amount: 50000, basic: 40000, months: 6, months_here: 20, reason_length: 20 }, expect_error: "their own loan" }
+  - { name: "a loan in the first year", given: { kind: loan, for_self: true, amount: 5000, basic: 40000, months: 6, months_here: 3, reason_length: 20 }, expect_error: "after a year" }
+  - { name: "a two-year loan", given: { kind: loan, for_self: true, amount: 5000, basic: 40000, months: 24, months_here: 20, reason_length: 20 }, expect_error: "twelve months" }
+  - { name: "a second loan", given: { kind: loan, for_self: true, amount: 5000, basic: 40000, months: 6, months_here: 20, open_loan: true, reason_length: 20 }, expect_error: "already have a loan" }
+  - { name: "a month already prepared", given: { kind: bonus, can_ask: true, amount: 4000, basic: 40000, month_closed: true, reason_length: 20 }, expect_error: "later month" }

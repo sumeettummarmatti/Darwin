@@ -21,6 +21,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from apps.api.routes._pay_extras_service import has_loan
 from core.audit import AuditEntry
 from core.clock import parse_ts
 from core.db import loads
@@ -143,7 +144,7 @@ def start_case(k: Any, *, user_id: str, person_id: str, exit_type: str = "volunt
         raise ExitError(decision.error or "this case does not meet the exit rules")
 
     inputs: dict[str, Any] = {"person_id": person_id, "exit_type": exit_type, "letter_text": letter_text or "",
-                              "requested_last_day": requested_last_day}
+                              "requested_last_day": requested_last_day, "has_loan": has_loan(k, person_id)}
     if exit_type == "involuntary":
         inputs.update({"reason": reason, "evidence_note": evidence_note})
         if proposed_last_day:

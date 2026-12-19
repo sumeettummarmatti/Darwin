@@ -49,9 +49,42 @@ def _loan(row: dict[str, Any], history: list[tuple[str, dict[str, dict[str, Any]
     return paid_out, max(row["amount"] - back, 0) if paid_out else row["amount"]
 
 
+def _at_exit(k: Any) -> dict[str, float]:
+    """What each person's final settlement has already taken back. It must not be taken again from a salary."""
+    back = {}
+    for r in k.store.query("SELECT id, subject FROM workflow_runs WHERE workflow='exit' AND version>=4 AND status NOT IN ('rejected','cancelled','failed','compensated')"):
+        step = k.orchestrator.steps(r["id"]).get("compute_settlement") or {}
+        if step.get("status") == "done":
+            back[r["subject"]] = back.get(r["subject"], 0) + (step["outputs"].get("loan_recovered") or 0)
+    return back
+
+
+def has_loan(k: Any, person_id: str) -> bool:
+    """A loan that is asked for, approved or being paid back."""
+    history = _history(k)
+    return any(r["kind"] == "loan" and r["person_id"] == person_id and r["state"] != "turned_down" and _loan(r, history, "9999-12")[1] > 0 for r in _rows(k))
+
+
+def owed(k: Any, person_id: str) -> float:
+    """What a person has been paid as a loan and has not paid back yet."""
+    history, left = _history(k), 0.0
+    for r in _rows(k):
+        if r["kind"] == "loan" and r["person_id"] == person_id and r["state"] == "approved":
+            paid_out, still = _loan(r, history, "9999-12")
+            left += still if paid_out else 0
+    return left
+
+
+def confirming_loan(k: Any, item: dict[str, Any]) -> float | None:
+    """For Finance's "confirm the loan" task, the figure it confirms. It always comes from the pay runs, never from the browser."""
+    if (item.get("packet") or {}).get("task") != "confirm_loan" or not item.get("run_id"):
+        return None
+    return owed(k, k.orchestrator.run(item["run_id"])["subject"])
+
+
 def due(k: Any, month: str) -> dict[str, dict[str, Any]]:
     """What payroll adds to, or takes from, each person's pay in a month."""
-    history, out = _history(k), {}
+    history, out, at_exit = _history(k), {}, _at_exit(k)
     for row in _rows(k):
         if row["state"] != "approved":
             continue
@@ -61,20 +94,24 @@ def due(k: Any, month: str) -> dict[str, dict[str, Any]]:
             mine["loan_paid_out" if row["kind"] == "loan" else row["kind"]] += row["amount"]
             mine["extra_ids"].append(row["id"])
         elif row["kind"] == "loan" and paid and paid < month:
-            mine["loan_due"] += min(row["monthly"], _loan(row, history, month)[1])
+            mine["loan_due"] += min(row["monthly"], max(_loan(row, history, month)[1] - at_exit.get(row["person_id"], 0), 0))
     return out
 
 
 def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     tables, me, roles, rows = _pack(k).tables, org.person_for_user(k, user), set(user["roles"]), _rows(k)
-    history = _history(k)
+    history, at_exit = _history(k), _at_exit(k)
     view = lambda r: {**{f: r[f] for f in ("id", "kind", "month", "amount", "months", "monthly", "reason", "state", "at")}, "label": tables["kinds"][r["kind"]],  # noqa: E731
-                      "name": k.sor.person(r["person_id"])["display_name"], "left": _loan(r, history, "9999-12")[1] if r["kind"] == "loan" and r["state"] == "approved" else None}
+                      "name": k.sor.person(r["person_id"])["display_name"], "left": max(_loan(r, history, "9999-12")[1] - at_exit.get(r["person_id"], 0), 0) if r["kind"] == "loan" and r["state"] == "approved" else None}
     can_ask = bool(roles & set(tables["askers"]["roles"]))
     sees_all = can_ask or bool(roles & {"hr_head", "finance_controller"})
     return {"policy": _pack(k).ref, "kinds": tables["kinds"], "can_ask": can_ask, "mine": [view(r) for r in rows if r["person_id"] == me], "month": k.clock.today()[:7],
             "all": [view(r) for r in rows if r["person_id"] != me] if sees_all else [],
             "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"]) if can_ask else []}
+
+
+def _leaving(k: Any, person_id: str) -> bool:
+    return bool(k.store.query("SELECT 1 FROM workflow_runs WHERE workflow='exit' AND subject=? AND status IN ('running','waiting','paused')", (person_id,)))
 
 
 def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
@@ -98,7 +135,7 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         facts = pay_review._facts(k, person_id)
         ruled = evaluate_quietly(k, "pay_extras", {
             "kind": kind, "for_self": person_id == me, "can_ask": bool(set(user["roles"]) & set(_pack(k).tables["askers"]["roles"])), "amount": amount, "basic": facts["basic"], "months": months,
-            "months_here": facts["months_here"], "open_loan": kind == "loan" and any(_loan(r, history, "9999-12")[1] > 0 for r in theirs), "already_asked": kind != "loan" and any(r["month"] == month for r in theirs),
+            "months_here": facts["months_here"], "open_loan": kind == "loan" and any(_loan(r, history, "9999-12")[1] > 0 for r in theirs), "leaving": _leaving(k, person_id), "already_asked": kind != "loan" and any(r["month"] == month for r in theirs),
             "month_closed": month < k.clock.today()[:7] or any(m == month for m, _ in history), "reason_length": len(reason), "private_words": sounds_private(k, reason)}, user, ("kind",))
         if not ruled.ok:
             raise payroll.PayrollError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
