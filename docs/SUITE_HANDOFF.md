@@ -93,6 +93,8 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
 that kind of suite.** Walk the unopened demos (core HR, performance, recruitment, onboarding, analytics, talent, employee
 experience, Studio), then build the gaps in `docs/SUITE_PARITY.md`. Layout: slim icon sidebar, home with tasks and quick
 requests, an all-apps screen. Keep our own colours, icons, artwork and wording; never clone their screens.
+Done: sidebar, home, all apps; core HR demo, people view walked; org chart rebuilt with people, department and position
+views. Not built from it: dotted-line managers. Still to walk: its position hiring and role access parts, then the rest.
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
