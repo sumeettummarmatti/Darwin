@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -21,6 +21,7 @@ import ExitTasks from "./pages/ExitTasks";
 import Attendance from "./pages/Attendance";
 import Leave from "./pages/Leave";
 import Pay from "./pages/Pay";
+import Joiners from "./pages/Joiners";
 import Journeys from "./pages/Journeys";
 import Tickets from "./pages/Tickets";
 import PayReview from "./pages/PayReview";
@@ -71,6 +72,7 @@ export const MODULES: ModulePage[] = [
   // Lifecycle: hire to exit
   { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare as Icon, group: "Lifecycle", order: 10, component: Recruitment,
     roles: ["talent_acquisition_lead", "hiring_manager", "dept_head", "finance_controller", "hr_head", "hr_business_partner", "reporting_manager"] },
+  { id: "joiners", label: "New joiners", icon: UserPlus as Icon, group: "Lifecycle", order: 20, component: Joiners },
   { id: "careers", label: "Careers", icon: Briefcase as Icon, group: "Lifecycle", order: 30, component: Careers },
   { id: "people", label: "People", icon: Users as Icon, group: "Lifecycle", order: 40, component: People },
   { id: "org-chart", label: "Org chart", icon: Network as Icon, group: "Lifecycle", order: 50, component: OrgChart },

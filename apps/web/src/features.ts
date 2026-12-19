@@ -12,6 +12,7 @@ export const FEATURES: Record<string, Feature> = {
   pay: { about: "Your payslips, your tax choice and the monthly pay run", words: "payslip salary payroll tax declaration regime pf provident fund take home ctc pay run" },
   "pay-review": { about: "Propose raises for your team inside a budget", words: "compensation salary review raise increment merit budget appraisal hike" },
   journeys: { about: "Guided plans for a new role, a new team or a new child", words: "journey milestone onboarding promotion parent maternity paternity plan tasks return first time manager" },
+  joiners: { about: "Get ready for day one, or start onboarding for many people", words: "onboarding new joiner hire preboarding first day welcome bulk laptop" },
   tickets: { about: "Ask a team for help and follow the answer", words: "ticket helpdesk support issue problem laptop access letter it admin raise" },
   chat: { about: "Ask HR anything, or book leave", words: "leave holiday balance question assistant resign helpdesk" },
   "teams-preview": { about: "The same assistant inside Microsoft Teams", words: "microsoft teams message card" },

@@ -388,3 +388,10 @@ table.t th.num { text-align: right; }
 .trail .done i { background: var(--ok); border-color: var(--ok); } .trail .next i { border-color: var(--agent); box-shadow: 0 0 0 4px var(--agent-soft); } .trail .late i { border-color: var(--seal); }
 @media (max-width: 720px) { .trail { grid-auto-flow: row; overflow: visible; } .trail li { padding: 0 0 20px 34px; } .trail li::before { top: 0; bottom: 0; left: 10px; right: auto; width: 2px; height: auto; } .trail li:last-child::before { display: none; } }
 .brand { display: flex; align-items: center; justify-content: space-between; }
+
+/* ── new joiners ───────────────────────────────────────────────────────── */
+.welcome { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 32px; border-radius: var(--r-md); background: var(--ink); color: #fff; }
+.welcome h1 { margin: 0 0 8px; color: #fff; } .welcome p { margin: 0; max-width: 56ch; }
+.welcome-days { display: flex; align-items: baseline; gap: 10px; } .welcome-days b { font-size: 72px; line-height: 1; letter-spacing: -.03em; }
+.joiner-list { list-style: none; margin: 0; padding: 0; } .joiner-list li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line-2); } .joiner-list li > div { display: grid; gap: 8px; justify-items: start; flex: 1; }
+.joiner-list i { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; } .joiner-list .done i { background: var(--ok); border-color: var(--ok); }
