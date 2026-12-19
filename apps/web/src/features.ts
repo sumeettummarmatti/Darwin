@@ -7,11 +7,11 @@ export const FEATURES: Record<string, Feature> = {
   overview: { about: "What ran, what was blocked and what it cost", words: "numbers cost savings metrics" },
   inbox: { about: "Decisions waiting for you", words: "approve reject pending requests tasks sign off" },
   attendance: { about: "Check in, see your month and fix a missed day", words: "attendance clock punch shift overtime late holiday team hours" },
-  leave: { about: "Your balances, booking days off and who is away", words: "leave holiday vacation sick casual earned time off half day balance cancel" },
-  expenses: { about: "Claim what you spent, ask to travel, attach receipts", words: "expense claim reimbursement receipt bill trip travel flight hotel advance per diem mileage" },
+  leave: { about: "Your balances, booking days off and who is away", words: "leave holiday vacation sick casual earned time off day days off half day balance cancel" },
+  expenses: { about: "Claim what you spent, ask to travel, attach receipts", words: "expense claim reimbursement receipt bill taxi cab trip travel flight hotel advance per diem mileage" },
   pay: { about: "Your payslips, your tax choice and the monthly pay run", words: "payslip salary payroll tax declaration regime pf provident fund take home ctc pay run" },
   "pay-review": { about: "Propose raises for your team inside a budget", words: "compensation salary review raise increment merit budget appraisal hike" },
-  journeys: { about: "Guided plans for a new role, a new team or a new child", words: "journey milestone onboarding promotion parent maternity paternity plan tasks return first time manager" },
+  journeys: { about: "Guided plans for a new role, a new team or a new child", words: "journey milestone onboarding promotion parent baby pregnant child adoption maternity paternity plan tasks return first time manager" },
   joiners: { about: "Get ready for day one, or start onboarding for many people", words: "onboarding new joiner hire preboarding first day welcome bulk laptop" },
   together: { about: "Company news, polls, events, and thanking a colleague", words: "feed post recognition recognise appreciate award kudos thanks poll event news social announcement" },
   tickets: { about: "Ask a team for help and follow the answer", words: "ticket helpdesk support issue problem laptop access letter it admin raise" },
@@ -26,7 +26,7 @@ export const FEATURES: Record<string, Feature> = {
   career: { about: "Your next role and the skills it needs", words: "promotion growth skill learning move" },
   "exit-cases": { about: "Everyone who is leaving, and what is holding them up", words: "resignation termination settlement fnf f&f notice relieving" },
   "exit-tasks": { about: "Your team's part in each exit", words: "clearance laptop access card handover" },
-  grievance: { about: "Raise a concern, with or without your name", words: "complaint harassment posh anonymous whistleblower grievance" },
+  grievance: { about: "Raise a concern, with or without your name", words: "complaint complain harassment harassed harassing harass bully bullying bullied posh anonymous whistleblower grievance unsafe unfair discrimination bribe fraud threatened touched" },
   pulse: { about: "Short surveys, answered in a minute", words: "survey engagement mood poll" },
   "feedback-insights": { about: "Themes in what people are telling us", words: "sentiment trend feedback theme" },
   reports: { about: "Build a report, or ask for one in words", words: "headcount attrition csv export analytics" },
@@ -56,4 +56,24 @@ export function findFeatures<T extends { id: string; label: string }>(pages: T[]
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score)
     .map((r) => r.page);
+}
+
+// Words that say nothing about where to go. "I want to see my payslip" is about "payslip".
+const FILLER = new Set(("a an the i im i'm me my we our you your to for of in on at is are was be been it its this that with and or do does did can could would should will " +
+  "want need like have has had get go see show open find take where how what who when why which please some any about there from broken").split(" "));
+
+/** For a whole sentence: pages are ranked by how many of its meaningful words they match, so extra words do no harm. */
+export function askFeatures<T extends { id: string; label: string }>(pages: T[], sentence: string): T[] {
+  const words = sentence.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length > 1 && !FILLER.has(w));
+  // "bills" finds "bill" and "claim" finds "claims"; short words must match exactly.
+  const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && Math.abs(a.length - b.length) <= 3 && (a.startsWith(b) || b.startsWith(a)));
+  const has = (text: string, word: string) => text.toLowerCase().split(/[\s,.]+/).some((w) => same(w, word));
+  const ranked = pages
+    .map((page) => {
+      const f = FEATURES[page.id] || { about: "", words: "" };
+      return { page, score: words.reduce((sum, w) => sum + (has(page.label, w) ? 3 : has(f.words, w) ? 2 : has(f.about, w) ? 1 : 0), 0) };
+    })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score);
+  return ranked.filter((r) => r.score * 2 > ranked[0].score).map((r) => r.page);          // drop matches far weaker than the best
 }

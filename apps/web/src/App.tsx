@@ -19,6 +19,7 @@ import Login from "./pages/Login";
 import { ProviderKey } from "./components/ProviderKey";
 import { PageBoundary } from "./components/PageBoundary";
 import { Finder } from "./components/Finder";
+import { Pip } from "./components/Pip";
 import { WhyNot } from "./components/WhyNot";
 import { MODULES, NAV_GROUPS, NavGroup } from "./modules";
 
@@ -244,6 +245,7 @@ export default function App() {
           </main>
         </div>
       </div>
+      <Pip pages={nav} page={page} waiting={mine} go={go} />
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </Ctx.Provider>
   );
