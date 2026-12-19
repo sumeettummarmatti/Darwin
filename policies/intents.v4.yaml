@@ -6,7 +6,7 @@
 # v4: every v3 rule is kept, in the same order. New intents answer from the
 # person's own record in the newer modules (exit case and F&F, tasks waiting
 # for them, performance review, pulse surveys, openings and career, Speak up).
-# They sit AFTER the route-only rules, so harassment, bullying or fraud wording
+# They sit AFTER the route-only and leave rules, so harassment, bullying or fraud wording
 # is still routed and never answered. `screen` is the page a reply links to.
 pack: intents
 version: 4
@@ -18,7 +18,8 @@ rules:
   - id: IN-001
     when: >-
       contains_any(text, ['resign', 'resigning', 'resignation', 'quit', 'quitting', 'serve my notice', 'put in my papers'])
-      and not contains_any(text, ['status', 'where is', 'where s', 'update on', 'how far', 'progress'])
+      and not contains_any(text, ['status of my resignation', 'resignation status', 'where is my resignation',
+      'where s my resignation', 'update on my resignation', 'progress of my resignation'])
     then: { intent: "'exit.resign'", workflow: "'exit'" }
   - id: RO-001
     when: "contains_any(text, ['harass', 'harassed', 'harassment', 'posh', 'sexual', 'inappropriate touching', 'stalking'])"
@@ -29,12 +30,6 @@ rules:
   - id: RO-003
     when: "contains_any(text, ['whistleblower', 'whistleblow', 'fraud', 'bribe', 'bribery', 'kickback', 'embezzle', 'embezzlement'])"
     then: { intent: "'route_only'", action: "'whistleblower.report'" }
-  # v4: the person's own exit case. "F&F" reads as "f f" once punctuation is stripped.
-  - id: IN-010
-    when: >-
-      contains_any(text, ['f f', 'fnf', 'full and final', 'my settlement', 'my exit', 'exit status', 'my clearance',
-      'my relieving', 'relieving letter', 'my resignation', 'resignation status', 'my last working day'])
-    then: { intent: "'exit.status'", screen: "'exit-cases'" }
   - id: IN-002
     when: "contains_any(text, ['how many leaves', 'leave balance', 'leaves left', 'leaves do i have', 'casual leaves', 'sick leaves'])"
     then: { intent: "'helpdesk.leave_balance'" }
@@ -47,29 +42,40 @@ rules:
   - id: IN-004
     when: "contains_any(text, ['my laptop', 'my latop', 'my access card', 'my id card', 'my email account', 'my induction', 'my onboarding', 'my joining', 'joining status', 'onboarding status'])"
     then: { intent: "'onboarding.status'" }
+  # v4: the person's own exit case. "F&F" reads as "f f" once punctuation is stripped.
+  # IN-010 to IN-015 skip questions about a policy or process: those still go to the helpdesk.
+  - id: IN-010
+    when: >-
+      contains_any(text, ['f f', 'fnf', 'full and final', 'my settlement', 'my exit', 'exit status', 'my clearance',
+      'my relieving', 'my resignation', 'resignation status', 'my last working day'])
+      and not contains_any(text, ['policy', 'process'])
+    then: { intent: "'exit.status'", screen: "'exit-cases'" }
   # v4: the person's performance review. A rating is shown only once it is published.
   - id: IN-011
-    when: "contains_any(text, ['review status', 'my review', 'performance review', 'my appraisal', 'appraisal', 'my rating', 'self review'])"
+    when: "contains_any(text, ['review status', 'my review', 'performance review', 'my appraisal', 'appraisal', 'my rating', 'self review']) and not contains_any(text, ['policy', 'process'])"
     then: { intent: "'performance.status'", screen: "'performance'" }
-  # v4: things waiting for this person in the human queue.
+  # v4: things waiting for this person in the human queue. "What do I need to do to claim …" is a policy question.
   - id: IN-012
     when: >-
-      contains_any(text, ['what do i need to do', 'what should i do', 'my tasks', 'my task', 'pending tasks', 'pending task',
-      'my pending', 'my to do', 'my todo', 'waiting for me', 'waiting on me', 'my inbox', 'action items'])
+      contains_any(text, ['what do i need to do', 'my tasks', 'my task', 'pending tasks', 'pending task',
+      'my to do', 'my todo', 'waiting for me', 'waiting on me', 'my inbox', 'action items'])
+      and not contains_any(text, ['need to do to', 'need to do for', 'need to do before', 'need to do if',
+      'need to do when', 'need to do on', 'need to do after'])
     then: { intent: "'tasks.mine'", screen: "'inbox'" }
   # v4: pulse surveys open to this person. Never their results.
   - id: IN-013
-    when: "contains_any(text, ['survey', 'surveys', 'pulse'])"
+    when: "contains_any(text, ['survey', 'surveys', 'pulse']) and not contains_any(text, ['policy', 'process'])"
     then: { intent: "'pulse.open'", screen: "'pulse'" }
   # v4: published openings, and where the person stands for their next step.
   - id: IN-014
     when: >-
       contains_any(text, ['open jobs', 'job openings', 'openings', 'internal jobs', 'open positions', 'open roles',
       'vacancies', 'vacancy', 'my interview', 'my career', 'career path', 'next role', 'internal move'])
+      and not contains_any(text, ['policy', 'process'])
     then: { intent: "'jobs.open'", screen: "'career'" }
   # v4: how to speak up. A complaint with route-only wording never reaches this rule (RO-001 to RO-003 come first).
   - id: IN-015
-    when: "contains_any(text, ['anonymous', 'anonymously', 'speak up', 'complaint', 'complain', 'raise a concern', 'report a concern'])"
+    when: "contains_any(text, ['anonymous', 'anonymously', 'speak up', 'complaint', 'complain', 'raise a concern', 'report a concern']) and not contains_any(text, ['policy', 'process'])"
     then: { intent: "'speakup.info'", screen: "'grievance'" }
   - id: IN-005
     when: "contains_any(text, ['my name', 'who am i', 'my manager', 'my buddy', 'my team', 'my role', 'my details', 'my profile', 'my joining date', 'my start date'])"
@@ -103,7 +109,10 @@ tests:
   - { given: { text: "When will my full and final be paid?" }, expect: { intent: exit.status } }
   - { given: { text: "What is the status of my exit?" }, expect: { intent: exit.status } }
   - { given: { text: "What's the status of my resignation?" }, expect: { intent: exit.status }, name: "asking about a resignation does not start a second one" }
-  - { given: { text: "I want to resign, where do I start" }, expect: { intent: exit.resign }, name: "a new resignation still starts the exit" }
+  - { given: { text: "I want to resign, where is the form" }, expect: { intent: exit.resign }, name: "a new resignation still starts the exit" }
+  - { given: { text: "I want to take leave before my last working day" }, expect: { intent: leave.apply }, name: "a leave request still wins" }
+  - { given: { text: "What do I need to do to claim travel expenses?" }, expect: { intent: helpdesk.answer }, name: "a how-to question is not a task list" }
+  - { given: { text: "What is the performance review process?" }, expect: { intent: helpdesk.answer }, name: "a process question is not the person's own review" }
   - { given: { text: "What do I need to do?" }, expect: { intent: tasks.mine, screen: inbox } }
   - { given: { text: "show my pending tasks" }, expect: { intent: tasks.mine } }
   - { given: { text: "What's my review status?" }, expect: { intent: performance.status, screen: performance } }
