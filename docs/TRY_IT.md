@@ -8,7 +8,7 @@ This walks you through **every feature**, in story order. Each step tells you:
 
 Takes about 30–40 minutes if you do everything. Parts 1–6 are the main story; Parts 7–11 are extra checks; the **Module** sections at the end cover Round 2. Short on time? Do **The 3-minute demo** below.
 
-The menu is grouped into **Home, Lifecycle, Voice, Insights, Configure** and **Trust**. Click a section name to fold it. Where a step says **You are**, use **Demo: switch user**.
+The side menu holds the everyday pages; **All apps** holds the rest. The yellow bar holds the demo controls.
 
 ---
 
@@ -19,7 +19,7 @@ If a page looks old, press **Cmd+Shift+R**.
 
 ## The 3-minute demo
 
-Press **Reset** first. Change person with **Demo: switch user**. Each step is one claim and the screen that proves it.
+Press **Reset** first. Change person with **Switch user**. Each step is one claim and the screen that proves it.
 
 1. **Deepa Krishnan** → **Configure → State rules** → **Change the rules** → Haryana *F&F paid within* 3 → **10** → **Check**: refused, clause **SR-C5**. Set **5** → **Check**: allowed, and *Lavanya Mishra's* F&F date moves two days later. **Make it live**.
 2. **Priya Raman** → **Lifecycle → Exit cases**: Lavanya's row says *Haryana rule, 5 days*. **Start an exit** → **Involuntary** → pick a person, a reason and an evidence note → **Start**. It waits for the HR Head, then Legal; nothing else happens first.
@@ -36,8 +36,8 @@ Press **Reset** first. Change person with **Demo: switch user**. Each step is on
 
 | Thing | What it does |
 |---|---|
-| **Signed in as** | Who you are. Sign in with any demo account; the demo password is shown on the sign-in page (default `demo1234`). |
-| **Demo: switch user** (dropdown) | For the demo only: sign in as another person without the password. You land on that person's home page. Approvals only work for the right person. |
+| **Your name, top right** | Who you are. Sign in with any demo account; the demo password is shown on the sign-in page (default `demo1234`). |
+| **Switch user** (dropdown) | For the demo only: sign in as another person without the password. You land on that person's home page. Approvals only work for the right person. |
 | **Sign out** | Back to the sign-in page. |
 | **Date** (clock) | The demo's "today". Things scheduled for the future wait for this date. |
 | **+1 day / +30 days** | Move the date forward to make scheduled things happen. |
@@ -47,7 +47,7 @@ Press **Reset** first. Change person with **Demo: switch user**. Each step is on
 
 1. Open the site and sign in as **Rahul Menon** (employee). You land on **Chat**; the menu shows only what an employee may open (no Insights, Configure or Trust sections).
 2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v5**.
-3. **Demo: switch user → Deepa Krishnan** (HR Head). You land on the **Dashboard** and see every page.
+3. **Switch user → Deepa Krishnan** (HR Head). You land on the **Dashboard** and see every page.
 4. Switch to **Kabir Singh** (IT Lead): you land on **Approvals**.
 
 ### The people you'll switch between

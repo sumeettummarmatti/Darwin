@@ -233,7 +233,7 @@ None of these needs an edit to a shared file:
 - **Pages and homes:** `policies/rbac.v3.yaml` has `page_roles` (built-in pages), `home_page` (where each role lands)
   and `full_access_roles` (HR sees everything). Module pages use their `roles` in `modules.ts`. A hidden page opened by
   link shows "Why can't I see this?" with the rule ID and pack version.
-- **Demo: switch user** (`POST /api/auth/switch`) signs in as another demo user without the password so judges can
+- **Switch user** (`POST /api/auth/switch`) signs in as another demo user without the password so judges can
   change roles quickly. Turn it off with `SETU_DEMO_SWITCH=0`. Basic auth at the proxy stays in front of all of this.
 
 
