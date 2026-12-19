@@ -24,12 +24,12 @@ defaults:
 tables:
   # Planned headcount: department → quarter → people. "default" covers quarters not listed.
   planned_headcount:
-    ENG:     { "2026-Q3": 14, "2026-Q4": 16, "2027-Q1": 18, "2027-Q2": 19, default: 19 }
-    DATA:    { "2026-Q3": 10, "2026-Q4": 12, "2027-Q1": 13, "2027-Q2": 13, default: 13 }
-    PRODUCT: { "2026-Q3": 10, "2026-Q4": 11, "2027-Q1": 11, "2027-Q2": 12, default: 12 }
-    FIN:     { "2026-Q3": 9,  "2026-Q4": 9,  "2027-Q1": 10, "2027-Q2": 10, default: 10 }
-    SALES:   { "2026-Q3": 11, "2026-Q4": 12, "2027-Q1": 13, "2027-Q2": 14, default: 14 }
-    OPS:     { "2026-Q3": 9,  "2026-Q4": 10, "2027-Q1": 10, "2027-Q2": 10, default: 10 }
+    ENG:     { "2026-Q3": 38, "2026-Q4": 42, "2027-Q1": 44, "2027-Q2": 46, default: 46 }
+    DATA:    { "2026-Q3": 22, "2026-Q4": 25, "2027-Q1": 26, "2027-Q2": 27, default: 27 }
+    PRODUCT: { "2026-Q3": 14, "2026-Q4": 16, "2027-Q1": 17, "2027-Q2": 17, default: 17 }
+    FIN:     { "2026-Q3": 11, "2026-Q4": 11, "2027-Q1": 12, "2027-Q2": 12, default: 12 }
+    SALES:   { "2026-Q3": 21, "2026-Q4": 24, "2027-Q1": 25, "2027-Q2": 26, default: 26 }
+    OPS:     { "2026-Q3": 17, "2026-Q4": 17, "2027-Q1": 18, "2027-Q2": 18, default: 18 }
   # Grade → band, and the fully loaded yearly cost of one person in each band (₹, synthetic).
   grade_band: { L1: junior, L2: junior, L3: mid, L4: mid, L5: senior, L6: lead, L7: lead }
   band_cost_inr_per_year: { junior: 650000, mid: 1400000, senior: 2600000, lead: 4200000 }
@@ -95,10 +95,10 @@ guards:
     error: "Unknown grade"
 
 tests:
-  - { given: { department: ENG, quarter: "2026-Q4" }, expect: { planned: 16 }, name: "plan is read per department per quarter" }
-  - { given: { department: ENG, quarter: "2029-Q1" }, expect: { planned: 19 }, name: "a quarter beyond the plan uses the department default" }
-  - { given: { department: ENG, quarter: "2026-Q4", actual: 12, pending_exits: 1, open_requisitions: 2 }, expect: { gap: 3, gap_to_fill: 3, gap_cost_inr_per_year: 4200000 }, name: "pending exits widen the gap; approved posts close it" }
-  - { given: { department: FIN, quarter: "2026-Q4", actual: 12 }, expect: { gap: -3, gap_to_fill: 0, gap_cost_inr_per_year: 0 }, name: "over plan costs nothing to fill" }
+  - { given: { department: ENG, quarter: "2026-Q4" }, expect: { planned: 42 }, name: "plan is read per department per quarter" }
+  - { given: { department: ENG, quarter: "2029-Q1" }, expect: { planned: 46 }, name: "a quarter beyond the plan uses the department default" }
+  - { given: { department: ENG, quarter: "2026-Q4", actual: 38, pending_exits: 1, open_requisitions: 2 }, expect: { gap: 3, gap_to_fill: 3, gap_cost_inr_per_year: 4200000 }, name: "pending exits widen the gap; approved posts close it" }
+  - { given: { department: FIN, quarter: "2026-Q4", actual: 14 }, expect: { gap: -3, gap_to_fill: 0, gap_cost_inr_per_year: 0 }, name: "over plan costs nothing to fill" }
   - { given: { grade: L5, headcount: 2, department: ENG }, expect: { band: senior, request_cost_inr_per_year: 5200000 } }
   - { given: { grade: L3, headcount: 11, department: ENG }, expect_error: "between 1 and 10" }
   - { given: { grade: L3, headcount: 0, department: ENG }, expect_error: "between 1 and 10" }
