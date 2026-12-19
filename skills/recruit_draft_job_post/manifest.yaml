@@ -1,0 +1,17 @@
+skill: recruit.draft_job_post
+version: 1
+kind: model
+description: >
+  Drafts a job post from the role profile and the job-related criteria in the recruitment pack. Code then runs
+  the fair-hiring phrase check (Devil's Advocate gate D) over the draft; flagged phrases are shown to the
+  person who edits and publishes it. The AI never publishes.
+inputs: [args.role_title, args.role_summary, args.criteria, args.location_name, args.grade]
+outputs: { title: string, summary: string, responsibilities: array, requirements: array, confidence: number }
+model_tier: 1
+escalate_to_tier: 2
+escalate_when: "confidence < 0.6"
+capabilities: [draft]
+prompt_version: 1
+policy_tags: [recruitment, fair_hiring]
+needs_human_title: "Job post draft unsure"
+needs_human_question: "The AI was not confident about this job post draft. Write the post yourself, or use the draft as it is?"

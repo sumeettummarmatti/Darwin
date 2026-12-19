@@ -269,6 +269,27 @@ Changed: `tests/workflows/test_exit.py` and one chaos test now assert v2 steps (
 - Reminders: `_exit_v2_service.sweep()` sends one mail per open card per day, key `exit:<case>:<task>:<kind>:<day>:v2`.
 - PIP hand-off: `exit.involuntary_requested` events appear in **Start an exit** prefilled with reason *performance*.
 
+## Module: Recruitment (requisition to offer)
+
+TBO asked for AI in screening, candidate calls, shortlisting and interview scheduling. The AI drafts the job post and the
+screening-chat questions, reads résumés (claims with character spans) and summarises written evidence. Rules score.
+People approve headcount, publish, shortlist, reject, decide, approve and extend offers. Zero `core/` changes.
+
+| File | What it is |
+|---|---|
+| `policies/recruitment.v1.yaml` | Stages and SLA days, role profiles and criteria (each names its `weight_rule`), lawful job-related knockouts (flags, never rejections), per-role score arithmetic, interview rounds and competencies, scheduling hours, pay bands, band-exception rule, words a screening question may never touch, phrases a summary may never use. Declares `prohibited_criteria`, so a rule reading one refuses to load. 15 pack tests. |
+| `workflows/recruitment_requisition.v1.yaml` | Requisition → `headcount.approve` (dept head, then Finance) → AI job post + questions → a recruiter publishes. Headcount already approved in workforce planning (one keyed `requisition.requested` event) shows in the Hiring pipeline as **Approved headcount — open a requisition**: grade and number come from the approval, `headcount.approve` is skipped, and the `recruitment_headcount_links` primary key opens at most one requisition per event. A run claiming an approval with no matching event is never published. |
+| `workflows/recruitment.v1.yaml` | One run per application: claims → rule score → screening chat (candidate's own task) → summary → person shortlists → `hire.reject_candidate` (hiring manager) or interviews (free/busy, 3 slots, candidate picks, one booking per round keyed `rec:<app>:<round>:interview:v1`) → panel feedback → summary → `hire.final_decision` → offer drafted and checked against the band → `hire.offer_approve` (HR Head, then Finance) → `hire.extend_offer` → candidate accepts → keyed `hire.offer_accepted`. |
+| `workflows/recruitment_reschedule.v1.yaml` | New slots → candidate picks → cancel old bookings (receipts) → book new → mail. Keys carry the attempt number. |
+| `connectors/calendar_mock/` (+ three ops in `mocks/tbo.py`) | `free_busy` (read), `book_slot` (refuses overlaps with 409), `cancel_slot` (compensation, returns a receipt). |
+| `skills/recruit_*` | `draft_job_post`, `screen_questions`, `extract_claims`, `evidence_summary` (tier-1 models with simulators); `score`, `propose_slots` (deterministic). Person tasks reuse `perf.ask_person`; summaries reuse the performance sentence checker. |
+| `apps/api/routes/recruitment.py` + `_recruitment_service.py` | API and logic. Candidates act on their own page with an access code; their tasks carry `assignee_person`, so staff cannot answer them. Onboarding starts once per accepted offer, guarded by the `recruitment_handoffs` primary key. |
+| `apps/web/src/pages/Recruitment.tsx`, `Careers.tsx` | **Hiring pipeline** (requisitions, kanban per job, candidate page with "why this score", "what the model saw", chat, scheduler, panel feedback, offer, decision stamps) and **Careers** (jobs, apply, candidate status page). Linked from and to the FairHire **Hiring** page. |
+| `tools/seed_modules/recruitment.py` | 3 requisitions (2 published, 1 waiting for Finance), 25 applicants across every stage, one interview booked, one offer waiting for approval. |
+| `tests/workflows/test_recruitment.py` | Happy path to onboarding; offer acceptance under a 5x storm (plus 5 concurrent hand-offs) starts one onboarding; apply 5x = one application; AI refused reject/decide/extend; agent cannot decide queue items; knockout flags while the agent's rejection is refused; rejection needs the hiring manager; staff cannot answer the candidate's task; prohibited criterion fails to load; claim without a span discarded; screening questions checked against prohibited criteria; double booking prevented; reschedule cancels then books; out-of-band offer needs a note; API routes; seed spread. |
+
+Wall-clock time: 02:50–03:05 IST reading the codebase, stopped by the usage limit, then about 06:35–07:15 IST building
+and testing (2026-12-19), by the system clock.
 ## Module: Org (entities, directory, profile, org chart, importer)
 
 A multi-entity organisation (company → legal entity → branch; departments; positions with grade and band) with a people

@@ -1,0 +1,21 @@
+skill: recruit.extract_claims
+version: 1
+kind: model
+description: >
+  Reads one applicant's résumé text and returns claims about the job's criteria, each with the exact quote it
+  rests on. Code keeps a claim only if its quote is found verbatim in the résumé (the span is then computed from
+  the original text) and its criterion belongs to this role. A claim with no span is discarded. The name reaches
+  the model as a placeholder. The model never scores.
+inputs:
+  - subject.display_name        # sent as a placeholder only, so the name is masked inside the résumé text too
+  - args.resume_text
+  - args.criteria               # name, kind and description of each job-related criterion (from the pack)
+outputs: { claims: array, confidence: number }
+model_tier: 1
+escalate_to_tier: 2
+escalate_when: "confidence < 0.6"
+capabilities: [compute, draft]
+prompt_version: 1
+policy_tags: [recruitment, fair_hiring, no_raw_pii_to_model]
+needs_human_title: "Résumé reading unsure"
+needs_human_question: "The AI was not confident about the claims it found in this résumé. Check them before they are scored?"

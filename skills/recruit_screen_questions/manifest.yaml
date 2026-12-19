@@ -1,0 +1,17 @@
+skill: recruit.screen_questions
+version: 1
+kind: model
+description: >
+  Writes the short screening-chat questions for a job from its published post (stands in for a recruiter's
+  screening call). Code drops any question that touches a prohibited criterion (the recruitment pack's
+  question_never_asks plus the fair-hiring pack) and keeps between the pack's minimum and maximum.
+inputs: [args.job_post, args.criteria]
+outputs: { questions: array, confidence: number }
+model_tier: 1
+escalate_to_tier: 2
+escalate_when: "confidence < 0.6"
+capabilities: [draft]
+prompt_version: 1
+policy_tags: [recruitment, fair_hiring]
+needs_human_title: "Screening questions unsure"
+needs_human_question: "The AI could not write enough job-related screening questions for this job. Write them yourself?"

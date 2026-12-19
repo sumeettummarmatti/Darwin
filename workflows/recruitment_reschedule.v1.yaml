@@ -1,0 +1,94 @@
+# Recruitment, part 3 — move an interview. New times are found the same way as the first time; the candidate
+# picks; the old bookings are cancelled first (each with a cancellation receipt), then the new ones are booked.
+# Every key carries the attempt number, so a second reschedule is a new action and a retry of this one is not.
+workflow: recruitment_reschedule
+version: 1
+service_line: recruitment
+description: Find new panel times → candidate picks → cancel the old bookings (receipts) → book the new ones → tell the candidate.
+principal: agent:recruitment
+inputs:
+  application_id: { type: string }
+  job_title: { type: string }
+  role: { type: string }
+  attempt: { type: integer, default: 1 }
+  old_bookings: { type: array, default: [] }      # [{round, booking_id}]
+  panel: { type: object, default: {} }
+  interviewers: { type: array, default: [] }
+  reason: { type: string, default: "" }
+metrics:
+  budget_inr_per_run: 0.10
+  target_automation_rate: 0.80
+
+steps:
+  - id: role_profile
+    title: Look up the interview rounds
+    skill: policy.compute
+    deterministic: true
+    args: { pack: recruitment, facts: { check: role, role: "{{inputs.role}}" } }
+
+  - id: free_busy
+    title: Read the panel's calendars
+    connector: calendar_mock
+    action: free_busy
+    needs: [role_profile]
+    args:
+      interviewers: "{{inputs.interviewers}}"
+      from: "{{today}}T00:00"
+      to: "{{add_days(today, steps.role_profile.search_days + 1)}}T23:59"
+
+  - id: propose_slots
+    title: Find new times when the whole panel is free
+    skill: recruit.propose_slots
+    deterministic: true
+    needs: [free_busy]
+    args: { rounds: "{{steps.role_profile.rounds}}", panel: "{{inputs.panel}}", busy: "{{steps.free_busy.data.busy}}", from_date: "{{today}}" }
+
+  - id: pick_slot
+    title: Candidate picks a new time
+    skill: perf.ask_person
+    deterministic: true
+    needs: [propose_slots]
+    escalate_to_roles: [candidate]
+    args:
+      task: pick_slot
+      assignee_person: "{{subject.id}}"
+      title: "Pick a new interview time"
+      question: "Your interviews for {{inputs.job_title}} are being moved. Pick one of {{steps.propose_slots.count}} new times."
+      summary: "Your current times stay booked until you pick a new one."
+      fields: { slot: "1 | 2 | 3" }
+
+  - id: cancel_old
+    title: Cancel the old bookings
+    connector: calendar_mock
+    action: cancel_slot
+    needs: [pick_slot]
+    foreach: "{{inputs.old_bookings}}"
+    args: { booking_id: "{{item.booking_id}}", reason: "rescheduled: {{inputs.reason}}" }
+    idempotency_key: "rec:{{subject.id}}:{{item.round}}:cancel:{{inputs.attempt}}:v1"
+
+  - id: book_new
+    title: Book the new times
+    connector: calendar_mock
+    action: book_slot
+    needs: [cancel_old]
+    foreach: "{{get(get(steps.propose_slots.options, get(steps.pick_slot, 'slot')), 'rounds', [])}}"
+    args:
+      interviewers: "{{item.interviewers}}"
+      start: "{{item.start}}"
+      end: "{{item.end}}"
+      round: "{{item.round}}"
+      title: "Interview for {{inputs.job_title}}: {{item.name}} (moved)"
+      candidate_ref: "{{subject.id}}"
+    idempotency_key: "rec:{{subject.id}}:{{item.round}}:interview:r{{inputs.attempt}}:v1"
+    compensation: cancel_slot
+
+  - id: send_update
+    title: Send the candidate the new times
+    connector: mail
+    action: send
+    needs: [book_new]
+    args:
+      to: "{{subject.personal_email_token}}"
+      subject: "Your interviews for {{inputs.job_title}} have moved"
+      body: "Your interviews are now booked for {{get(get(steps.propose_slots.options, get(steps.pick_slot, 'slot')), 'label')}}. The old times were cancelled."
+    idempotency_key: "rec:{{subject.id}}:reschedule:{{inputs.attempt}}:v1"

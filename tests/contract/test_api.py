@@ -10,7 +10,7 @@ def test_bootstrap_runs_queue_and_metrics(client, login_as):
     detail = client.get(f"/api/runs/{run['run_id']}").json()
     assert detail["steps"] and detail["audit"]
     queue = client.get("/api/queue", params={"user_id": "USR-101"}).json()
-    item = queue[0]
+    item = next(i for i in queue if i["run_id"] == run["run_id"])   # other modules' demo data has open items too
     decided = client.post(f"/api/queue/{item['id']}/decide", json={"user_id": "USR-101", "decision": "accept_draft",
                                                                   "context_hash": item["context_hash"]}).json()
     assert decided["status"] == "decided"

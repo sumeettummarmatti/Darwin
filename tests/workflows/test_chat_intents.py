@@ -4,9 +4,10 @@ from core import intents
 
 
 def test_greeting_is_answered_without_a_model_or_a_queue_item(kernel):
+    queued_before = kernel.store.one("SELECT COUNT(*) AS n FROM human_queue")["n"]   # module demo data leaves some
     r = intents.handle(kernel, "USR-4821", "hi")
     assert r["intent"] == "greeting" and r["tier"] == 0 and "Meera" in r["reply"]
-    assert kernel.store.one("SELECT COUNT(*) AS n FROM human_queue")["n"] == 0
+    assert kernel.store.one("SELECT COUNT(*) AS n FROM human_queue")["n"] == queued_before
 
 
 def test_who_am_i_comes_from_the_record(kernel):

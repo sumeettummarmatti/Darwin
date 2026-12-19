@@ -53,10 +53,14 @@ def test_gate_d_flags_college_tier_proxy_without_changing_the_ranking(kernel):
 
 
 def test_outreach_waits_for_campaign_approval_then_sends_notice_first(kernel):
+    def mail_ids():
+        return {m["id"] for m in kernel.mocks.records("mail", "message", limit=10_000)}
+
+    before = mail_ids()   # other modules' demo data sends mail too
     run_id, steps = _run(kernel)
-    assert steps["send_notices"]["status"] == "pending" and not kernel.mocks.records("mail", "message")
+    assert steps["send_notices"]["status"] == "pending" and mail_ids() == before
     decide_open(kernel, action="sourcing.campaign_approve", user="USR-110", run_id=run_id)
-    messages = kernel.mocks.records("mail", "message")
+    messages = [m for m in kernel.mocks.records("mail", "message", limit=10_000) if m["id"] not in before]
     assert len(messages) == 2 and all("reply 'stop'" in m["data"]["body"] for m in messages)
 
 

@@ -55,6 +55,7 @@ export default function Talent() {
       <section className="panel panel-pad row" style={{ marginBottom: 16 }}>
         <div><b>Senior platform engineer</b><div className="small muted">Open role, hiring manager Ananya</div></div>
         <span className="spacer" />
+        <button className="btn ghost" onClick={() => go("hiring-pipeline")}>People who applied: Hiring pipeline</button>
         {latest && <button className="btn ghost" onClick={() => go(`runs/${latest.id}`)}>See all steps</button>}
         <button className="btn primary" onClick={source}><Search size={15} /> {latest ? "Search again" : "Find candidates"}</button>
       </section>
