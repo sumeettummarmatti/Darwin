@@ -39,14 +39,16 @@ const PAGES: NavItem[] = [
 ];
 
 // Which menu sections a viewer has folded away, remembered per person in this browser.
-// Storage can be blocked (private mode, strict settings): then sections simply start open.
+// With nothing saved, sections start open on a wide screen and folded on a phone, where the menu sits above the page.
+// Storage can be blocked (private mode, strict settings): then the same default applies.
 const collapsedKey = (userId: string) => `hr-autopilot.nav.collapsed.${userId}`;
 function loadCollapsed(userId: string): string[] {
+  const byDefault = window.matchMedia("(max-width: 760px)").matches ? [...NAV_GROUPS] : [];
   try {
-    const saved = JSON.parse(window.localStorage.getItem(collapsedKey(userId)) || "[]");
-    return Array.isArray(saved) ? saved : [];
+    const saved = JSON.parse(window.localStorage.getItem(collapsedKey(userId)) || "null");
+    return Array.isArray(saved) ? saved : byDefault;
   } catch {
-    return [];
+    return byDefault;
   }
 }
 function saveCollapsed(userId: string, groups: string[]) {

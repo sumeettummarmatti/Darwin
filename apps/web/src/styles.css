@@ -230,7 +230,7 @@ select, input[type="text"], input[type="date"], input:not([type]) { border: 1px 
   .split, .g3 { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
   /* Phone: the menu stacks above the page; folded sections keep it short. Items sit two to a row. */
   .nav { position: static; height: auto; overflow: visible; padding: var(--s-3); }
   .nav-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -238,7 +238,8 @@ select, input[type="text"], input[type="date"], input:not([type]) { border: 1px 
   .nav .foot { display: none; }
   .brand { padding: 0 var(--s-2); }
   .content { padding: var(--s-4); }
-  .topbar { padding: var(--s-3) var(--s-4); flex-wrap: wrap; }
+  .topbar { padding: var(--s-3) var(--s-4); flex-wrap: wrap; position: static; }
+  .topbar label, .topbar select { min-width: 0; max-width: 100%; }
   .g2 { grid-template-columns: 1fr; }
 }
 
