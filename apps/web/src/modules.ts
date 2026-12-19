@@ -18,7 +18,7 @@ import Performance from "./pages/Performance";
 export type ModulePage = {
   id: string;
   label: string;
-  icon: ComponentType<{ size?: number }>;
+  icon: ComponentType<any>;
   group?: string;
   component: ComponentType<{ arg: string | null }>;
   roles?: string[];
