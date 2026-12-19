@@ -45,3 +45,22 @@ notifications, mandatory training records, compliance calendar, phone layout.
 
 A module counts as built only with: one full action by two roles, a saved record and history entry, one rule-based
 refusal, seeded data, and a test that fails if it breaks.
+
+## Walked demos: what each flow has to do
+
+Notes on behaviour, in our own words. Our screens, names and wording are original.
+
+### Microsoft Teams (walked 19 December, all seven topics)
+| Flow | What it does | Ours |
+|---|---|---|
+| Ask for leave | A plain sentence fills in type and dates; confirm or edit first; half day, message and attachment; the manager gets a card to approve or reject | Plain sentence and waiting cards exist. To build: confirm-or-edit step, half day, attachment |
+| Correct attendance | Dates, then place, then reason; a summary with in and out times to confirm; break, overnight shift, message and attachment | To build |
+| Thank a colleague | Ongoing or nomination programme, a badge, a note, points from the giver's balance, an optional card | To build |
+| Raise a ticket | Title, description, category and sub-category, up to three files, links; ticket number and a link back | To build |
+| Look someone up | Yourself or a colleague; a short card, a link to the full profile, then "did that help?" | Profiles exist. To build: the card, limited to what the asker may see |
+| Holidays | Fixed and optional days; request an optional one with a note to the manager; status on each row | To build |
+| Policies | A link to the policy library | Rules answered in chat. To build: a readable library |
+| Suggestions | A menu of everything the assistant can do | To build |
+
+**Where ours goes further:** approval opens HR Autopilot so the decision leaves a receipt, every answer names its rule,
+and a ticket that reads like harassment or a grievance goes to the private route instead.

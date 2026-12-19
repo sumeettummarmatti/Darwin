@@ -28,10 +28,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - Full tests, `hrx validate` and `hrx test` passed on 19 December.
 
 ## Waiting on the user
-- All demos opened so far sit behind a form that also means agreeing to Darwinbox's Terms of Use and Privacy Policy.
-  The user says they signed in already, but on 19 December core HR, attendance, payroll and Teams still showed the form
-  in their Chrome. Asked them to fill it in the open tab and say "done", or to say yes to us submitting it.
-  Do not submit it, or work around it, until then. Use only Chrome on the user's own Mac.
+- The user filled in the form for the Teams demo on 19 December and it was walked in full; notes are in
+  `docs/SUITE_PARITY.md`. Each other demo may ask for its own form: the user fills it in, we never work around it.
+  In a demo, the right arrow key moves to the next step. Use only Chrome on the user's own Mac.
 
 ## Next
 1. Attendance and leave, then expense and travel, payroll, compensation.
