@@ -556,6 +556,20 @@ Open **Performance** in the menu.
 4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
 5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.
 
+## Module: Hiring pipeline, requisition to offer (30 seconds)
+
+1. **You are: Ananya Rao** (talent acquisition) → **Hiring pipeline**. Two published jobs and one requisition waiting for Finance.
+   Click **14 applicants →** on *Backend Engineer*: a kanban from Applied to Closed, ordered by the rule score.
+2. Click a **Screened** card. **Why this score** shows each point with the résumé quote it rests on (highlighted), the claims
+   code threw away ("no quote, so no evidence span"), and **What the model saw**: the name is «PERSON_1».
+   Press **Ask the AI to reject**: refused, with the reserved-list version and the history-log entry.
+3. **Shortlist for interviews**, then **Open the candidate's page**: as the candidate, pick one of three times (the whole panel
+   is free). Back on the card, the rounds are booked; press **Reschedule** and pick again: the old bookings show as
+   *Cancelled* with a receipt.
+4. The candidate in **Offer** is waiting for **Deepa Krishnan** (HR Head), then **Vikram Shah** (Finance). Try an amount
+   outside the band on a new offer: it is refused until you write a band-exception note.
+5. **Careers** (any user): apply with an `@example.net` email, answer the AI's screening chat. Its questions never touch
+   age, family, college or any other prohibited criterion; code dropped the one about "family commitments".
 ## Module: People, org chart and import (30 seconds)
 
 1. **You are: Rohan Das** (manager) → **People** → open **Rahul Menon**. You see his job, reporting line and leave, but "6 personal fields are not shown to your role".

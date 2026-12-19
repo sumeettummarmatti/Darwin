@@ -1,0 +1,13 @@
+connector: calendar_mock
+version: 1
+system: calendar
+domain: calendar
+description: >
+  Interview calendar mock — free/busy for interviewers, book a slot, cancel a slot. Refuses double bookings
+  (409). Synthetic calendars only; no real calendar vendor.
+actions:
+  free_busy:   { side_effect: false, capability: compute, description: "who is busy when, for a list of interviewers" }
+  book_slot:   { side_effect: true, irreversible: false, compensation: cancel_slot, capability: schedule }
+  cancel_slot: { side_effect: true, irreversible: false, capability: schedule, description: "cancels a booking and returns a cancellation receipt" }
+queries: [free_busy]
+cost_inr_per_call: 0.0
