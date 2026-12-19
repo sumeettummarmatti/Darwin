@@ -1,0 +1,43 @@
+# Handoff: suite build (read this first when you switch account)
+
+**Updated:** 19 December 2026. **Branch:** `feature/suite-parity`. `main` is the stable version that is live; leave it alone.
+To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and docs/SUITE_PARITY.md, then continue."
+
+## What the user asked for
+- Cover every feature a suite like Darwinbox has, on top of what we have. Remove nothing.
+- Study their interactive demos in Chrome, including the Microsoft Teams one. Made-up form details are fine.
+- A side-by-side comparison of features at the end.
+- The hackathon strategist agent reviews the work (`.claude/agents/hackathon-strategist.md`).
+- Last: a small helper bot that takes people to the right feature.
+- Keep this file current.
+
+## Decided
+- Same capabilities, our own design. No copying of their screens, artwork, text or branding; the user was told this.
+- No changes in `core/`. New work goes in policies, workflows, skills, `apps/api/routes` and module pages.
+- Commit as the user, with no AI co-author line. Synthetic data only. Never commit `Building Software Faster.pdf`.
+
+## Done
+- Feature checklist from the public product pages, and the strategist's review and build order (`docs/SUITE_PARITY.md`).
+- `settlement@v3` and `exit@v3`: gratuity, PF and the due date follow the employee's state. Before, Dubai leavers were
+  worked out on Indian rules. Test: `tests/workflows/test_settlement_by_state.py`.
+- `reserved_decisions@v6`: expense, travel, attendance correction and pay review budget can only be approved by a person.
+
+- New Home page (what waits for you, then every page you may open) and a search box (Cmd+K). Both read
+  `apps/web/src/features.ts`; add a line there for every new page. The helper bot will use the same list.
+- The red Approvals badge now counts only decisions this person can take.
+- Full tests, `hrx validate` and `hrx test` passed on 19 December.
+
+## Waiting on the user
+- All demos opened so far sit behind a form that also means agreeing to Darwinbox's Terms of Use and Privacy Policy.
+  The user says they signed in already, but on 19 December core HR, attendance, payroll and Teams still showed the form
+  in their Chrome. Asked them to fill it in the open tab and say "done", or to say yes to us submitting it.
+  Do not submit it, or work around it, until then. Use only Chrome on the user's own Mac.
+
+## Next
+1. Attendance and leave, then expense and travel, payroll, compensation.
+2. The rest of the build order in `docs/SUITE_PARITY.md`.
+
+## Good to know
+- Full tests take about 5 minutes: `.venv/bin/python -m pytest -p no:hypothesispytest -q`, then `hrx validate` and `hrx test`.
+- REA is in `~/Desktop/Vault/rea`, but its connection points to the old `~/Desktop/rea`, so it does not start. Not needed.
+- The live site runs `main`. This branch is not deployed.
