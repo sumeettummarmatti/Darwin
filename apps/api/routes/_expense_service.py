@@ -13,6 +13,7 @@ import threading
 from datetime import date
 from typing import Any
 
+from apps.api.routes._kernel_record import acting
 from apps.api.routes import _files as files
 from core import org
 from core.approvals import step_check
@@ -249,7 +250,7 @@ def send_claim(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, 
         if row["run_id"] is None:
             lines, labels = loads(row["lines"], []), _pack(k).tables["categories"]
             over = [f"{labels[line['category']]} is ₹{line['over_by']:,.0f} over the limit: \"{line['reason']}\"." for line in lines if line["over_by"]]
-            run_id = k.orchestrator.start(CLAIM, subject_id=person_id, principal=k.principal(user["id"]), inputs={
+            run_id = k.orchestrator.start(CLAIM, subject_id=person_id, principal=acting(k, user, person_id), inputs={
                 "claim_id": row["id"], "title": row["title"], "amount": row["amount"], "advance": row["advance"], "trip_id": row["trip_id"] or "",
                 "items": len(lines), "flags": " ".join(over)})
             with k.store.tx() as conn:
@@ -301,7 +302,7 @@ def ask_trip(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, An
             with k.store.tx() as conn:
                 conn.execute("INSERT INTO trips VALUES (?,?,?,?,?,?)", (row["id"], f"{person_id}:{key}", person_id, dumps(details), None, k.clock.now_iso()))
         if row["run_id"] is None:
-            run_id = k.orchestrator.start(TRIP, subject_id=person_id, principal=k.principal(user["id"]), inputs={
+            run_id = k.orchestrator.start(TRIP, subject_id=person_id, principal=acting(k, user, person_id), inputs={
                 "trip_id": row["id"], "title": text["title"], "route": f"{text['origin']} to {text['destination']}",
                 "start_date": start.isoformat(), "end_date": end.isoformat(), **facts})
             with k.store.tx() as conn:

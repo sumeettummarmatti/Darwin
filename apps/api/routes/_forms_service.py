@@ -12,7 +12,7 @@ import threading
 from datetime import date
 from typing import Any
 
-from apps.api.routes._kernel_record import NotRecorded, record_own
+from apps.api.routes._kernel_record import acting, NotRecorded, record_own
 from apps.api.routes._private_words import sounds_private
 from core import org
 from core.db import dumps, loads
@@ -157,7 +157,7 @@ def send(k: Any, user: dict[str, Any], form_id: str, body: dict[str, Any]) -> di
         if form["approver"] == "none":
             _record(k, user, "form.sent", f"form:sent:{answer_id}", request_id=answer_id, form=form_id)
         else:
-            run_id = k.orchestrator.start("form_request", subject_id=me, principal=k.principal(user["id"]), inputs={"request_id": answer_id, "title": form["title"], "approver": form["approver"]})
+            run_id = k.orchestrator.start("form_request", subject_id=me, principal=acting(k, user, me), inputs={"request_id": answer_id, "title": form["title"], "approver": form["approver"]})
         with k.store.tx() as conn:
             conn.execute("UPDATE form_answers SET run_id=?, sent=1 WHERE id=?", (run_id, answer_id))
     return page(k, user)

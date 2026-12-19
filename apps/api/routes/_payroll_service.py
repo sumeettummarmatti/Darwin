@@ -12,6 +12,7 @@ import threading
 from datetime import date, timedelta
 from typing import Any
 
+from apps.api.routes._kernel_record import acting
 from apps.api.routes import _attendance_service as attendance
 from apps.api.routes import _expense_service as expenses
 from apps.api.routes._work_calendar import holidays_off
@@ -242,7 +243,7 @@ def declare(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any
         done = k.executor.submit(ProposedAction(action="hr.self.record_event", connector="hr.self", connector_action="record_event", subject_id=person_id,
                                                 idem_key=key, workflow="payroll",
                                                 args={"person_id": person_id, "event": "payroll.declared", "payload": {"choice": key}}),
-                                 k.principal(user["id"]), k.sor.subject_view(person_id))
+                                 acting(k, user, person_id), k.sor.subject_view(person_id))
         if not done.done:
             raise PayrollError(f"Not recorded: {done.reason}", done.status)
     return mine(k, user)

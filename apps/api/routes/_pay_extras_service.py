@@ -9,6 +9,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from apps.api.routes._kernel_record import acting
 from apps.api.routes import _pay_review_service as pay_review
 from apps.api.routes import _payroll_service as payroll
 from apps.api.routes._private_words import sounds_private
@@ -106,7 +107,7 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
             conn.execute("INSERT OR IGNORE INTO pay_extras VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (extra_id, f"{user['id']}:{key}", person_id, kind, month, amount, months if kind == "loan" else None,
                                                                                                ruled.outputs.get("monthly"), reason, user["name"], None, k.clock.now_iso()))
         # A row without a run was never sent: the same key picks it up again here.
-        run_id = k.orchestrator.start("pay_extra", subject_id=person_id, principal=k.principal(user["id"]), inputs={"request_id": extra_id, "kind": kind, "label": _pack(k).tables["kinds"][kind].lower()})
+        run_id = k.orchestrator.start("pay_extra", subject_id=person_id, principal=acting(k, user, person_id), inputs={"request_id": extra_id, "kind": kind, "label": _pack(k).tables["kinds"][kind].lower()})
         with k.store.tx() as conn:
             conn.execute("UPDATE pay_extras SET run_id=? WHERE id=?", (run_id, extra_id))
     return page(k, user)

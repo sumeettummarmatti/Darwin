@@ -13,6 +13,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 
 from apps.api import access
 from apps.api.auth import current_user
+from apps.api.routes._kernel_record import acting
 from apps.api.routes import kernel
 from core import org
 from core.queue import QueueError
@@ -210,7 +211,7 @@ def submit_goals(body: dict[str, Any] = Body(...), user: dict[str, Any] = Depend
     if open_run and open_run["status"] in ("running", "waiting"):
         raise HTTPException(409, "your goals are already with your manager")
     cycle = _pack(k).tables["cycle"]
-    run_id = k.orchestrator.start(REVIEW, subject_id=person_id, principal=k.principal(user["id"]),
+    run_id = k.orchestrator.start(REVIEW, subject_id=person_id, principal=acting(k, user, person_id),
                                   inputs={"person_id": person_id, "goals": goals, "cycle": cycle["id"], "cycle_name": cycle["name"]})
     return {"run_id": run_id}
 

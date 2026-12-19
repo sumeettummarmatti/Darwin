@@ -9,6 +9,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from apps.api.routes._kernel_record import acting
 from apps.api.routes import _files as files
 from apps.api.routes import _payroll_service as payroll
 from apps.api.routes._quiet_rules import evaluate_quietly
@@ -103,7 +104,7 @@ def send(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
                              (proof_id, idem, me, ruled.outputs["tax_year_from"], kind, amount, kept["id"], kept["name"], None, k.clock.now_iso()))
         else:
             proof_id, kind = row["id"], row["kind"]          # kept earlier but never sent: send that one
-        run_id = k.orchestrator.start("tax_proof", subject_id=me, principal=k.principal(user["id"]), inputs={"proof_id": proof_id, "label": _pack(k).tables["kinds"][kind].lower()})
+        run_id = k.orchestrator.start("tax_proof", subject_id=me, principal=acting(k, user, me), inputs={"proof_id": proof_id, "label": _pack(k).tables["kinds"][kind].lower()})
         with k.store.tx() as conn:
             conn.execute("UPDATE tax_proofs SET run_id=? WHERE id=?", (run_id, proof_id))
     return page(k, user)

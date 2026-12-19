@@ -37,3 +37,13 @@ def test_nothing_is_saved_when_the_kernel_refuses(kernel, monkeypatch):
     with pytest.raises(journeys.JourneyError):
         journeys.start(kernel, _user(kernel), {"person_id": "EMP-3310", "template": "new_parent"})
     assert before == [count(t) for t in ("hr_letters", "successors", "journeys")]
+
+
+def test_an_hr_partner_can_act_for_herself_but_gains_nobody_else(kernel):
+    """Priya looks after Engineering, Product and Data, and sits in HR."""
+    from apps.api.routes._kernel_record import acting, record_own
+
+    priya = next(u for u in kernel.users() if u["id"] == "USR-101")
+    record_own(kernel, priya, "attendance.in", {"place": "office"}, "test:priya:in")
+    assert "HR" in acting(kernel, priya, "EMP-1101").org_units
+    assert acting(kernel, priya, "EMP-1103").org_units == priya["org_units"]         # Deepa, also in HR

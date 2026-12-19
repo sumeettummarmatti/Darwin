@@ -10,6 +10,7 @@ import threading
 from datetime import date, timedelta
 from typing import Any
 
+from apps.api.routes._kernel_record import acting
 from apps.api.routes import _attendance_service as attendance
 from apps.api.routes._private_words import sounds_private
 from apps.api.routes._work_calendar import holidays_off, is_working, leave_days
@@ -143,7 +144,7 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
             with k.store.tx() as conn:
                 conn.execute("INSERT INTO hours_requests VALUES (?,?,?,?,?,?,?,?,?)", (row["id"], f"{me}:{key}", me, kind, first.isoformat(), last.isoformat(), dumps(detail), None, k.clock.now_iso()))
         # A row without a run was never sent: the same key picks it up again here.
-        run_id = k.orchestrator.start("hours_request", subject_id=me, principal=k.principal(user["id"]), inputs={
+        run_id = k.orchestrator.start("hours_request", subject_id=me, principal=acting(k, user, me), inputs={
             "request_id": row["id"], "event": EVENTS[kind], "summary": summary, "facts": facts, "detail": {**detail, "from": first.isoformat(), "to": last.isoformat()}})
         with k.store.tx() as conn:
             conn.execute("UPDATE hours_requests SET run_id=? WHERE id=?", (run_id, row["id"]))

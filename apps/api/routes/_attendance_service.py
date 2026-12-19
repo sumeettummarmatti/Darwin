@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from apps.api.routes._kernel_record import acting
 from apps.api.routes._work_calendar import holidays, holidays_off, is_working, leave_days
 from core import org
 from core.db import loads
@@ -133,7 +134,7 @@ def clock(k: Any, user: dict[str, Any], direction: str, place: str) -> dict[str,
             action="hr.self.record_event", connector="hr.self", connector_action="record_event", subject_id=person_id,
             idem_key=f"attendance:{person_id}:{today}:{direction}:v1", workflow="attendance",
             args={"person_id": person_id, "event": f"attendance.{direction}", "payload": payload}),
-            k.principal(user["id"]), k.sor.subject_view(person_id))
+            acting(k, user, person_id), k.sor.subject_view(person_id))
         if not result.done:
             raise AttendanceError(f"Not recorded: {result.reason}", result.status)
     return month(k, user)
@@ -181,7 +182,7 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
                 conn.execute("INSERT INTO attendance_requests VALUES (?,?,?,?,?,?,?,?,?)",
                              (row["id"], f"{person_id}:{key}", person_id, day, time_in, time_out, reason, None, k.clock.now_iso()))
         if row["run_id"] is None:
-            run_id = k.orchestrator.start(WORKFLOW, subject_id=person_id, principal=k.principal(user["id"]), inputs={
+            run_id = k.orchestrator.start(WORKFLOW, subject_id=person_id, principal=acting(k, user, person_id), inputs={
                 "request_id": row["id"], "day": day, "time_in": time_in, "time_out": time_out, "minutes_in": first, "minutes_out": last,
                 "shift": shift, "place": body.get("place") or "office", "reason": reason,
                 "reason_label": rules.tables["reasons"][reason], "note": str(body.get("note") or "")[:300]})

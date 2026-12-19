@@ -10,6 +10,7 @@ import threading
 from datetime import date, timedelta
 from typing import Any
 
+from apps.api.routes._kernel_record import acting
 from apps.api.routes._work_calendar import holidays, holidays_off, is_working, leave_bookings
 from core import org
 from core.types import ProposedAction
@@ -114,7 +115,7 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     with _lock:
         plan = check(k, user, body)
         part, leave_type = str(body.get("part") or "full"), str(body["leave_type"])
-        run_id = k.orchestrator.start("leave", subject_id=person_id, principal=k.principal(user["id"]), inputs={
+        run_id = k.orchestrator.start("leave", subject_id=person_id, principal=acting(k, user, person_id), inputs={
             "person_id": person_id, "leave_type": leave_type, "days": plan["days"], "start_date": plan["start"], "part": part,
             "note": str(body.get("note") or "").strip()[:300], "receipt": _receipt(k, person_id, leave_type, plan["start"], part)})
     state = next(b["state"] for b in leave_bookings(k, person_id) if b["run_id"] == run_id)
@@ -164,7 +165,7 @@ def choose_holiday(k: Any, user: dict[str, Any], day: str) -> dict[str, Any]:
 def _self_write(k: Any, user: dict[str, Any], person_id: str, operation: str, key: str, args: dict[str, Any]) -> None:
     result = k.executor.submit(ProposedAction(action=f"hr.self.{operation}", connector="hr.self", connector_action=operation,
                                               subject_id=person_id, idem_key=key, workflow="leave", args=args),
-                               k.principal(user["id"]), k.sor.subject_view(person_id))
+                               acting(k, user, person_id), k.sor.subject_view(person_id))
     if not result.done:
         raise LeaveError(f"Not recorded: {result.reason}", result.status)
 
