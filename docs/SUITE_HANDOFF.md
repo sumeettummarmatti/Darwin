@@ -103,7 +103,7 @@ tell when it fails, and a starting point (by hand, on a schedule, on an event, w
 a page that makes one, checked by the same validator. Employee experience: surveys, engagement index, journeys, feed,
 assistant, helpdesk, rewards. Rewards show badges and values received and recent activity.
 **Build next, in order:** (done: Awards, Shifts and hours, the top bar, the form builder)
-pay gaps (bonus, loans, arrears, tax proofs); feed groups and photos; scheduled reports; language.
+(done: bonus, arrears, loans in `payroll.v2`; open: a loan still owed at exit is not yet in the final settlement) tax proofs; feed groups and photos; scheduled reports; language.
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
