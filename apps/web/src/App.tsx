@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Blocks as BlocksIcon, BookOpenText, ChevronDown, ChevronRight, Clock3, FileCheck2, Gauge, Home as HomeIcon, Inbox as InboxIcon, Landmark, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
+import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Home as HomeIcon, Inbox as InboxIcon, Landmark, LayoutGrid, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
 import { api, fmtTime } from "./api";
 import { Ctx, PageAccess, Session, User } from "./context";
 import { usePoll } from "./hooks";
 import Home from "./pages/Home";
+import AllApps from "./pages/AllApps";
 import Overview from "./pages/Overview";
 import Story from "./pages/Story";
 import Runs from "./pages/Runs";
@@ -21,7 +22,7 @@ import { PageBoundary } from "./components/PageBoundary";
 import { Finder } from "./components/Finder";
 import { Pip } from "./components/Pip";
 import { WhyNot } from "./components/WhyNot";
-import { MODULES, NAV_GROUPS, NavGroup } from "./modules";
+import { MODULES, NavGroup } from "./modules";
 
 type NavItem = { id: string; label: string; icon: any; group: NavGroup; order: number };
 
@@ -29,6 +30,7 @@ type NavItem = { id: string; label: string; icon: any; group: NavGroup; order: n
 // `group` and `order` place them in the menu alongside the module pages from modules.ts.
 const PAGES: NavItem[] = [
   { id: "home", label: "Home", icon: HomeIcon, group: "Home", order: 5 },
+  { id: "apps", label: "All apps", icon: LayoutGrid, group: "Home", order: 6 },
   { id: "story", label: "Start here", icon: BookOpenText, group: "Home", order: 10 },
   { id: "overview", label: "Dashboard", icon: Gauge, group: "Home", order: 20 },
   { id: "inbox", label: "Approvals", icon: InboxIcon, group: "Home", order: 30 },
@@ -42,26 +44,8 @@ const PAGES: NavItem[] = [
   { id: "runs", label: "Processes", icon: LayoutList, group: "Trust", order: 40 },
 ];
 
-// Which menu sections a viewer has folded away, remembered per person in this browser.
-// With nothing saved, sections start open on a wide screen and folded on a phone, where the menu sits above the page.
-// Storage can be blocked (private mode, strict settings): then the same default applies.
-const collapsedKey = (userId: string) => `hr-autopilot.nav.collapsed.${userId}`;
-function loadCollapsed(userId: string): string[] {
-  const byDefault = window.matchMedia("(max-width: 760px)").matches ? [...NAV_GROUPS] : [];
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(collapsedKey(userId)) || "null");
-    return Array.isArray(saved) ? saved : byDefault;
-  } catch {
-    return byDefault;
-  }
-}
-function saveCollapsed(userId: string, groups: string[]) {
-  try {
-    window.localStorage.setItem(collapsedKey(userId), JSON.stringify(groups));
-  } catch {
-    // Not remembered; the menu still works for this visit.
-  }
-}
+// The sidebar holds what people open most; everything else is under All apps. The open page always has its own button.
+const PINNED = ["home", "inbox", "attendance", "leave", "pay", "performance", "together", "tickets", "chat"];
 
 function parseHash(): [string, string | null] {
   const [page, arg] = window.location.hash.replace(/^#\/?/, "").split("/");
@@ -96,16 +80,6 @@ export default function App() {
   useEffect(() => { if (signedInAs) reloadBoot(); }, [signedInAs, reloadBoot]);
   const [menuOpen, setMenuOpen] = useState(false);          // phones only; the menu is always open on a wide screen
   useEffect(() => setMenuOpen(false), [page]);
-  const [collapsed, setCollapsed] = useState<string[]>([]);
-  useEffect(() => { if (signedInAs) setCollapsed(loadCollapsed(signedInAs)); }, [signedInAs]);
-  const toggleGroup = useCallback((group: string) => {
-    if (!signedInAs) return;
-    setCollapsed((prev) => {
-      const next = prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group];
-      saveCollapsed(signedInAs, next);
-      return next;
-    });
-  }, [signedInAs]);
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
     window.addEventListener("hashchange", onHash);
@@ -168,13 +142,10 @@ export default function App() {
   };
   const all: NavItem[] = [...PAGES, ...MODULES];
   const nav = all.filter((p) => access(p.id).allowed);
-  // One menu section per group, in NAV_GROUPS order; empty sections (nothing this viewer may open) are left out.
-  const sections = NAV_GROUPS
-    .map((group) => ({ group, items: nav.filter((p) => p.group === group).sort((a, b) => a.order - b.order) }))
-    .filter((s) => s.items.length > 0);
+  const rail = [...PINNED, ...(PINNED.includes(page) || page === "apps" ? [] : [page]), "apps"].map((id) => nav.find((p) => p.id === id)).filter(Boolean) as NavItem[];
   const known = all.find((p) => p.id === page);
   const refused = known && !access(page).allowed ? access(page) : null;
-  const Page = ({ home: Home, overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
+  const Page = ({ home: Home, apps: AllApps, overview: Overview, story: Story, runs: Runs, inbox: Inbox, chat: Chat, governance: Governance,
     policies: Policies, privacy: Privacy, audit: Audit, talent: Talent, workflows: Workflows } as Record<string, any>)[page]
     || MODULES.find((m) => m.id === page)?.component || Story;
 
@@ -182,36 +153,16 @@ export default function App() {
     <Ctx.Provider value={ctx}>
       <div className="shell">
         <nav className={`nav ${menuOpen ? "menu-open" : ""}`} aria-label="Main">
-          <div className="brand"><span className="wordmark">HR Autopilot</span>
+          <div className="brand"><span className="wordmark">HR <span>Autopilot</span></span>
             <button className="menu-button" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "Close" : "Menu"}</button></div>
-          {sections.map(({ group, items }) => {
-            // The section holding the open page never folds away, so you can always see where you are.
-            const holdsCurrent = items.some((p) => p.id === page);
-            const open = holdsCurrent || !collapsed.includes(group);
-            const listId = `nav-${group.toLowerCase()}`;
-            return (
-              <div key={group} className="nav-group">
-                <button className="section" onClick={() => toggleGroup(group)} aria-expanded={open} aria-controls={listId}
-                  disabled={holdsCurrent} title={holdsCurrent ? "The page you are on is in this section" : undefined}>
-                  {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {group}
-                  {!open && group === "Home" && mine > 0 && <span className="count">{mine}</span>}
-                </button>
-                {open && (
-                  <div id={listId} className="nav-items">
-                    {items.map((p) => {
-                      const Icon = p.icon;
-                      return (
-                        <button key={p.id} className={page === p.id ? "active" : ""} onClick={() => go(p.id)} aria-current={page === p.id ? "page" : undefined}>
-                          <Icon size={17} /> {p.label}
-                          {p.id === "inbox" && mine > 0 && <span className="count">{mine}</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          <div className="nav-group nav-items">
+            {rail.map((p) => (
+              <button key={p.id} className={page === p.id ? "active" : ""} onClick={() => go(p.id)} aria-current={page === p.id ? "page" : undefined}>
+                <p.icon size={21} /><span>{p.label}</span>
+                {p.id === "inbox" && mine > 0 && <span className="count">{mine}</span>}
+              </button>
+            ))}
+          </div>
           <div className="foot">
             Demo data only.<br />AI: <b style={{ color: "#fff" }}>{boot.profile === "groq" ? "Groq" : "built-in simulator"}</b>
           </div>
@@ -240,7 +191,7 @@ export default function App() {
             <PageBoundary page={page}>
               {refused
                 ? <WhyNot access={refused} label={known!.label} onHome={() => go(current.home)} />
-                : <Page arg={arg} pages={nav} />}
+                : <Page arg={arg} pages={[...nav].sort((a, b) => a.order - b.order)} />}
             </PageBoundary>
           </main>
         </div>
