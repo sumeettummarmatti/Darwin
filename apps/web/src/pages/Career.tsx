@@ -17,7 +17,7 @@ export default function Career() {
     <>
       <div className="page-head">
         <h1>My career</h1>
-        <p>Your next step and what it takes, worked out from the company's career rules. The AI only explains and suggests; your manager decides on any move.</p>
+        <p>Your next step and what it takes, worked out from the company's career rules. The AI only explains and suggests; your manager and then your HR partner decide on any move.</p>
       </div>
       {error && <section className="panel panel-pad small muted">{error}</section>}
       {data && <Mine data={data} onChange={refresh} />}
