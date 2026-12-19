@@ -56,7 +56,7 @@ Notes on behaviour, in our own words. Our screens, names and wording are origina
 |---|---|---|
 | Ask for leave | A plain sentence fills in type and dates; confirm or edit first; half day, message and attachment; the manager gets a card to approve or reject | Plain sentence and waiting cards exist. To build: confirm-or-edit step, half day, attachment |
 | Correct attendance | Dates, then place, then reason; a summary with in and out times to confirm; break, overnight shift, message and attachment | Built on My time, not in chat. No breaks or attachments |
-| Thank a colleague | Ongoing or nomination programme, a badge, a note, points from the giver's balance, an optional card | Built on Together: what for, a note, a monthly limit. No points or nominations |
+| Thank a colleague | Ongoing or nomination programme, a badge, a note, points from the giver's balance, an optional card | Built on Together: what for, a note, a monthly limit. Badges, points, nominations and gifts are on Awards |
 | Raise a ticket | Title, description, category and sub-category, up to three files, links; ticket number and a link back | Built on Helpdesk: topic, target, replies, score. No files or sub-topics |
 | Look someone up | Yourself or a colleague; a short card, a link to the full profile, then "did that help?" | Profiles exist. To build: the card, limited to what the asker may see |
 | Holidays | Fixed and optional days; request an optional one with a note to the manager; status on each row | Built on Leave: fixed and optional days. An optional day is limited by rule, not asked for |
@@ -76,7 +76,7 @@ Seen: the first 7 of 27 employee leave steps and most of the 26 employee attenda
 | Ask for leave | Type, dates on a calendar that marks days off, half days, total working days before sending; for yourself or someone else | Built on Leave, for yourself only |
 | Check in | Place and planned work; may be limited by network or location | Built on My time; no location is stored |
 | Month view | Present, absent, unpaid and overtime totals; average hours; late arrivals; shift, weekly off and the policy that applies | Built on My time |
-| Requests | Missed check-in, work outside the office, planned overtime, shift change; overnight shifts and breaks | Missed check-in is built; a manager decides. Planned overtime and shift change are still to build |
+| Requests | Missed check-in, work outside the office, planned overtime, shift change; overnight shifts and breaks | Missed check-in is built; a manager decides. Planned overtime, shift change, timesheets and a team rota are on Shifts and hours |
 
 ### Travel and expense, payroll, pay review (walked in part on 19 December)
 Seen: claiming for a trip and asking for one; payroll's employee start and the input checks; the first half of pay review.

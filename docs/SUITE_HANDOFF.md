@@ -102,7 +102,7 @@ Studio (3 parts: API management, connector library, automation hub): an automati
 tell when it fails, and a starting point (by hand, on a schedule, on an event, web call, email). Ours is YAML only: to build,
 a page that makes one, checked by the same validator. Employee experience: surveys, engagement index, journeys, feed,
 assistant, helpdesk, rewards. Rewards show badges and values received and recent activity.
-**Build next, in order:** badges, points and nominations; shift change, planned overtime and timesheets; automation and form
+**Build next, in order:** (done: Awards, Shifts and hours, the top bar) automation and form
 builder; pay gaps (bonus, loans, arrears, tax proofs); feed groups and photos; scheduled reports; language.
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
