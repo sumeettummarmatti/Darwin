@@ -20,7 +20,7 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - Feature checklist from the public product pages, and the strategist's review and build order (`docs/SUITE_PARITY.md`).
 - `settlement@v3` and `exit@v3`: gratuity, PF and the due date follow the employee's state. Before, Dubai leavers were
   worked out on Indian rules. Test: `tests/workflows/test_settlement_by_state.py`.
-- `reserved_decisions@v6`: expense, travel, attendance correction and pay review budget can only be approved by a person.
+- `reserved_decisions@v7`: expense, travel, attendance correction and pay review budget can only be approved by a person.
 
 - New Home page (what waits for you, then every page you may open) and a search box (Cmd+K). Both read
   `apps/web/src/features.ts`; add a line there for every new page. The helper bot will use the same list.
@@ -102,8 +102,8 @@ Studio (3 parts: API management, connector library, automation hub): an automati
 tell when it fails, and a starting point (by hand, on a schedule, on an event, web call, email). Ours is YAML only: to build,
 a page that makes one, checked by the same validator. Employee experience: surveys, engagement index, journeys, feed,
 assistant, helpdesk, rewards. Rewards show badges and values received and recent activity.
-**Build next, in order:** (done: Awards, Shifts and hours, the top bar) automation and form
-builder; pay gaps (bonus, loans, arrears, tax proofs); feed groups and photos; scheduled reports; language.
+**Build next, in order:** (done: Awards, Shifts and hours, the top bar, the form builder)
+pay gaps (bonus, loans, arrears, tax proofs); feed groups and photos; scheduled reports; language.
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
