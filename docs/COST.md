@@ -38,12 +38,12 @@ Helpdesk p95 is the Form 16 question: retrieval support was low, tier 1's confid
 | Model-only catches | 0 |
 | Judgement-only defects caught | 0 of 2 |
 | False alarms on clean steps | 0% |
-| Cost in the bench week | ₹0.0062, 2% of total run cost (on Groq: ₹0.0249, 3%) |
+| Cost in the bench week | ₹0: no normal run fired the trigger. The two fault-corpus reviews cost ₹0.0062 (₹0.0249 on Groq) |
 
 Two honest findings:
 
 1. **The model layer adds nothing, on the simulator or on Groq.** Re-run on real models on 19 Dec, rules + model still catch 88%, the same as rules alone, and neither of the two defects no rule can see (a laptop for a withdrawn offer; a second outreach inside the cooling-off window) is caught. So it was shrunk, as `PLAN.md` §10 said it would be.
-2. **Overhead.** Reviewing every irreversible step cost 46% of run spend; once per run cost 21% to 27%. It now runs only behind a measured trigger and costs 2% (3% on Groq).
+2. **Overhead.** Reviewing every irreversible step cost 46% of run spend; once per run cost 21% to 27%. It now runs only behind a measured trigger and no normal run in the bench fires it.
 
 ## Projection at TBO's volumes (assumptions)
 

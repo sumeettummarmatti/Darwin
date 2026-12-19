@@ -30,13 +30,13 @@
 | `exit.prepare_packet` | 1 → 2 | Prose around rule-computed values for the human deciding |
 | `helpdesk.answer` | 1 → 2 | Phrase an answer from retrieved clauses; cite clause + pack version |
 | `sourcing.extract_claims` | 1 → 2 | Claims from résumés, each with a verbatim quote; no quote ⇒ discarded |
-| `devils_advocate.review` | 1 | The judgement-shaped residue of the devil's-advocate check, once per run |
+| `devils_advocate.review` | 1 | The judgement-shaped residue of the devil's-advocate check, only when a measured trigger fires |
 | `intake.screen` | 0 | Route-only lexicon for POSH / grievance / whistleblower |
 
 **Every action walks one path** (`core/executor.py`, `core/orchestrator.py`):
 
 1. **Propose** — a workflow step or a skill's `propose()`, limited to the step's scope.
-2. **Devil's Advocate gate A** — irreversible actions only: deterministic checks first (duplicate effect, PII in payload, entitlement invariants, reserved leakage, stale policy, compensation), then a tier-1 review of the plan once per run, capped at 8% of the run budget.
+2. **Devil's Advocate gate A** — irreversible actions only: deterministic checks first (duplicate effect, PII in payload, entitlement invariants, reserved leakage, stale policy, compensation), then a tier-1 review only when the run carries facts no rule reads, capped at 8% of the run budget.
 3. **Policy check** — RBAC as `principal ∩ agent capability ∩ step scope`, org-unit scope, DPDP purpose of every PII token in the payload.
 4. **Reserved?** — agents get `403 RESERVED` with an audit entry; reserved workflow steps become a human task with a context packet.
 5. **Idempotency** — the intent is committed to the outbox under a templated key before the call.
@@ -51,7 +51,7 @@ Each step writes an audit entry: actor (and on whose behalf), inputs as tokens, 
 
 **Policy packs** (`policies/*.yaml`) are versioned, effective-dated and evaluated by a small, safe expression language (no `eval`; comprehensions, attribute access and imports fail at load). A pack **refuses to load** without tests, with a failing test, or with a rule that reads a prohibited criterion. Every audit entry names `pack@version` and the rule IDs that fired, so a March run replays under March's rules.
 
-**Reserved-decision registry** (`policies/reserved_decisions.v4.yaml`) — configuration HR changes from the console, no deployment, its own tests must pass. It holds 18 reserved actions with approver roles and sequential modes, 3 route-only matters, and the agent verb allow-list. `approve`, `accept`, `reject_candidate`, `sign_off` and `decide` can never be granted: a workflow or skill that tries fails validation at load time.
+**Reserved-decision registry** (`policies/reserved_decisions.v5.yaml`) — configuration HR changes from the console, no deployment, its own tests must pass. It holds 29 reserved actions with approver roles and sequential modes, 3 route-only matters, and the agent verb allow-list. `approve`, `accept`, `reject_candidate`, `sign_off` and `decide` can never be granted: a workflow or skill that tries fails validation at load time.
 
 **Route only, never decide.** POSH, grievance and whistleblower matters are detected by a word list and handed to the named role untouched; the packet records that the platform did not classify, summarise or recommend.
 
@@ -102,7 +102,7 @@ Each step writes an audit entry: actor (and on whose behalf), inputs as tokens, 
 
 **Rehearsed, cold, in the repository.** *Leave encashment on exit, capped at 30 days, Finance sign-off above ₹50,000*: validate refused the untested pack; the lint caught a first draft paying money with no reserved step; green under the retry storm. *Probation confirmation*: a new reserved action through registry v4; its workflow test caught a window bug in the first rule. Both commits touch no `core/` file. `docs/DEVGUIDE.md` is the script.
 
-**Devil's Advocate, measured honestly.** On a corpus of 16 planted defects and 4 clean steps, the deterministic layer catches **88% with no false alarms**. On the simulated provider the model layer adds nothing and costs 21% of run spend; it was already cut from every irreversible step to once per run when it measured 46%. With a real model we re-measure; under 20% added value, it shrinks to the deterministic pre-filter, and we will say so.
+**Devil's Advocate, measured honestly.** On a corpus of 16 planted defects and 4 clean steps, the deterministic layer catches **88% with no false alarms**. The model layer adds nothing, on the simulator or on real Groq models. So it was cut twice: from every irreversible step (46% of run spend) to once per run, then to a measured trigger. No normal run in the bench fires that trigger, so it now costs nothing there.
 
 ### Assumptions we state rather than hide
 

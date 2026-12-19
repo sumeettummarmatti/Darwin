@@ -11,7 +11,7 @@ PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core node docs/evidence/record_
 | Proof | Result | File |
 |---|---|---|
 | On-screen checks across 10 recorded scenarios | **46 / 46 passed** | [evidence/checks.json](evidence/checks.json) |
-| Automated tests, Round 1 capture | **96 / 96 passed** | [evidence/tests.txt](evidence/tests.txt) (every test by name). The repo now has 256 test functions; this file has not been re-captured since |
+| Automated tests, Round 1 capture | **96 / 96 passed** | [evidence/tests.txt](evidence/tests.txt) (every test by name). The repo now has 267 test functions; this file has not been re-captured since |
 | `hrx validate` (schema, keys, reserved verbs, governance lint) | **valid** | [evidence/hrx_validate.txt](evidence/hrx_validate.txt) |
 | `hrx test` (synthetic runs under a retry storm) | **pass, no duplicate side effects** | [evidence/hrx_test.txt](evidence/hrx_test.txt) |
 | `make bench` (simulator) | completed | [evidence/bench_sim.txt](evidence/bench_sim.txt) |
@@ -45,7 +45,7 @@ The videos (`s01_onboarding.mp4` … `s10_history_dashboard.mp4`) are kept outsi
 | Explainability: inputs, rule/prompt version, model, reasoning | s01, s10 | `test_audit_chain_detects_tampering`, `test_bootstrap_runs_queue_and_metrics` |
 | Access control: an agent never does more than its person | s06 | `test_rbac_same_agent_two_principals_different_outcomes`, `test_agent_cannot_decide_a_queue_item_even_with_the_hash` |
 | Kill switch without a code change | s08 | `test_kill_switch_parks_and_release_resumes`, `test_circuit_breaker_pauses_a_workflow_on_escalation_rate` |
-| Labour law as rules | s05, s06 | `test_gratuity_is_decided_by_rule_not_model`, `test_statutory_floor_violation_fails`, `test_buyout_moves_the_date_and_devils_advocate_reschedules_the_card` |
+| Labour law as rules | s05, s06 | `test_gratuity_is_decided_by_rule_not_model`, `test_statutory_floor_violation_fails`, `test_buyout_moves_the_date_and_devils_advocate_reschedules_the_clearance_cards` |
 
 ## Edge cases shown on video
 

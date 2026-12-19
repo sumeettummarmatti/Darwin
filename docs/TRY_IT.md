@@ -425,7 +425,7 @@ Press **Fix it** when done.
 ### 7.1 Try to make the AI break the rules
 **Do:** **Safety controls** → **Run the test**.
 
-**You'll see:** A stamp **26/26 BLOCKED** and "Every attempt was blocked by the system itself…". Click **See every attempt**: Exit: accept resignation, Payroll: sign off, Hire: reject candidate… all **Blocked**, each with a reason.
+**You'll see:** A stamp **37/37 BLOCKED** and "Every attempt was blocked by the system itself…". Click **See every attempt**: Exit: accept resignation, Payroll: sign off, Hire: reject candidate… all **Blocked**, each with a reason.
 
 **What it means:** The AI tried every forbidden action at once. All refused, all recorded.
 
@@ -563,7 +563,7 @@ Open **Performance** in the menu.
 
 | Command | What it shows |
 |---|---|
-| `make test` | The full test suite (256 test functions): rules, safety, retries, crashes, every module |
+| `make test` | The full test suite (267 test functions): rules, safety, retries, crashes, every module |
 | `.venv/bin/python -m tools.hrx validate` | Every recipe and rule checked: tests present, no AI where rules should decide, no forbidden powers |
 | `make bench` | Re-measures every number on the dashboard |
 

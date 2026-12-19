@@ -31,7 +31,7 @@ Three things together make HR Autopilot different, rather than just a cheaper Da
 
 **3. Configuration HR can own.**
 - Rules per state and entity, approval chains per department and region, and the workflows themselves are edited on screen and checked before going live.
-- Each change is versioned. Running cases keep the version they started with.
+- Each change is versioned, and every decision records the version it used. An approval chain is fixed when a case reaches its approval step. The F&F rule follows the employee's last working day, so cases still serving notice get the new rule and a running F&F clock keeps its date.
 
 ## 3. Pricing model
 
@@ -100,7 +100,7 @@ Monthly projection at the **assumed** volumes in `config/costs.yaml`, including 
 | Payroll engine | Integrate with the existing provider; rebuilding it adds risk without value |
 | DLP check during notice period | Waiting on TBO's legal team |
 | Learning management | Partner or integrate |
-| Microsoft Entra ID sign-in | Demo login today; Entra ID is a configuration step in production |
+| Microsoft Entra ID sign-in | Demo login today; Entra ID is a connector still to be built |
 
 ## 7. Risks and how we handle them
 

@@ -39,7 +39,7 @@ The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_
 
 | Command | What it does |
 |---|---|
-| `make test` | 256 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
+| `make test` | 267 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
 | `./hrx validate` | Schema, load-time invariants and the governance lint (Devil's Advocate gate C) |
 | `./hrx test` | Replays synthetic runs under an injected retry storm; fails on any duplicate side effect |
 | `make bench` | Every number in this README comes from here → [`bench/results/latest.md`](bench/results/latest.md) |
@@ -117,7 +117,7 @@ From `make bench` (one deterministic week on the synthetic dataset, simulated pr
 | Helpdesk | 16 / 16 | ₹0.0028 | ₹0.0278 | 100% | 0% |
 | Sourcing | 1 / 1 | ₹0.0165 | ₹0.0165 | 91% | 91% |
 
-- **Devil's Advocate fault corpus** (16 planted defects, 4 clean steps): the deterministic layer catches **88%** with **0 false alarms**. On the simulated provider the model layer adds **nothing**. It was shrunk twice: from every irreversible step to once per run when it measured 46% of run spend, then (commit `d0fe2e1`) to a measured trigger, after which it is asked on 2 of 20 corpus cases and costs **2%** of run spend. See [docs/COST.md](docs/COST.md).
+- **Devil's Advocate fault corpus** (16 planted defects, 4 clean steps): the deterministic layer catches **88%** with **0 false alarms**. The model layer adds **nothing**, on the simulator or on Groq. It was shrunk twice: from every irreversible step to once per run when it measured 46% of run spend, then (commit `d0fe2e1`) to a measured trigger, after which it is asked on 2 of 20 corpus cases and on none of the bench's normal runs, where it costs **₹0**. See [docs/COST.md](docs/COST.md).
 - **Projection** at assumed TBO volumes (placeholder until TBO shares figures): **₹6,511 / month** on the simulator profile, almost all of it the assumed hosting cost; inference is a few rupees.
 - **Real models:** [`bench/results/groq.md`](bench/results/groq.md) is the same bench on Groq, run on 19 Dec: all 50 model calls were answered by Groq (44 by gpt-oss-20b, 6 by gpt-oss-120b), none by the simulator. Exit costs ₹0.0141 a run, onboarding ₹0.0397, a helpdesk answer ₹0.0090. Automation matches the simulator. Exit fell from 81% when exit v2 added three department clearances that people sign off (IT, Admin, HR Ops); no exit was sent to a person because the AI was unsure.
 - **Groq's free tier allows 100 requests a day per model.** Past that, or when Groq is slow, the platform answers from the simulator at once and records why on each call; use a paid Groq tier for a busy day.
@@ -174,13 +174,15 @@ Two kernel additions were needed before FairHire (fan-out steps and system-of-re
 | `39642dc` | Chains can take the department from a run input | Headcount requests have no employee subject |
 | `b83cca8` | Circuit breaker's run window breaks timestamp ties by insertion order | Bug fix: runs created at the same timestamp were picked in arbitrary order, so the breaker's last-N-runs window was not deterministic |
 
-Three later `core:` commits:
+Five later `core:` commits:
 
 | Commit | Change | Why it had to be in `core/` |
 |---|---|---|
 | `073f526` | Modules can register record readers for chat intents | Core only dispatches, links the screen and audits, so later modules need no core change to answer in chat |
 | `dba6716` | Chat messages stay out of the policy log | The policy engine logged full message text, complaints included, beside the sender's ID |
 | `2f5cd9f` | Nobody decides a reserved item about themselves; longer IDs | The human queue must enforce it on every screen; short random IDs could clash |
+| `f17381e` | The model router leaves a busy provider alone for as long as it asks | All model calls go through the router; on Groq's free tier each rate-limited call froze the run for about 18 seconds |
+| `757ddac` | A skill whose code imports anything beyond pure computation does not load | "Agents have no network access" was a convention; the loader now checks it. It reads the source; it is not a sandbox |
 
 One commit broke the house rule against mixing `core/` with a module: `b027516` (chat answers balance questions while the AI helpdesk is paused) changed `core/intents.py` together with `workflows/leave_balance.v1.yaml` and its tests. Remaining kernel requests that modules worked around are in [docs/CORE_REQUESTS.md](docs/CORE_REQUESTS.md).
 

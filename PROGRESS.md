@@ -37,7 +37,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
   the run carries facts no rule on the step reads and no person decided), and a model objection counts only if its
   evidence names one of those facts. No trigger declared = rules-only.
   Measured on the simulator (`make bench`): exit and onboarding automation unchanged (81% / 98%, 0% / 11% escalated);
-  Devil's Advocate cost ₹0.0806 → ₹0.0062 (27% → 2% of run cost). The model is now asked on 2 of 20 corpus cases (the two
+  Devil's Advocate cost ₹0.0806 → ₹0.0062 (all of the ₹0.0062 is the fault corpus; the bench's normal runs never ask the model). The model is now asked on 2 of 20 corpus cases (the two
   judgement cases); previously on all 17 that reach gate A. Fault corpus before → after: rules 88% → 88%, rules + model 88% → 88%,
   judgement-only 0/2 → 0/2 (the simulator reviewer never objects), false alarms 0% → 0%. A new test with a noisy stand-in
   model (objects to everything) shows it cannot raise a false alarm on a clean step. Re-run on Groq the
@@ -63,7 +63,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 - **Access rules** (`policies/rbac.v5.yaml`): people see only the processes, queue items and records that are theirs.
 - Menu grouped into Home, Lifecycle, Voice, Insights, Configure and Trust, folded sections remembered per person.
 
-**Core changes since `83fe9cc`**: eleven `core:` commits (`d0fe2e1`, `d40786f`, `e5f18c5`, `2957170`, `9dc0a12`, `475114c`, `39642dc`, `b83cca8`, `073f526`, `dba6716`, `2f5cd9f`), each with its reason in the README. `b027516` also changed `core/intents.py` in the same commit as a workflow, which breaks our own rule.
+**Core changes since `83fe9cc`**: thirteen `core:` commits (`d0fe2e1`, `d40786f`, `e5f18c5`, `2957170`, `9dc0a12`, `475114c`, `39642dc`, `b83cca8`, `073f526`, `dba6716`, `2f5cd9f`, `f17381e`, `757ddac`), each with its reason in the README. `b027516` also changed `core/intents.py` in the same commit as a workflow, which breaks our own rule.
 
 **Decided** (D21 to D24 below).
 
@@ -88,7 +88,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 | **Next gate** | Real model provider + TBO's mock contracts; then re-run `make bench` and the fault corpus |
 | **Blocking unknowns** | Round deadlines · TBO volumes · TBO mock API contracts · real model provider for calibration |
 | **Kernel decision** | Own durable state machine on SQLite (D14); workflow format unchanged |
-| **Tests** | 256 test functions (`def test_`). Last full run on 2026-12-19 passed. Two earlier runs that day each hit one intermittent seeding error: `UNIQUE constraint failed: records.id` in `mocks/tbo.py` while `tools/seed_modules/recruitment.py` books meetings. It passes on re-run. Cause not found; a demo **Reset** runs the same seed, so fix this before a live demo |
+| **Tests** | 267 test functions (`def test_`). Last full run on 2026-12-19 passed. Two earlier runs that day each hit one intermittent seeding error: `UNIQUE constraint failed: records.id` in `mocks/tbo.py` while `tools/seed_modules/recruitment.py` books meetings. It passes on re-run. Cause: two records could draw the same random ID. Fixed in `0aef6b6`: a taken ID draws another |
 
 ### Gate status
 
@@ -124,15 +124,15 @@ From `make bench`, sim profile, synthetic dataset (bench/results/latest.md). Rup
 
 Exit fell from 81% when exit v2 added three department clearances that people sign off (IT, Admin, HR Ops); no exit was sent to a person because the AI was unsure. The harness now also sends the person an approval chain names; before, its stand-in approver was refused.
 
-**The earlier negative result, and what fixed it:** on 20 Nov the Devil's Advocate's model layer raised 32 objections on Groq with 9% precision, escalated 62% of exits and took 57% of run spend, adding no catch over the rules. After the measured trigger (`d0fe2e1`) it raised 0 model objections on Groq, escalated 0% of exits, false-alarmed on 0% of clean steps and took 3% of spend. Catch rate is unchanged at 88%: the model layer still adds nothing.
+**The earlier negative result, and what fixed it:** on 20 Nov the Devil's Advocate's model layer raised 32 objections on Groq with 9% precision, escalated 62% of exits and took 57% of run spend, adding no catch over the rules. After the measured trigger (`d0fe2e1`) it raised 0 model objections on Groq, escalated 0% of exits, false-alarmed on 0% of clean steps and cost ₹0 in normal runs, because none of them fired the trigger (its ₹0.0249 is two calls on planted cases). Catch rate is unchanged at 88%: the model layer still adds nothing.
 
 | Devil's Advocate | Value | Measured on |
 |---|---|---|
-| Objections per run (bench week) | 71 over 90 runs, mostly low-severity compensation advisories | bench |
-| Objection precision (upheld by human) | 100% of resolved (resolutions are mostly kernel read-back verifications) | bench |
+| Objections per run (bench week) | 22 over 86 runs, mostly low-severity compensation advisories | bench |
+| Objection precision (upheld by human) | 4 of 4 resolved (resolutions are mostly kernel read-back verifications) | bench |
 | Catch rate on fault corpus | 88% (rules); 88% (rules + model) | 16 planted, sim |
 | False-alarm rate on clean steps | 0% | 4 clean |
-| Cost overhead | 2% of run cost (cap: 8% of run budget) | bench, sim |
+| Cost overhead | ₹0 in normal runs; the model is asked only on planted cases (cap: 8% of run budget) | bench, sim |
 
 ## Decisions
 
