@@ -6,9 +6,10 @@ from typing import Any
 from core.connectors_sdk import Connector, TransportError
 
 OWN = {"attendance.in", "attendance.out", "leave.cancelled", "holiday.chosen", "payroll.declared",
-       "letter.made", "succession.changed", "talent.placed", "award.nominated", "award.chosen", "award.gift_asked", "award.gift_given", "journey.started", "journey.ticked", "journey.stopped"}
+       "letter.made", "succession.changed", "talent.placed", "award.nominated", "award.chosen", "award.gift_asked", "award.gift_given", "journey.started", "journey.ticked", "journey.stopped",
+       "form.made", "form.closed", "form.sent", "form.finished"}
 APPROVED = {"attendance.corrected", "expense.approved", "trip.approved", "pay.review_approved",
-            "shift.changed", "overtime.planned", "timesheet.approved"}
+            "shift.changed", "overtime.planned", "timesheet.approved", "form.approved"}
 
 
 class HrSelf(Connector):

@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, ClipboardList, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -36,6 +36,7 @@ import People from "./pages/People";
 import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
 import Awards from "./pages/Awards";
+import Forms from "./pages/Forms";
 import Hours from "./pages/Hours";
 import Reports from "./pages/Reports";
 import Stories from "./pages/Stories";
@@ -78,6 +79,7 @@ export const MODULES: ModulePage[] = [
   { id: "expenses", label: "Expenses", icon: Receipt as Icon, group: "Home", order: 37, component: Expenses },
   { id: "pay", label: "Pay", icon: Wallet as Icon, group: "Home", order: 38, component: Pay },
   { id: "letters", label: "Letters", icon: Stamp as Icon, group: "Home", order: 38, component: Letters },
+  { id: "forms", label: "Forms", icon: ClipboardList as Icon, group: "Home", order: 39, component: Forms },
   { id: "tickets", label: "Helpdesk", icon: LifeBuoy as Icon, group: "Home", order: 39, component: Tickets },
   { id: "journeys", label: "Journeys", icon: Footprints as Icon, group: "Home", order: 40, component: Journeys },
 

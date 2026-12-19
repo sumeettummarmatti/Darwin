@@ -1,0 +1,54 @@
+# Forms: HR makes a form on the page, staff fill it in, a person approves it if the form says so, and a team acts on it.
+# Nothing here is written in code per form. A form cannot ask for what we should not hold.
+pack: forms
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Who can make a form, what it can ask, and who can be asked to approve.
+
+defaults:
+  can_make: null
+  title_length: null
+  questions: null
+  bad_question: false
+  asks_private: false
+  approver: null
+  team: null
+  missing: 0
+  wrong: 0
+  private_words: false
+  open: true
+
+tables:
+  makers: { roles: [hr_head, hr_business_partner, hr_ops] }
+  kinds: { text: "Short answer", long: "Long answer", number: "Number", date: "Date", choice: "Pick one", yesno: "Yes or no" }
+  approvers: { none: "Nobody, it goes straight to the team", manager: "Their manager", hr: "HR" }
+  teams: { hr_ops: "HR operations", it_lead: "IT", admin_ops: "Office and travel", finance_controller: "Finance" }
+  # Words a question may not contain: the law, or plain good sense, says not to collect these on a form.
+  never_ask: { words: [password, otp, pin, aadhaar, pan, passport, bank, cvv, caste, religion, pregnant, pregnancy, marital, disability, illness, diagnosis] }
+  limits: { most_questions: 12, longest_title: 80, most_choices: 10 }
+
+guards:
+  - { id: FO-G1, assert: "can_make == None or can_make == True", error: "only HR can make or close a form" }
+  - { id: FO-G2, assert: "title_length == None or (title_length >= 3 and title_length <= lookup('limits', 'longest_title'))", error: "give the form a name" }
+  - { id: FO-G3, assert: "questions == None or (questions >= 1 and questions <= lookup('limits', 'most_questions'))", error: "a form has one to twelve questions" }
+  - { id: FO-G4, assert: "bad_question == False", error: "every question needs words and a kind, and a pick-one question needs at least two choices" }
+  - { id: FO-G5, assert: "asks_private == False", error: "a form cannot ask for passwords, identity or bank numbers, health, religion or family" }
+  - { id: FO-G6, assert: "approver == None or in_table('approvers', approver)", error: "choose who approves" }
+  - { id: FO-G7, assert: "team == None or in_table('teams', team)", error: "choose which team acts on it" }
+  - { id: FO-G8, assert: "open == True", error: "this form is closed" }
+  - { id: FO-G9, assert: "missing == 0", error: "answer every question that is marked as needed" }
+  - { id: FO-G10, assert: "wrong == 0", error: "one of the answers does not fit its question" }
+  - { id: FO-G11, assert: "private_words == False", error: "this sounds private, so it was not sent; use Speak up instead" }
+
+tests:
+  - { name: "a good form", given: { can_make: true, title_length: 20, questions: 3, approver: manager, team: it_lead }, expect: {} }
+  - { name: "an employee making one", given: { can_make: false, title_length: 20, questions: 3 }, expect_error: "only HR" }
+  - { name: "no questions", given: { can_make: true, title_length: 20, questions: 0 }, expect_error: "one to twelve" }
+  - { name: "asking for a bank number", given: { can_make: true, title_length: 20, questions: 1, asks_private: true }, expect_error: "cannot ask" }
+  - { name: "AI as approver", given: { can_make: true, title_length: 20, questions: 1, approver: ai }, expect_error: "who approves" }
+  - { name: "a made-up team", given: { can_make: true, title_length: 20, questions: 1, team: sales }, expect_error: "which team" }
+  - { name: "a closed form", given: { open: false }, expect_error: "closed" }
+  - { name: "a needed answer left out", given: { missing: 1 }, expect_error: "marked as needed" }
+  - { name: "words in a number", given: { wrong: 1 }, expect_error: "does not fit" }
+  - { name: "a complaint", given: { private_words: true }, expect_error: "Speak up" }

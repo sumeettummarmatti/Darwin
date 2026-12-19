@@ -1,0 +1,50 @@
+# Any form HR has made. The form says who approves; that person decides (forms.*_approve, reserved) and the team then acts.
+# The answers stay on the Forms page: the run and the history log carry only the form's name.
+workflow: form_request
+version: 1
+service_line: forms
+description: Send a filled-in form to its approver, then to the team that acts on it.
+principal: agent:form_request
+inputs:
+  request_id: { type: string }
+  title: { type: string }
+  approver: { type: string }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.60
+
+steps:
+  - id: check
+    title: Check who has to approve
+    skill: policy.compute
+    deterministic: true
+    args: { pack: forms, facts: { approver: "{{inputs.approver}}" } }
+
+  - id: manager
+    title: The manager approves
+    reserved: true
+    action: forms.manager_approve
+    needs: [check]
+    when: "inputs.approver == 'manager'"
+    question: "Approve {{subject.display_name}}'s form, {{inputs.title}}? Read the answers on the Forms page first."
+    packet_from: [check]
+
+  - id: hr
+    title: HR approves
+    reserved: true
+    action: forms.hr_approve
+    needs: [check]
+    when: "inputs.approver == 'hr'"
+    question: "Approve {{subject.display_name}}'s form, {{inputs.title}}? Read the answers on the Forms page first."
+    packet_from: [check]
+
+  - id: record
+    title: Record that the form was approved
+    connector: hr.self
+    action: record_event
+    needs: [manager, hr]
+    args:
+      person_id: "{{subject.id}}"
+      event: form.approved
+      payload: { request_id: "{{inputs.request_id}}", approved_by: "{{get(steps.manager, 'decided_by', None) or get(steps.hr, 'decided_by', None)}}" }
+    idempotency_key: "form:{{inputs.request_id}}:approved:v1"
