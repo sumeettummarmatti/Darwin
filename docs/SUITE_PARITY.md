@@ -17,9 +17,9 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | choosing who gives feedback (goal progress and handing work down are built) |
 | Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI | dotted-line managers |
 | Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
-| Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | forms in sections, policy sign-off, more documents |
+| Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | forms in sections, more documents (policy sign-off is built) |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
-| Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | groups, photos, points to spend, award nominations |
+| Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | nothing large: groups, photos, points and awards are built |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
 | Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions, stories in plain sentences with pins | custom dashboards, scheduled reports |
@@ -97,7 +97,7 @@ recruitment head or candidate); onboarding as a new joiner and as an administrat
 | 360 feedback | HR opens a round; the employee names peers, reports and outsiders; the manager approves; reminders and status | Feedback comments with an AI draft summary. To build: naming who gives feedback |
 | Calibration | A list of rounds, ratings changed in a table, a history for each person, publish to manager or employee | Built, with a guideline that is never enforced |
 | Recruiter | Section menu, tasks, my interviews, openings, requisitions, candidates by stage with a match score, offer with template, preview and approval | Built, except a personal interview list and an offer preview |
-| New joiner | Welcome page with progress and key people, a form in sections, company policies to sign, statutory forms, tasks | Welcome page and tasks. To build: sections, policy sign-off |
+| New joiner | Welcome page with progress and key people, a form in sections, company policies to sign, statutory forms, tasks | Welcome page and tasks. Policy sign-off is built. To build: sections |
 | Onboarding desk | Start one or many, choose the templates, progress for each person, nudge whoever is late | Built: bulk start and progress. To build: choosing templates, nudges |
 | Layout | A side panel under your own name, and a section menu for each area | Built, with our own look |
 

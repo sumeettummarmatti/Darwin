@@ -79,6 +79,10 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   paper; from January only accepted amounts lower tax. Files are kept by `_files.py`: reuse it for feed photos.
 - **Goals** (`_goal_progress_service.py`, `GoalPlan.tsx`, `goals.v1`): progress, activities, work handed to a team. Never read by ratings.
 - **Side panel** (`components/SectionPanel.tsx`): the menu beside each page. A new page needs its id added to `SECTIONS`.
+- **Feed groups and photos** (`together.v2`, `_files.py`): group posts and photos reach members only; hidden place and time are removed.
+- **Company policies** (`_handbook_service.py`, `Handbook.tsx`, `handbook.v1`): read to the end, sign, a change is signed again.
+- **Acting for yourself**: use `acting(k, user, person_id)` from `_kernel_record.py`, not `k.principal`. Priya looks after other
+  departments, so the kernel used to refuse her own check-in, leave and claims.
 - `intents.v6` recognises "keeps harassing me" and similar, which v5 missed.
 
 ## How to test and push
@@ -110,8 +114,9 @@ assistant, helpdesk, rewards. Rewards show badges and values received and recent
 Demos walked on 20 December: onboarding to the end; performance (goals, start of 360 feedback, calibration); recruitment as a
 recruiter. Not seen: self review, recruitment head and candidate, role access in core HR, and the later steps of the
 demos listed as "in part" in `docs/SUITE_PARITY.md`.
-**Build next, in order:** feed photos and groups; naming who gives feedback; policy sign-off and sections for new joiners;
-scheduled reports and custom dashboards; automations made by clicking, with a connector page; my interviews and an offer
+**Build next, in order:** naming who gives feedback (the manager types peer comments in by hand today, in `CommentsEditor`; let the
+employee name people, the manager agree, each write their own, then fill that editor); sections in the joiner form; scheduled
+reports and custom dashboards (build on `reports_saved` in `_reports_service.py`); automations made by clicking, with a connector page; my interviews and an offer
 preview; a loan still owed at exit in the final settlement; interface language; dotted-line managers.
 
 ## Good to know
