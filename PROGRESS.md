@@ -17,6 +17,10 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
   "already booked"). Module scaffolding: `apps/api/routes/` loads every module's router automatically; `apps/web/src/modules.ts`
   registers module pages and menu entries. `reserved_decisions.v5` adds the Round 2 reserved actions; `rbac.v2` adds
   admin_ops, hr_ops, dept_head, candidate; demo users USR-112 (Admin), USR-113 (HR Ops), USR-114 (Head of Engineering).
+- 2026-12-19 · **Found while recording the walkthrough (fixed).** The welcome draft sent the buddy's and manager's real names
+  to the model: the DPDP pack masked only the employee's own name. `dpdp@v2` classes `buddy_name` and `manager_name` as
+  identifiers. Fair sourcing said "Not blocked" when the AI had been refused, because the page read the refusal from a queue
+  item the recruiter may no longer see; it now reads the step. Test: `tests/contract/test_names_never_sent.py`.
 - 2026-12-19 · **Found only by running the live site on Groq (fixed).** Reset and first start made their sample-data calls
   on Groq while holding the site's lock; past the free tier's 100 requests a day each call waited about 18 seconds, so the
   site froze for 15 minutes. Sample data now always loads on the simulator, and the router leaves a busy model alone for as
@@ -88,7 +92,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 | **Next gate** | Real model provider + TBO's mock contracts; then re-run `make bench` and the fault corpus |
 | **Blocking unknowns** | Round deadlines · TBO volumes · TBO mock API contracts · real model provider for calibration |
 | **Kernel decision** | Own durable state machine on SQLite (D14); workflow format unchanged |
-| **Tests** | 267 test functions (`def test_`). Last full run on 2026-12-19 passed. Two earlier runs that day each hit one intermittent seeding error: `UNIQUE constraint failed: records.id` in `mocks/tbo.py` while `tools/seed_modules/recruitment.py` books meetings. It passes on re-run. Cause: two records could draw the same random ID. Fixed in `0aef6b6`: a taken ID draws another |
+| **Tests** | 270 test functions (`def test_`). Last full run on 2026-12-19 passed. Two earlier runs that day each hit one intermittent seeding error: `UNIQUE constraint failed: records.id` in `mocks/tbo.py` while `tools/seed_modules/recruitment.py` books meetings. It passes on re-run. Cause: two records could draw the same random ID. Fixed in `0aef6b6`: a taken ID draws another |
 
 ### Gate status
 
