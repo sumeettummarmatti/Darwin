@@ -14,7 +14,7 @@ from typing import Any
 
 import yaml
 
-from core import config
+from core import approvals, config
 from core.connectors_sdk import Connector, Transport, load_connector
 from core.reserved import RegistryLoadError, ReservedRegistry, parse_registry
 from core.rules.packs import PackLoadError, PolicyPack, parse_pack
@@ -107,6 +107,11 @@ class Registry:
         if reg.reserved is None:
             problem("registry", root / "policies", "no reserved_decisions registry found")
             return reg
+
+        # 1b. Approval chains may name people and add steps, never drop a role the registry requires.
+        for chains in list(reg.packs.get(approvals.PACK, [])):
+            for message in approvals.check_chains(chains, reg.reserved):
+                problem("pack", chains.source_path, message)
 
         # 2. Connectors (spares included, so a live-test requirement can use them).
         for manifest in sorted((root / "connectors").glob("**/manifest.yaml")):
