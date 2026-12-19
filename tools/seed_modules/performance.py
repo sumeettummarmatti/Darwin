@@ -77,7 +77,8 @@ def _seed(k: "Kernel") -> dict[str, Any]:
                  "text": texts[i].format(first=first, goal=goal)} for i in range(4)]
 
     def employee(pid: str) -> Principal:
-        return Principal(id=f"seed-employee:{pid}", kind="human", name=person(pid)["display_name"], roles=["employee"])
+        return Principal(id=f"seed-employee:{pid}", kind="human", name=person(pid)["display_name"], roles=["employee"],
+                         person_id=pid)
 
     def answer(item: dict[str, Any], who: str | Principal, decision: str, values: dict[str, Any]) -> None:
         if isinstance(who, str):

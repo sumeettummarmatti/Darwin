@@ -48,6 +48,7 @@ steps:
     escalate_to_roles: [employee]
     args:
       task: self_review
+      assignee_person: "{{subject.id}}"
       title: "Write your self review"
       question: "How did {{inputs.cycle_name}} go against your agreed goals? Write your self review."
       summary: "Your manager will read this next to feedback from colleagues."
@@ -147,6 +148,7 @@ steps:
     escalate_to_roles: [employee]
     args:
       task: acknowledge
+      assignee_person: "{{subject.id}}"
       title: "Read your final rating"
       question: "Your final rating for {{inputs.cycle_name}} is {{facts.final_rating}} ({{steps.compute_final.rating_label}}). Confirm you have read it; you can add a comment."
       summary: "Acknowledging means you have read it, not that you agree."

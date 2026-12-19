@@ -265,3 +265,20 @@ def test_pip_needs_a_low_enough_rating(kernel):
         "person_id": "EMP-5001", "final_rating": 4, "goals": [{"title": "x", "measure": "y", "due": "2027-01-01"}]})
     item = next(i for i in kernel.queue.list("open") if i["run_id"] == run_id)
     assert item["kind"] == "policy_violation" and "PRF-P90" in item["packet"]["conflict"]
+
+
+def test_an_employee_task_can_only_be_answered_by_that_employee(kernel):
+    """Self reviews are addressed to one person: another employee is refused by the queue itself."""
+    from core.queue import QueueError
+    from core.types import Principal
+
+    items = [i for i in kernel.queue.list("open") if (i.get("packet") or {}).get("assignee_person")]
+    assert items, "seed should leave at least one self review open"
+    item = items[0]
+    stranger = Principal(id="seed-employee:EMP-X", kind="human", roles=["employee"], person_id="EMP-NOT-THEM")
+    try:
+        kernel.queue.decide(item["id"], stranger, "submit", context_hash_seen=item["context_hash"], values={"self_review": "x"})
+    except QueueError as exc:
+        assert exc.status == 403
+    else:
+        raise AssertionError("another employee answered someone else's self review")

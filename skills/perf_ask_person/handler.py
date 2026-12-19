@@ -14,6 +14,7 @@ def run(ctx):
             "task": ctx.input("args.task"),
             "fields": ctx.input("args.fields") or {},
             "options": ["submit"],
+            "assignee_person": ctx.input("args.assignee_person"),
         },
         kind="person_task",
         title=ctx.input("args.title"),
