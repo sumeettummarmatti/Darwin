@@ -3,6 +3,7 @@ import { api, fmtTime } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
 import StandIn from "../components/StandIn";
+import { Decision, readDecisions, saveSheet } from "../decisionSheet";
 import { KIND_LABEL, Packet, chainCanDecide } from "../components/Packet";
 import { humanize, plainAction } from "../components/Pretty";
 
@@ -24,12 +25,20 @@ export default function Inbox() {
   const list = waiting.filter((i) => !areas.some(([a]) => a === area) || i.area === area);
   const chosen = list.filter((i) => i.together && picked.includes(i.id));
   const joinable = list.filter((i) => i.together);
-  async function together(decision: "approve" | "reject") {
+  const together = (decision: "approve" | "reject") => send(chosen.map((i) => ({ id: i.id, context_hash: i.context_hash, decision, note: reason })));
+  async function fromSheet(file?: File) {
+    if (!file) return;
+    const read = readDecisions(await file.text());
+    if (typeof read === "string") return setProblem(read);
+    send(read);
+  }
+  async function send(items: Decision[]) {
     setSending(true); setProblem("");
     try {
-      const r = await api.post("/api/decide-together", { decision, note: reason, items: chosen.map((i) => ({ id: i.id, context_hash: i.context_hash })) });
+      const r = await api.post("/api/decide-together", { items });
       const left = r.results.filter((x: any) => !x.ok);
-      toast(`${r.done} ${decision === "approve" ? "approved" : "turned down"}.`);
+      const said = items.filter((i) => r.results.find((x: any) => x.id === i.id)?.ok);
+      toast([["approve", "approved"], ["reject", "turned down"]].map(([d, word]) => [said.filter((i) => i.decision === d).length, word]).filter(([n]) => n).map((x) => x.join(" ")).join(", ") + "." );
       setPicked(left.map((x: any) => x.id)); setReason("");
       if (left.length) setProblem(`${left.length} not decided: ${left[0].why}.`);
       reload();
@@ -59,6 +68,8 @@ export default function Inbox() {
           <section className="panel">
             {joinable.length > 1 && <div className="together-bar">
               <label><input type="checkbox" checked={chosen.length === joinable.length} onChange={(e) => setPicked(e.target.checked ? joinable.map((i) => i.id) : [])} />{chosen.length ? `${chosen.length} chosen` : "Choose all everyday requests"}</label>
+              {!chosen.length && <><button className="btn small ghost" onClick={() => saveSheet(joinable)}>Download</button>
+                <label className="btn small ghost">Import<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { fromSheet(e.target.files?.[0]); e.target.value = ""; }} /></label></>}
               {!!chosen.length && <><input aria-label="Reason" placeholder="Reason, needed to turn down" value={reason} onChange={(e) => setReason(e.target.value)} />
                 <button className="btn small primary" disabled={sending} onClick={() => together("approve")}>Approve {chosen.length}</button><button className="btn small" disabled={sending || reason.trim().length < 5} onClick={() => together("reject")}>Turn down {chosen.length}</button></>}
             </div>}
