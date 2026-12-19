@@ -46,7 +46,7 @@ Press **Reset** first. Change person with **Demo: switch user**. Each step is on
 ### Sign-in and roles (30 seconds)
 
 1. Open the site and sign in as **Rahul Menon** (employee). You land on **Chat**; the menu shows only what an employee may open (no Insights, Configure or Trust sections).
-2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v4**.
+2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v5**.
 3. **Demo: switch user → Deepa Krishnan** (HR Head). You land on the **Dashboard** and see every page.
 4. Switch to **Kabir Singh** (IT Lead): you land on **Approvals**.
 
@@ -563,7 +563,7 @@ Open **Performance** in the menu.
 
 | Command | What it shows |
 |---|---|
-| `make test` | The full test suite (225 test functions): rules, safety, retries, crashes, every module |
+| `make test` | The full test suite (252 test functions): rules, safety, retries, crashes, every module |
 | `.venv/bin/python -m tools.hrx validate` | Every recipe and rule checked: tests present, no AI where rules should decide, no forbidden powers |
 | `make bench` | Re-measures every number on the dashboard |
 
@@ -594,7 +594,7 @@ Open **Performance** in the menu.
 3. **You are: Vikram Shah** (Finance) → **Exit tasks**: Payroll's card stays *locked* until IT, Admin and HR Ops are done.
 4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
 5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.
-6. Mark clearance on **Exit tasks**, not in **Approvals**: there, **Reject** on a clearance card still closes the whole exit. The fix is a separate change landing now.
+6. In **Approvals**, a clearance card offers no **Reject**: rejecting one would close the whole exit. *Can't complete* lives on **Exit tasks**.
 
 ## Module: Hiring pipeline, requisition to offer (30 seconds)
 
