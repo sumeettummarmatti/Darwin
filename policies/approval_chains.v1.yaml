@@ -34,12 +34,13 @@ tables:
   # Who may change chains on the Approval chains screen.
   editors: { roles: [hr_head, hr_business_partner] }
   # What each action is called, which workflow input is its amount, and whether the person who raised it
-  # (the workflow's principal) is the requester who may not approve it.
+  # (the workflow's principal) is the requester who may not approve it. `department_input` names the input
+# that says which department a request is for, when it has no employee as its subject (headcount).
   actions:
     leave.manager_approve:   { label: "Leave beyond the auto-booking limit", amount_input: days, amount_unit: "days" }
     exit.accept_resignation: { label: "Accept a resignation" }
     hire.offer_approve:      { label: "Approve an offer", amount_input: offer_ctc, amount_unit: "₹ a year", requester_is_principal: true }
-    headcount.approve:       { label: "Approve new headcount", amount_input: annual_cost, amount_unit: "₹ a year", requester_is_principal: true }
+    headcount.approve:       { label: "Approve new headcount", amount_input: annual_cost, amount_unit: "₹ a year", department_input: department }
     career.approve_move:     { label: "Approve an internal move or promotion" }
     expense.approve:         { label: "Approve an expense claim", amount_input: amount, amount_unit: "₹", requester_is_principal: true }
 

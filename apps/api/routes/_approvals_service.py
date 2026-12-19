@@ -177,11 +177,7 @@ def _impact(k: Any, candidate: PolicyPack) -> list[dict[str, Any]]:
         if item["kind"] != "reserved" or not item.get("run_id"):
             continue
         run = k.orchestrator.run(item["run_id"])
-        meta = (candidate.tables.get("actions") or {}).get(item["action"]) or {}
-        value = (run.get("inputs") or {}).get(meta.get("amount_input") or "")
-        requester = run.get("principal") if meta.get("requester_is_principal") else None
-        after = approvals.approvers_for(k, item["action"], run.get("subject"), requester,
-                                        amount=value if isinstance(value, (int, float)) else None, pack=candidate)
+        after = approvals.chain_for_run(k, run, item["action"], pack=candidate)
         now = item["packet"].get("approver_chain")
         if _who(now, item) != _who(after, item):
             out.append({"queue_id": item["id"], "title": item["title"], "action": item["action"],
