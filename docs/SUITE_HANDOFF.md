@@ -31,9 +31,21 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   manager's team today, and corrections decided by the person's own manager. Files: `policies/attendance.v1.yaml`,
   `workflows/attendance_request.v1.yaml`, `apps/api/routes/attendance.py` and `_attendance_service.py`,
   `apps/web/src/pages/Attendance.tsx`, `tests/workflows/test_attendance.py`. Copy this shape for the next modules.
-  Open: people without HR-record access (managers, IT, Finance) cannot check in, because that means widening
-  `role_domains` in the rbac pack, which is the user's call. Still to build: shift change, planned overtime, choosing an
-  optional holiday, the leave page, Teams cards.
+- **Everyone can check in and book their own leave.** The user said not to ask and to follow how such suites work, so the
+  connector `hr.self` (domain `self_service`, `rbac@v6`) writes only a person's own events. Nobody got the wider `hr_record`.
+- **Leave** (`Leave.tsx`, `_leave_service.py`, `leave_page.v1`, `leave.v3`): balances, calendar, half days, a check before
+  sending, cancelling, optional holidays, the team's three weeks. `_work_calendar.py` says which days anybody works.
+  Known limit: after cancelling, booking the same day again works on the page, but chat still says it is booked, because
+  that check sits in frozen `core/intents.py`.
+- **Expenses and trips** (`Expenses.tsx`, `_expense_service.py`, `expenses.v1`, `travel.v1`, `expense_claim.v1`,
+  `travel_request.v1`): receipts, limits by grade, duplicates refused, advances taken off once. `approval_chains.v2` sends a
+  manager's own request to their manager.
+- **Payroll** (`Pay.tsx`, `_payroll_service.py`, `payroll.v1`, `payroll_run.v1`): HR prepares, Finance signs, payslips,
+  tax choice. No bank is connected. `pay.revised` events (`{basic, from}`) change pay; compensation must write them.
+
+## How to test and push
+Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
+Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll, attendance).
 
 ## Waiting on the user
 - The user filled in the form for the Teams demo on 19 December and it was walked in full; notes are in
@@ -44,7 +56,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   In a demo, the right arrow key moves to the next step. Use only Chrome on the user's own Mac.
 
 ## Next
-1. The leave page (balances, calendar, half days, request), then expense and travel, payroll, compensation.
+1. Compensation (pay review: budget, guideline by rating, managers propose, HR Head and Finance approve with
+   `comp.budget_approve`), then shift change, planned overtime and Teams cards.
 2. The rest of the build order in `docs/SUITE_PARITY.md`.
 
 ## Good to know

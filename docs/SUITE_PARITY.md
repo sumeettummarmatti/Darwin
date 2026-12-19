@@ -9,9 +9,9 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Area | What the suite offers | Ours today | To build |
 |---|---|---|---|
 | Core HR | employee profiles, org management, no-code workflows, documents | People, org chart, import, approval chains, state rules | home page with app launcher, global search, company calendar, document requests |
-| Time and attendance | check-in, shifts, rosters, overtime, timesheets, regularisation | leave only | **new module** |
-| Payroll | pay runs, payslips, tax declarations, cost dashboard | gratuity and leave encashment at exit; payroll record at joining | **new module** (illustrative figures, synthetic data) |
-| Travel and expense | trip requests, claims, policy checks, budgets | approval chain and reserved decision only, no claims screen yet | **new module** |
+| Time and attendance | check-in, shifts, rosters, overtime, timesheets, regularisation | My time and Leave pages | shift change, rosters, timesheets |
+| Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, tax choice (illustrative) | loans, arrears, proofs, cost dashboard |
+| Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | none | **new module** |
 | Performance | goals, reviews, feedback, calibration | yes | continuous feedback, one-to-ones |
 | Talent | skills, development plans, succession | career, skills, learning suggestions | development plans, succession |
@@ -76,3 +76,16 @@ Seen: the first 7 of 27 employee leave steps and most of the 26 employee attenda
 | Check in | Place and planned work; may be limited by network or location | To build, without storing location |
 | Month view | Present, absent, unpaid and overtime totals; average hours; late arrivals; shift, weekly off and the policy that applies | To build |
 | Requests | Missed check-in, work outside the office, planned overtime, shift change; overnight shifts and breaks | To build; a manager decides (`attendance.regularise`) |
+
+### Travel and expense, payroll, pay review (walked in part on 19 December)
+Seen: claiming for a trip and asking for one; payroll's employee start and the input checks; the first half of pay review.
+| Flow | What it does | Ours |
+|---|---|---|
+| Claim | Link a trip, add expenses by hand or from a photo of a bill, set-rate day allowance, draft, send | Built, except reading the bill from a photo and drafts |
+| Trip | Purpose, dates, class, hotel, fellow travellers, preferences, advance | Built: purpose, dates, class, estimate, advance. No hotel, fellow travellers or preferences |
+| My pay | Salary parts, hide amounts, flexible parts, tax declaration, payslips | Built, except flexible parts and proofs |
+| Pay run | Choose people, check inputs (joiners, attendance, earnings, deductions), verify, approve, release | Built: worked out, sent to Finance, signed, payslips. No loans or arrears yet |
+| Pay review | Plans with dates and budgets, a guideline range, managers' budgets used and left, comparison with peers | Next |
+
+**Where ours goes further:** each figure names its rule, the AI is refused if it tries to approve or sign, and a signed pay
+run carries a fingerprint that shows if any line changed afterwards.
