@@ -1,7 +1,8 @@
 // Renders any value as something a person can read: no raw JSON anywhere in the console.
 
 export const humanize = (key: string) =>
-  key.replace(/^(args|steps|subject|inputs|facts|plan)\./, "").replace(/[._]/g, " ").replace(/\s+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
+  key.replace(/^(args|steps|subject|inputs|facts|plan)\./, "").replace(/[._]/g, " ").replace(/\s+/g, " ").trim().replace(/^./, (c) => c.toUpperCase())
+    .replace(/\b(sql|hr|posh|ai|api)\b/gi, (w) => w.toUpperCase()).replace(/\bit (lead|admin)\b/gi, (_, w) => `IT ${w}`);
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)?)?$/;
 

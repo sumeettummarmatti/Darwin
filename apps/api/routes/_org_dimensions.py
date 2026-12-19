@@ -15,8 +15,9 @@ DIMENSIONS = ("department", "location", "grade")
 
 # Display names for today's codes. Labels only: nothing is decided from them.
 _DEPARTMENT_NAMES = {"ENG": "Engineering", "DATA": "Data", "PRODUCT": "Product", "FIN": "Finance", "SALES": "Sales",
-                     "OPS": "Operations"}
-_LOCATION_NAMES = {"IN-KA": "Bengaluru", "IN-HR": "Gurugram", "IN-MH": "Mumbai"}
+                     "OPS": "Operations", "HR": "HR", "LEGAL": "Legal"}
+_LOCATION_NAMES = {"IN-KA": "Bengaluru", "IN-HR": "Gurugram", "IN-MH": "Mumbai", "IN-TG": "Hyderabad",
+                   "IN-DL": "Delhi", "AE-DU": "Dubai"}
 
 
 def _attrs(person: dict[str, Any]) -> dict[str, Any]:

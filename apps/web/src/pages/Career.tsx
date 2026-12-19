@@ -38,7 +38,7 @@ function Mine({ data, onChange }: { data: any; onChange: () => void }) {
   }
   async function add() { await api.post("/api/career/skills", { skill }); setSkill(""); onChange(); }
   return (
-    <div className="split" style={{ alignItems: "flex-start" }}>
+    <div className="split main-first">
       <div className="stack" style={{ gap: 16 }}>
         <section className="panel panel-pad stack" style={{ gap: 8 }}>
           <span className="small muted">{s.title || "Your role"} · {s.months_in_role} months in role</span>

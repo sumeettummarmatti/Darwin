@@ -306,7 +306,8 @@ function Candidate({ id }: { id: string }) {
       </section>
       {refusal && (
         <div className="refusal" style={{ marginBottom: 16 }}>
-          Refused. {refusal.reason} · checked against {(refusal.policy_versions || []).join(", ")} · history log entry #{refusal.audit_seq}
+          <b>Refused. Only a person can decide this.</b> The platform stopped the AI and logged the attempt.
+          <div className="small muted">History log entry #{refusal.audit_seq} · rules {(refusal.policy_versions || []).join(", ")}</div>
         </div>
       )}
       {d.onboarding && <div className="notice" style={{ marginBottom: 16 }}>Offer accepted. Onboarding started once, for the new joiner record. <button className="btn small" onClick={() => go(`runs/${d.onboarding.onboarding_run_id}`)}>See onboarding</button></div>}
@@ -404,7 +405,7 @@ function Screening({ d }: { d: any }) {
           <div className="kv">
             {card.breakdown.map((b: any) => (
               <Fragment key={b.criterion}>
-                <div className="k">{humanize(b.criterion)}<br /><span className="small">{b.rule}: +{b.points}</span></div>
+                <div className="k">{humanize(b.criterion)}<br /><span className="small" title={b.rule}>+{b.points} points</span></div>
                 <div>{b.quote ? <>“{b.quote}” <span className="small muted">(characters {b.span[0]}–{b.span[1]})</span></> : <span className="muted">No evidence in the résumé</span>}</div>
               </Fragment>
             ))}

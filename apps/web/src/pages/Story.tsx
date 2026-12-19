@@ -82,7 +82,7 @@ const BEATS: Beat[] = [
   {
     title: "Hiring, done fairly",
     body: "People who never applied are only saved as a link. Applicants are scored by plain maths. The AI can rank, but only a person can reject.",
-    action: "Open Hiring",
+    action: "Open Fair sourcing",
     run: async ({ setUser, go }) => { await setUser("USR-110"); go("talent"); },
   },
   {

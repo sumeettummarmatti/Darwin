@@ -29,11 +29,11 @@ export default function FeedbackInsights() {
         </select>
         <span className="small muted">Only departments with {data.k_min} or more entries can be picked.</span>
       </div>
-      <div className="split" style={{ alignItems: "flex-start" }}>
+      <div className="split main-first">
         <div className="stack" style={{ gap: 16 }}>
           <section className="panel panel-pad small">
             <b>{data.total}</b> entries from {data.from} to {data.to}.
-            {data.hidden.themes > 0 && <> {data.hidden.entries} entries in {data.hidden.themes} theme(s) raised by fewer than {data.k_min} people are not shown.</>}
+            {data.hidden.themes > 0 && <> {data.hidden.entries} entries in {data.hidden.themes} {data.hidden.themes === 1 ? "theme" : "themes"} raised by fewer than {data.k_min} people are not shown.</>}
           </section>
           {data.themes.map((t: any) => <Theme key={t.theme} t={t} />)}
           {!data.themes.length && <div className="empty">No theme has reached {data.k_min} entries in this period yet.</div>}

@@ -46,7 +46,7 @@ Press **Reset** first. Change person with **Demo: switch user**. Each step is on
 ### Sign-in and roles (30 seconds)
 
 1. Open the site and sign in as **Rahul Menon** (employee). You land on **Chat**; the menu shows only what an employee may open (no Insights, Configure or Trust sections).
-2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v4**.
+2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v5**.
 3. **Demo: switch user → Deepa Krishnan** (HR Head). You land on the **Dashboard** and see every page.
 4. Switch to **Kabir Singh** (IT Lead): you land on **Approvals**.
 

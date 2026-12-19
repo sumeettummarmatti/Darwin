@@ -28,6 +28,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from typing import Any
 
+from apps.api.auth import role_label
 from core import org
 from core.audit import AuditEntry
 
@@ -136,7 +137,7 @@ def overview(k: Any) -> dict[str, Any]:
     """What the Speak up screen needs: the categories, which ones are private, and the "You said, we did" board."""
     p = pack(k)
     cats = [{"code": c, "label": v["label"], "anonymous": v["route"] == "anonymous",
-             "goes_to": None if v["route"] == "anonymous" else k.registry.reserved.route_only.get(v["route"], "").replace("_", " ")}
+             "goes_to": None if v["route"] == "anonymous" else role_label(k.registry.reserved.route_only.get(v["route"], ""))}
             for c, v in p.tables["categories"].items()]
     return {"categories": cats, "k_min": k_min(k), "policy": p.ref, "actions": actions(k),
             "max_text_chars": _rule(k, {})["max_text_chars"]}
@@ -178,7 +179,7 @@ def _route_only(k: Any, user: dict[str, Any], action: str, category: str, text: 
                         "clauses": [{"pack": pack(k).ref, "rule_ids": ["GR-002", "GR-003"]}]})
             with k.store.tx() as conn:
                 conn.execute("INSERT INTO grievance_routed (key_hash, queue_id) VALUES (?,?)", (key_hash, item["id"]))
-    who = role.replace("_", " ")
+    who = role_label(role)
     return {"anonymous": False, "routed_to": who, "queue_id": item["id"], "category": category,
             "message": f"Thank you for telling us. This has been passed, as you wrote it, to the {who} and no one else. "
                        "No automated system has read or assessed it. They will contact you directly."}

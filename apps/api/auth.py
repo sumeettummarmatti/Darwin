@@ -212,7 +212,7 @@ def route_access(user: dict[str, Any], key: str) -> dict[str, Any]:
     if not result["allowed"]:
         result["route"] = key
         result["message"] = (f"Your role can't do this. Rule {result['rule']} in {result['pack']} allows only: "
-                             f"{', '.join(_pretty(r) for r in result['needs_roles'])}.")
+                             f"{', '.join(role_label(r) for r in result['needs_roles'])}.")
     return result
 
 
@@ -220,7 +220,7 @@ def page_access(user: dict[str, Any], page: str) -> dict[str, Any]:
     result = _check(user, {"page": page}, "page_allowed", "page_roles", page)
     if not result["allowed"]:
         result["page"] = page
-        result["message"] = (f"This page is for {', '.join(_pretty(r) for r in result['needs_roles'])}. "
+        result["message"] = (f"This page is for {', '.join(role_label(r) for r in result['needs_roles'])}. "
                              f"Rule {result['rule']} in {result['pack']}.")
     return result
 
@@ -248,8 +248,10 @@ def demo_switch_enabled() -> bool:
     return os.environ.get("SETU_DEMO_SWITCH", "1") == "1"
 
 
-def _pretty(role: str) -> str:
-    return role.replace("_", " ")
+def role_label(role: str) -> str:
+    """A role as people write it: "it_lead" → "IT lead", "posh_committee" → "POSH committee"."""
+    words = role.split("_")
+    return " ".join(w.upper() if w in ("it", "hr", "posh", "dpo") else w for w in words)
 
 
 def _audit_refusal(user: dict[str, Any], key: str, access: dict[str, Any]) -> None:

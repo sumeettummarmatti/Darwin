@@ -105,7 +105,7 @@ export default function ApprovalChains() {
             {data.actions.filter((a: any) => a.label || view.rules.some((r) => r.match.action === a.action)).map((a: any) => (
               <tr key={a.action} className={`click ${a.action === action ? "sel" : ""}`} onClick={() => setAction(a.action)}>
                 <td><b>{a.label || plainAction(a.action)}</b>
-                  <div className="small muted">{view.rules.filter((r) => r.match.action === a.action).length} rule(s){a.required_roles.length ? ` · at least ${a.required_roles.map(role).join(a.mode === "sequential" ? " then " : " or ")}` : ""}</div></td>
+                  <div className="small muted">{view.rules.filter((r) => r.match.action === a.action).length} {view.rules.filter((r) => r.match.action === a.action).length === 1 ? "rule" : "rules"}{a.required_roles.length ? ` · at least ${a.required_roles.map(role).join(a.mode === "sequential" ? " then " : " or ")}` : ""}</div></td>
               </tr>
             ))}
           </tbody></table>

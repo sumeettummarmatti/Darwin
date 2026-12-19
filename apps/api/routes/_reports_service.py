@@ -18,6 +18,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from typing import Any
 
+from apps.api.auth import role_label
 from apps.api.routes import _org_dimensions as org
 from core import metrics
 from core.clock import new_id, parse_ts
@@ -473,7 +474,7 @@ def _drill_onboarding(k, user, spec, group):
 
 
 def _drill_approvals(k, user, spec, group):
-    rows = [{"title": i["item"]["title"], "waiting_for": ", ".join(r.replace("_", " ") for r in i["item"]["approver_roles"]),
+    rows = [{"title": i["item"]["title"], "waiting_for": ", ".join(role_label(r) for r in i["item"]["approver_roles"]),
              "since": i["item"]["created_at"][:16].replace("T", " "), "hours": i["hours"], "age": AGE_LABELS[i["bucket"]]}
             for i in _approval_rows(k, user) if group is None or i["bucket"] == group]
     return [["title", "What"], ["waiting_for", "Waiting for"], ["since", "Since"], ["hours", "Hours waiting"], ["age", "Age"]], \

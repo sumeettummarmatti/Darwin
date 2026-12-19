@@ -28,6 +28,7 @@ from typing import Any
 import yaml
 
 from apps.api import access
+from apps.api.auth import role_label
 from core import intents
 from core.audit import AuditEntry
 
@@ -265,7 +266,7 @@ def card_for_item(k: Any, item: dict[str, Any]) -> dict[str, Any]:
     rules = pack(k)
     decision = rules.evaluate({"action": item.get("action")})
     page = decision.outputs.get("open_page") or "inbox"
-    waiting_for = ", ".join(r.replace("_", " ") for r in item["approver_roles"] or [])
+    waiting_for = ", ".join(role_label(r) for r in item["approver_roles"] or [])
     facts = [{"title": "Waiting for", "value": waiting_for}, {"title": "Raised", "value": str(item["created_at"])[:10]}]
     return adaptive_card(title=item["title"], text=item["question"], facts=facts, url=f"{base_url()}/#/{page}",
                          note="You can't approve from Teams. Open HR Autopilot to see the full details and record "

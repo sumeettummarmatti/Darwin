@@ -24,7 +24,7 @@ export default function SpeakUp() {
         <h1>Speak up</h1>
         <p>Tell us what would make work better. You choose how it travels: anonymous feedback, or privately to the one person who handles serious matters.</p>
       </div>
-      <div className="split" style={{ alignItems: "flex-start" }}>
+      <div className="split main-first">
         <Submit data={data} />
         <div className="stack" style={{ gap: 16 }}>
           <CheckReceipt />
@@ -58,7 +58,7 @@ function Submit({ data }: { data: any }) {
     <section className="panel panel-pad stack" style={{ gap: 10 }}>
       <h2 style={{ margin: 0 }}>What is it about?</h2>
       {data.categories.map((c: any) => (
-        <label key={c.code} className="row small" style={{ gap: 8, alignItems: "flex-start" }}>
+        <label key={c.code} className="row small" style={{ gap: 8, alignItems: "flex-start", flexWrap: "nowrap" }}>
           <input type="radio" checked={category === c.code} onChange={() => { setCategory(c.code); setOut(null); }} />
           <span>{c.label}{!c.anonymous && <span className="muted"> · goes privately to the {c.goes_to}</span>}</span>
         </label>
@@ -74,7 +74,7 @@ function Submit({ data }: { data: any }) {
       <textarea style={{ ...input, minHeight: 120 }} maxLength={data.max_text_chars} value={text} onChange={(e) => setText(e.target.value)}
         placeholder={cat?.anonymous ? "What is getting in the way, and what would help?" : "Tell them what happened."} />
       {cat?.anonymous && (
-        <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={wantsReply} onChange={(e) => setWantsReply(e.target.checked)} />
+        <label className="row small" style={{ gap: 6, flexWrap: "nowrap", alignItems: "flex-start" }}><input type="checkbox" checked={wantsReply} onChange={(e) => setWantsReply(e.target.checked)} />
           I'd like HR to reply (you read the reply with your receipt code; HR still won't know it's you)</label>
       )}
       <div><button className="btn primary" disabled={busy || !text.trim()} onClick={send}><Send size={14} /> Send</button></div>

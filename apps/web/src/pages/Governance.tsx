@@ -5,7 +5,7 @@ import { usePoll } from "../hooks";
 import { ProviderKey } from "../components/ProviderKey";
 import { More, humanize, plainAction } from "../components/Pretty";
 
-const role = (r: string) => humanize(r).toLowerCase().replace(/\bhr\b/g, "HR");
+const role = (r: string) => humanize(r).toLowerCase().replace(/\b(hr|posh|it)\b/g, (w) => w.toUpperCase());
 
 export default function Governance() {
   return (

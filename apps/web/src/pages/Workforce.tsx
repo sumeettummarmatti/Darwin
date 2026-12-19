@@ -41,7 +41,7 @@ export default function Workforce() {
         <Figure n={fmtInr(t.gap_cost_inr_per_year, 0)} l="yearly cost of filling the gap" />
       </div>
 
-      <div className="split" style={{ alignItems: "flex-start" }}>
+      <div className="split main-first">
         <section className="panel">
           <div className="panel-pad"><h2 style={{ margin: 0 }}>By department, {plan.quarter}</h2></div>
           <table className="t">
@@ -172,7 +172,7 @@ function Requests({ requests, user, onChange }: { requests: any[]; user: any; on
   }
   async function askAi(r: any) {
     const out = await api.post(`/api/workforce/requests/${r.id}/ask-ai-to-approve`);
-    setMsg({ ...msg, [r.id]: out.refused ? `Refused: the AI cannot approve headcount (${out.reason}). Logged in the history.` : "Not refused?" });
+    setMsg({ ...msg, [r.id]: out.refused ? "Refused. Only a person can approve headcount. The platform stopped the AI and logged the attempt." : "Not refused?" });
   }
   return (
     <section className="panel" style={{ marginTop: 16 }}>

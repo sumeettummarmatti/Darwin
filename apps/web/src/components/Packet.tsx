@@ -75,7 +75,7 @@ export const KIND_LABEL: Record<string, string> = {
   reserved: "Needs approval", route_only: "Passed on to you", low_confidence: "The AI wasn't sure", policy_violation: "Rule problem",
   schema: "The AI's answer was unclear", objection: "Devil's Advocate objected", failure: "A system failed", refused: "Blocked", paused: "Paused", system_down: "A system is down",
 };
-const role = (r: string) => humanize(r).toLowerCase().replace(/\bhr\b/g, "HR");
+const role = (r: string) => humanize(r).toLowerCase().replace(/\b(hr|posh|it)\b/g, (w) => w.toUpperCase());
 
 /** For an item with an approval chain (policies/approval_chains): the API's answer when it gave one, else the named
  * people of the next step, or any holder of its role when it names nobody, and never the person it is about. */

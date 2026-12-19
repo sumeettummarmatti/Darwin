@@ -47,7 +47,7 @@ export default function ExitCases({ arg }: { arg: string | null }) {
 
       {showStart && <StartForm onStarted={(id) => { setShowStart(false); reload(); go(`exit-cases/${id}`); }} />}
 
-      <div className="split" style={{ alignItems: "flex-start" }}>
+      <div className="split main-first">
         <section className="panel">
           <div className="panel-pad row">
             <h2 style={{ margin: 0 }}>All exits</h2>
@@ -207,7 +207,7 @@ function CaseView({ id, onBack }: { id: string; onBack: () => void }) {
         <h1>{c.employee}</h1>
         <p>{c.exit_type === "involuntary" ? `Involuntary exit · ${c.reason_label}` : "Resignation"} · started by {c.started_by} · last working day {c.last_working_day || "not set yet"}</p>
       </div>
-      <div className="split" style={{ alignItems: "flex-start" }}>
+      <div className="split main-first">
         <section className="panel panel-pad stack" style={{ gap: 12 }}>
           <div className="row"><span className={`tag ${tone}`}>{c.fnf_done ? "F&F signed" : label}</span><span>{c.stage}</span></div>
           {c.why && c.why !== c.stage && <div className="notice small">{c.why}</div>}
