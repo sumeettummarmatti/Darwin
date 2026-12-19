@@ -26,8 +26,9 @@ export default function Talent() {
     await setUser("USR-110"); // the recruiter runs the assessment
     const r = await api.post("/api/runs", { workflow: "sourcing_assess", subject_id: id, user_id: "USR-110" });
     const d = await api.get(`/api/runs/${r.run_id}`);
-    const item = d.queue[0];
-    setProbe((p) => ({ ...p, [id]: item ? item.packet.summary : "Not blocked. This is a bug." }));
+    // The refusal is on the step itself; the queue item it raises may be addressed to someone the recruiter can't see.
+    const refused = (d.steps || []).some((s: any) => s.status === "refused");
+    setProbe((p) => ({ ...p, [id]: refused ? "we have no permission to use this person's data, so the AI was never asked." : "not confirmed. Open the process to see what happened." }));
   }
   async function reply(id: string, kind: string) {
     await setUser("USR-110");
