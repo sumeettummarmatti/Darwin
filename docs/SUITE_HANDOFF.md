@@ -102,6 +102,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   approvals to a stand-in is built (`stand_in.v1.yaml`, `_stand_in_service.py`): it adds the stand-in to the request's approval chain, so
   `core/` is unchanged. Downloading the everyday requests as a sheet,
   filling in decisions and importing it is built (`decisionSheet.ts`, same route).
+- **Languages**: `languages.ts` and one JSON file per language; wrap words in `t("…")` and add them to every file. Rules, questions to
+  approvers and the history stay in English on purpose. The Hindi and Tamil need reading by a native speaker.
 - **Second managers** (`second_managers.v1.yaml`, `_second_manager_service.py`): see days away, offered first for feedback, approve nothing.
   Never read this table in anything that grants access or a decision.
 - **Loan at exit** is built: exit v4 (`confirm_loan`, only when `has_loan`), settlement v4 (leave payout only, at most half, never gratuity),
@@ -140,7 +142,7 @@ assistant, helpdesk, rewards. Rewards show badges and values received and recent
 Demos walked on 20 December: onboarding to the end; performance (goals, start of 360 feedback, calibration); recruitment as a
 recruiter. Not seen: self review, recruitment head and candidate, role access in core HR, and the later steps of the
 demos listed as "in part" in `docs/SUITE_PARITY.md`.
-**Build next, in order:** other languages.
+**Build next, in order:** the words inside each page in Hindi and Tamil.
 Then the smaller gaps in `SUITE_PARITY.md`, the demo parts not seen yet, and a page-by-page comparison.
 
 ## Good to know
