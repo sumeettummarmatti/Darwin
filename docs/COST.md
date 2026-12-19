@@ -20,15 +20,15 @@ monthly projection     = measured ₹/run (p50) × assumed runs per month + assu
 
 | Line | Completed / runs | ₹/run p50 | ₹/run p95 | Tier-0 share of steps |
 |---|---|---|---|---|
-| Onboarding | 9 / 9 | ₹0.0070 | ₹0.0225 | 83% |
-| Exit | 8 / 8 | ₹0.0073 | ₹0.0081 | 93% |
+| Onboarding | 9 / 9 | ₹0.0046 | ₹0.0201 | 83% |
+| Exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 94% |
 | Leave | 40 / 40 | ₹0.0000 | ₹0.0000 | 100% |
-| Helpdesk | 32 / 32 | ₹0.0024 | ₹0.0278 | 25% |
-| Sourcing | 1 / 1 | ₹0.0156 | ₹0.0156 | 91% |
+| Helpdesk | 16 / 16 | ₹0.0028 | ₹0.0278 | 0% |
+| Sourcing | 1 / 1 | ₹0.0165 | ₹0.0165 | 91% |
 
 Helpdesk p95 is the Form 16 question: retrieval support was low, tier 1's confidence fell under 0.7, and the router moved to tier 2 — the measured trigger, logged with the call.
 
-## Devil's Advocate: measured, and shrunk once already
+## Devil's Advocate: measured, and shrunk twice
 
 | | Value |
 |---|---|
@@ -38,12 +38,12 @@ Helpdesk p95 is the Form 16 question: retrieval support was low, tier 1's confid
 | Model-only catches | 0 |
 | Judgement-only defects caught | 0 of 2 |
 | False alarms on clean steps | 0% |
-| Cost in the bench week | ₹0.0806, 21% of total run cost |
+| Cost in the bench week | ₹0.0062, 2% of total run cost (on Groq: ₹0.0249, 3%) |
 
 Two honest findings:
 
-1. **The model layer adds nothing on the simulated provider.** The two defects no rule can see (a laptop for a withdrawn offer; a second outreach inside the cooling-off window) are exactly what a real model would be asked about, and the simulated reviewer does not catch them. With a real tier-1 model, re-run the corpus; if it still adds under 20% over the rules, the plan (`PLAN.md` §10) is to shrink the model layer to the pre-filter and say so.
-2. **Overhead.** Running the model review before every irreversible step cost 46% of run spend. It now reviews the plan once per run, which measured 21% in the bench week. It stays under its cap (8% of each run's *budget*), but as a share of very cheap runs it is high, and we report that rather than redefine the denominator.
+1. **The model layer adds nothing, on the simulator or on Groq.** Re-run on real models on 19 Dec, rules + model still catch 88%, the same as rules alone, and neither of the two defects no rule can see (a laptop for a withdrawn offer; a second outreach inside the cooling-off window) is caught. So it was shrunk, as `PLAN.md` §10 said it would be.
+2. **Overhead.** Reviewing every irreversible step cost 46% of run spend; once per run cost 21% to 27%. It now runs only behind a measured trigger and costs 2% (3% on Groq).
 
 ## Projection at TBO's volumes (assumptions)
 
@@ -51,13 +51,13 @@ Volumes are placeholders until TBO shares figures (`config/costs.yaml`): about 2
 
 | Line | Runs / month (assumed) | Measured ₹/run | ₹ / month incl. hosting share |
 |---|---|---|---|
-| Onboarding | 40 | ₹0.0070 | ₹55 |
-| Exit | 38 | ₹0.0073 | ₹53 |
+| Onboarding | 40 | ₹0.0046 | ₹55 |
+| Exit | 38 | ₹0.0049 | ₹52 |
 | Leave | 900 | ₹0.0000 | ₹1,237 |
-| Helpdesk | 3,750 | ₹0.0024 | ₹5,164 |
-| **Total** | | | **≈ ₹6,510** |
+| Helpdesk | 3,750 | ₹0.0028 | ₹5,166 |
+| **Total** | | | **₹6,511** (on Groq: **₹6,536**) |
 
-Nearly all of it is the assumed hosting. Inference at these volumes is a few rupees a month on the declared rate card. If a real provider's rates were ten times higher, inference would be about a hundred rupees a month. The design choice that makes this true is that 83–100% of steps in the transactional lines never reach a model; the helpdesk, whose job is answering in words, is the exception at 25%.
+Nearly all of it is the assumed hosting. Inference at these volumes is a few rupees a month on the declared rate card. If a real provider's rates were ten times higher, inference would be about a hundred rupees a month. The design choice that makes this true is that 83–100% of steps in the transactional lines never reach a model; the helpdesk, whose job is answering in words, is the exception at 0%.
 
 ## Calibrating the escalation thresholds
 

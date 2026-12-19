@@ -5,9 +5,57 @@
   "note": "Human approvals in this harness are simulated and labelled as such in each receipt note.",
   "runs_started": 86,
   "workflows": {
+    "career_explain": {
+      "workflow": "career_explain@v1",
+      "description": "Friendly explanation and a learning suggestion for a rule-decided career readiness.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 1.0,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "career_move": {
+      "workflow": "career_move@v1",
+      "description": "Employee interest in a move \u2192 rule-computed readiness \u2192 manager decides \u2192 one recorded move \u2192 HR processes.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.5,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
     "exit": {
-      "workflow": "exit@v1",
-      "description": "Resignation \u2192 final settlement. The agent prepares; humans accept, agree buyouts and sign off pay.",
+      "workflow": "exit@v2",
+      "description": "Resignation or termination, through clearance by IT, Admin and HR Ops, to a final settlement signed by Payroll.",
       "runs": 8,
       "completed": 8,
       "in_flight": 0,
@@ -15,16 +63,40 @@
       "cost_p95": 0.005719999999999999,
       "cost_mean": 0.0052239999999999995,
       "budget_inr_per_run": 2.5,
-      "automation_rate": 0.8148148148148149,
-      "steps_done": 108,
-      "steps_human": 20,
-      "target_automation_rate": 0.7,
+      "automation_rate": 0.6857142857142857,
+      "steps_done": 140,
+      "steps_human": 44,
+      "target_automation_rate": 0.6,
       "escalation_rate": 0.0,
-      "cycle_p50_s": 8640506.0,
-      "cycle_p95_s": 8640506.0,
+      "cycle_p50_s": 8640516.0,
+      "cycle_p95_s": 8640516.0,
       "tier_mix": {
-        "0": 100,
+        "0": 132,
         "1": 8,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "feedback_theme": {
+      "workflow": "feedback_theme@v1",
+      "description": "Group PII-stripped anonymous texts into themes from the grievance pack's allow-list.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.2,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 1.0,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
         "2": 0,
         "3": 0
       }
@@ -54,7 +126,7 @@
       }
     },
     "leave": {
-      "workflow": "leave@v1",
+      "workflow": "leave@v2",
       "description": "Apply for leave. Booked by rule when within policy; otherwise a named human decides.",
       "runs": 40,
       "completed": 40,
@@ -63,15 +135,15 @@
       "cost_p95": 0.0,
       "cost_mean": 0.0,
       "budget_inr_per_run": 0.2,
-      "automation_rate": 0.9022556390977443,
-      "steps_done": 133,
+      "automation_rate": 0.9248554913294798,
+      "steps_done": 173,
       "steps_human": 13,
       "target_automation_rate": 0.8,
       "escalation_rate": 0.0,
       "cycle_p50_s": 0.0,
       "cycle_p95_s": 5.0,
       "tier_mix": {
-        "0": 133,
+        "0": 173,
         "1": 0,
         "2": 0,
         "3": 0
@@ -149,6 +221,54 @@
         "3": 0
       }
     },
+    "performance_review": {
+      "workflow": "performance_review@v1",
+      "description": "Goals \u2192 approval \u2192 self review and feedback \u2192 AI summary (draft) \u2192 manager rating \u2192 calibration \u2192 published rating \u2192 acknowledgement.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.5,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.7,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "pip": {
+      "workflow": "pip@v1",
+      "description": "Improvement plan \u2014 HR starts it, check-ins are scheduled automatically, people decide passed / extended / exit.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.1,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.7,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
     "probation_confirmation": {
       "workflow": "probation_confirmation@v1",
       "description": "Open the probation review when it falls due; the reporting manager confirms or extends; the record and calendar follow.",
@@ -163,6 +283,102 @@
       "steps_done": 0,
       "steps_human": 0,
       "target_automation_rate": 0.7,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "recruitment": {
+      "workflow": "recruitment@v1",
+      "description": "Application \u2192 AI screening with evidence spans \u2192 screening chat \u2192 a person shortlists \u2192 interviews booked \u2192 panel feedback \u2192 people decide \u2192 offer approved and extended \u2192 accepted \u2192 onboarding.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.6,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.7,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "recruitment_requisition": {
+      "workflow": "recruitment_requisition@v1",
+      "description": "Requisition \u2192 headcount approval (department head, then Finance) \u2192 AI drafts the job post and screening questions \u2192 a recruiter edits and publishes.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.2,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.6,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "recruitment_reschedule": {
+      "workflow": "recruitment_reschedule@v1",
+      "description": "Find new panel times \u2192 candidate picks \u2192 cancel the old bookings (receipts) \u2192 book the new ones \u2192 tell the candidate.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.1,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.8,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "report_query": {
+      "workflow": "report_query@v1",
+      "description": "Turn a plain-English reporting question into a checked report spec (the person runs it).",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 1.0,
       "escalation_rate": null,
       "cycle_p50_s": null,
       "cycle_p95_s": null,
@@ -244,31 +460,55 @@
         "2": 0,
         "3": 0
       }
+    },
+    "workforce_request": {
+      "workflow": "workforce_request@v1",
+      "description": "Ask for more headcount; the department head then finance approve; recruitment is handed one requisition.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.6,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
     }
   },
   "governance": {
     "refusals": 2,
-    "governed_actions": 217,
-    "policy_block_rate": 0.009216589861751152,
+    "governed_actions": 209,
+    "policy_block_rate": 0.009569377990430622,
     "refusals_by_reason": {
       "RESERVED": 2
     },
-    "reserved_decisions": 44,
+    "reserved_decisions": 68,
     "time_to_approve_p50_s": 5.0
   },
   "audit_chain": {
     "ok": true,
-    "checked": 1307,
+    "checked": 1424,
     "broken_at": null,
     "reason": null,
-    "head": "sha256:ae539b1a0ff1342799f8523942335b09f7a05a4f921eea93da7548682021f33e"
+    "head": "sha256:f23dec4c157c95a611728dccc87496c68986541755cd26d84cdb27b55bfab6f5"
   },
   "devils_advocate": {
-    "objections": 71,
+    "objections": 52,
     "by_class": {
-      "compensation_coverage": 50,
+      "compensation_coverage": 34,
       "duplicate_side_effect": 3,
-      "date_ordering": 8,
+      "date_ordering": 5,
       "proxy_bias": 1,
       "pii_overreach": 3,
       "entitlement_mismatch": 2,
@@ -276,11 +516,11 @@
       "policy_version_staleness": 2
     },
     "by_layer": {
-      "rules": 71,
+      "rules": 52,
       "model": 0
     },
-    "resolved": 7,
-    "upheld": 7,
+    "resolved": 4,
+    "upheld": 4,
     "precision": 1.0,
     "cost_inr": 0.0062,
     "overhead_share": 0.024177006886547444
@@ -302,6 +542,10 @@
     },
     "escalations": 5,
     "profile": "sim"
+  },
+  "answered_by": {
+    "sim-small-8b": 43,
+    "sim-mid-70b": 5
   },
   "projection": {
     "rows": [

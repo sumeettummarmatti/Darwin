@@ -111,15 +111,16 @@ From `make bench` (one deterministic week on the synthetic dataset, simulated pr
 | Line | Completed / runs | ₹/run p50 | ₹/run p95 | No human touch | Tier-0 steps |
 |---|---|---|---|---|---|
 | Onboarding | 9 / 9 | ₹0.0046 | ₹0.0201 | 98% | 83% |
-| Exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 81% | 93% |
-| Leave | 40 / 40 | ₹0.0000 | ₹0.0000 | 90% | 100% |
+| Exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 69% | 94% |
+| Leave | 40 / 40 | ₹0.0000 | ₹0.0000 | 92% | 100% |
 | Leave balance (chat) | 8 / 8 | ₹0.0000 | ₹0.0000 | 100% | 100% |
 | Helpdesk | 16 / 16 | ₹0.0028 | ₹0.0278 | 100% | 0% |
 | Sourcing | 1 / 1 | ₹0.0165 | ₹0.0165 | 91% | 91% |
 
 - **Devil's Advocate fault corpus** (16 planted defects, 4 clean steps): the deterministic layer catches **88%** with **0 false alarms**. On the simulated provider the model layer adds **nothing**. It was shrunk twice: from every irreversible step to once per run when it measured 46% of run spend, then (commit `d0fe2e1`) to a measured trigger, after which it is asked on 2 of 20 corpus cases and costs **2%** of run spend. See [docs/COST.md](docs/COST.md).
 - **Projection** at assumed TBO volumes (placeholder until TBO shares figures): **₹6,511 / month** on the simulator profile, almost all of it the assumed hosting cost; inference is a few rupees.
-- **Real models:** [`bench/results/groq.md`](bench/results/groq.md) is the same bench on Groq. It was run on 20 Nov, before the gate A trigger change, and has not been re-run since; do not compare its rows with the table above.
+- **Real models:** [`bench/results/groq.md`](bench/results/groq.md) is the same bench on Groq, run on 19 Dec: all 50 model calls were answered by Groq (44 by gpt-oss-20b, 6 by gpt-oss-120b), none by the simulator. Exit costs ₹0.0141 a run, onboarding ₹0.0397, a helpdesk answer ₹0.0090. Automation matches the simulator. Exit fell from 81% when exit v2 added three department clearances that people sign off (IT, Admin, HR Ops); no exit was sent to a person because the AI was unsure.
+- **Groq's free tier allows 100 requests a day per model.** Past that, or when Groq is slow, the platform answers from the simulator at once and records why on each call; use a paid Groq tier for a busy day.
 - The Round 2 modules are **not yet in `make bench`**; their numbers are not measured (see Known limitations).
 - Rupee figures are only as real as the rate card in `config/routing.yaml`. Point it at a real OpenAI-compatible endpoint and re-run `make bench`.
 

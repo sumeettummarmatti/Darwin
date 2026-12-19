@@ -47,14 +47,14 @@ Darwinbox-style pricing grows with **modules × employees**. Ours grows with **u
 
 | Process | ₹ per run (median), Groq models: [`bench/results/groq.md`](../bench/results/groq.md) | ₹ per run (median), offline simulator: [`bench/results/latest.md`](../bench/results/latest.md) |
 |---|---|---|
-| Onboarding | ₹0.048 | ₹0.0046 |
-| Exit | ₹0.028 | ₹0.0049 |
-| Helpdesk answer | ₹0.006 | ₹0.0028 |
+| Onboarding | ₹0.040 | ₹0.0046 |
+| Exit | ₹0.014 | ₹0.0049 |
+| Helpdesk answer | ₹0.009 | ₹0.0028 |
 | Leave | ₹0 (rules only) | ₹0 (rules only) |
 
-The Groq column is what real models cost at Groq's rate card; the simulator column prices the simulator's token counts at the rate card in `config/routing.yaml`, so it is a lower bound, not a forecast. The Groq run (20 Nov) predates the Devil's Advocate gate A trigger change (19 Dec), which made the model review run only behind a measured trigger; it has not been re-run on Groq yet, so its exit and onboarding figures may change when it is.
+The Groq column is what real models cost at Groq's rate card; the simulator column prices the simulator's token counts at the rate card in `config/routing.yaml`, so it is a lower bound, not a forecast. The Groq run is from 19 Dec; all 50 model calls in it were answered by Groq.
 
-Monthly projection at the **assumed** volumes in `config/costs.yaml`, including a hosting share: **₹6,524 a month** on the Groq profile (**₹6,511** on the simulator). Almost all of it is the assumed hosting share. This uses placeholder volumes, and we'll re-run it on TBO's real headcount and volumes once they're shared. AI spend is a rounding error next to licence costs. The real saving is the per-module licences and the HR hours spent on manual follow-up.
+Monthly projection at the **assumed** volumes in `config/costs.yaml`, including a hosting share: **₹6,536 a month** on the Groq profile (**₹6,511** on the simulator). Almost all of it is the assumed hosting share. This uses placeholder volumes, and we'll re-run it on TBO's real headcount and volumes once they're shared. AI spend is a rounding error next to licence costs. The real saving is the per-module licences and the HR hours spent on manual follow-up.
 
 ## 4. Rollout plan for TBO
 

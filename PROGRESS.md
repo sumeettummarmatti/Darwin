@@ -17,6 +17,12 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
   "already booked"). Module scaffolding: `apps/api/routes/` loads every module's router automatically; `apps/web/src/modules.ts`
   registers module pages and menu entries. `reserved_decisions.v5` adds the Round 2 reserved actions; `rbac.v2` adds
   admin_ops, hr_ops, dept_head, candidate; demo users USR-112 (Admin), USR-113 (HR Ops), USR-114 (Head of Engineering).
+- 2026-12-19 · **Found only by running the live site on Groq (fixed).** Reset and first start made their sample-data calls
+  on Groq while holding the site's lock; past the free tier's 100 requests a day each call waited about 18 seconds, so the
+  site froze for 15 minutes. Sample data now always loads on the simulator, and the router leaves a busy model alone for as
+  long as it asks (10 s to 2 min), answering from the simulator meanwhile (core change, own commit). The feedback and
+  interview summaries got an empty answer from gpt-oss-20b every time: asked for character offsets, it spent 2,046 of 2,048
+  tokens counting. Prompt v2 asks for the quote only; code finds it and computes the span.
 - 2026-12-19 · **Sign-in and roles.** A sign-in page replaces the "You are" dropdown. Demo accounts from `users.yaml`, one
   demo password (`SETU_DEMO_PASSWORD`, PBKDF2-hashed), HMAC-signed session cookie, stdlib only. Every `/api/*` route needs
   a session (401), a `user_id` that is not the session user is refused (403, session wins), and `rbac.v3` adds
@@ -34,8 +40,8 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
   Devil's Advocate cost ₹0.0806 → ₹0.0062 (27% → 2% of run cost). The model is now asked on 2 of 20 corpus cases (the two
   judgement cases); previously on all 17 that reach gate A. Fault corpus before → after: rules 88% → 88%, rules + model 88% → 88%,
   judgement-only 0/2 → 0/2 (the simulator reviewer never objects), false alarms 0% → 0%. A new test with a noisy stand-in
-  model (objects to everything) shows it cannot raise a false alarm on a clean step. **Open: the Groq re-run is pending
-  a key**; until then the Groq exit number in `bench/results/groq.md` is the old gate's.
+  model (objects to everything) shows it cannot raise a false alarm on a clean step. Re-run on Groq the
+  same day: exit escalations 62% → 0% (see "On Groq" below).
 
 ### Shrujanna
 
@@ -67,7 +73,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 
 1. A "keep in process" outcome for a proposed candidate rejection.
 2. Open rows in `docs/CORE_REQUESTS.md`: a step that starts another workflow, a blocked state on queue items, pinning the chain version at run start, compensation for fan-out steps, a job hook for module sweeps, and Teams token validation and outbound messages. The app now keeps Speak up requests out of its own access log; a proxy in front must do the same.
-3. Re-run the bench and fault corpus on Groq; `bench/results/groq.md` is still the old gate A.
+3. Resolved: the bench and fault corpus were re-run on Groq on 19 Dec.
 4. Add the Round 2 modules to `make bench`; they have no measured cost or automation rate.
 5. Resolved: the workforce plan figures now match the larger demo company, so most departments show a gap to fill.
 6. `docs/evidence/` is still the Round 1 capture (96 tests).
@@ -102,21 +108,23 @@ From `make bench`, sim profile, synthetic dataset (bench/results/latest.md). Rup
 | Workflow | ₹/run p50 | ₹/run p95 | Automation rate | Cycle time p50 | Escalation rate | Measured on |
 |---|---|---|---|---|---|---|
 | Onboarding | ₹0.0046 | ₹0.0201 | 98% | demo clock (not meaningful) | 11% | 9 runs |
-| Exit | ₹0.0049 | ₹0.0057 | 81% | demo clock | 0% | 8 runs |
-| Leave | ₹0.0000 | ₹0.0000 | 90% | demo clock | 0% | 40 runs |
+| Exit | ₹0.0049 | ₹0.0057 | 69% | demo clock | 0% | 8 runs |
+| Leave | ₹0.0000 | ₹0.0000 | 92% | demo clock | 0% | 40 runs |
 | Helpdesk | ₹0.0028 | ₹0.0278 | 100% | demo clock | 0% | 16 runs |
 
-**On Groq** (`python -m bench.run --profile groq`, 2026-11-20; bench/results/groq.md): 80 real model calls (75 on gpt-oss-20b, 5 escalated to gpt-oss-120b), provider-reported tokens, Groq list prices at ₹88/$, no simulator fallbacks.
+**On Groq** (`python -m bench.run --profile groq`, 2026-12-19; bench/results/groq.md): 50 real model calls (44 on gpt-oss-20b, 6 on gpt-oss-120b), provider-reported tokens, Groq list prices at ₹88/$, no simulator fallbacks.
 
 | Workflow | ₹/run p50 | ₹/run p95 | Automation rate | Escalation rate | Measured on |
 |---|---|---|---|---|---|
-| Onboarding | ₹0.0483 | ₹0.0725 | 98% | 11% | 9 runs |
-| Exit | ₹0.0278 | ₹0.0308 | **37%** | 62% | 8 runs |
-| Leave | ₹0.0000 | ₹0.0000 | 90% | 0% | 40 runs |
-| Helpdesk | ₹0.0055 | ₹0.0357 | 100% | 0% | 24 runs |
-| Sourcing | ₹0.0165 | ₹0.0165 | 91% | 0% | 1 run |
+| Onboarding | ₹0.0397 | ₹0.0667 | 98% | 11% | 9 runs |
+| Exit | ₹0.0141 | ₹0.0202 | 69% | 0% | 8 runs |
+| Leave | ₹0.0000 | ₹0.0000 | 92% | 0% | 40 runs |
+| Helpdesk | ₹0.0090 | ₹0.0317 | 100% | 0% | 16 runs |
+| Sourcing | ₹0.2440 | ₹0.2440 | 91% | 0% | 1 run |
 
-**Negative result on Groq:** Devil's Advocate's model layer raised 32 runtime objections with 9% precision, a 75% false-alarm rate on clean fault-corpus steps, and 57% of run spend; it added no catches over the rules (88%). Its false objections are why exit drops to 37% automation. Recommended next step: run Devil's Advocate rules-only on real models (shrink, per CLAUDE.md), then re-measure.
+Exit fell from 81% when exit v2 added three department clearances that people sign off (IT, Admin, HR Ops); no exit was sent to a person because the AI was unsure. The harness now also sends the person an approval chain names; before, its stand-in approver was refused.
+
+**The earlier negative result, and what fixed it:** on 20 Nov the Devil's Advocate's model layer raised 32 objections on Groq with 9% precision, escalated 62% of exits and took 57% of run spend, adding no catch over the rules. After the measured trigger (`d0fe2e1`) it raised 0 model objections on Groq, escalated 0% of exits, false-alarmed on 0% of clean steps and took 3% of spend. Catch rate is unchanged at 88%: the model layer still adds nothing.
 
 | Devil's Advocate | Value | Measured on |
 |---|---|---|

@@ -88,9 +88,9 @@ Each step writes an audit entry: actor (and on whose behalf), inputs as tokens, 
 
 | | Onboarding | Exit | Leave | Helpdesk |
 |---|---|---|---|---|
-| ₹ per completed run, p50 | 0.0070 | 0.0073 | 0.0000 | 0.0024 |
-| Steps with no human touch | 98% | 81% | 90% | 100% |
-| Steps at tier 0 | 83% | 93% | 100% | 25% |
+| ₹ per completed run, p50 | 0.0046 | 0.0049 | 0.0000 | 0.0028 |
+| Steps with no human touch | 98% | 69% | 92% | 100% |
+| Steps at tier 0 | 83% | 94% | 100% | 0% |
 
 **Projection** at placeholder volumes (2,500 staff; 40 joiners, 38 leavers, 900 leave requests and 3,750 questions a month — assumptions until TBO shares figures) is about ₹6,500 a month, almost entirely the assumed hosting. Inference is a few rupees a month at the declared rates, because most steps never reach a model.
 
