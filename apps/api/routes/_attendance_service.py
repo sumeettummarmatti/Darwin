@@ -53,7 +53,13 @@ def _person(k: Any, user: dict[str, Any]) -> str:
     return person_id
 
 
-def shift_of(k: Any, person_id: str) -> str:
+def shift_of(k: Any, person_id: str, day: str | None = None) -> str:
+    """The shift on a day: the latest approved change that covers it, otherwise the department's usual shift."""
+    day = day or k.clock.today()
+    for row in k.store.query("SELECT payload FROM lifecycle_events WHERE person_id=? AND event='shift.changed' ORDER BY seq DESC", (person_id,)):
+        change = loads(row["payload"], {})["detail"]
+        if change["from"] <= day <= change["to"]:
+            return change["shift"]
     table = pack(k).tables["department_shift"]
     department = org.department_of(k, person_id) or {}
     return table.get(department.get("id"), table["default"])
@@ -97,7 +103,7 @@ def month(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     recorded, leave = _recorded(k, person_id)
     first = min([date.fromisoformat(d) for d in recorded] or [today])
     start = max(first, today - timedelta(days=29))
-    days = [_day_view(k, rules, shift, off, recorded.get(d, {}), d, leave)
+    days = [_day_view(k, rules, shift_of(k, person_id, d), off, recorded.get(d, {}), d, leave)
             for d in ((today - timedelta(days=n)).isoformat() for n in range((today - start).days + 1))]
     worked = [d["worked_minutes"] for d in days if d["worked_minutes"]]
     domains = k.registry.pack("rbac", k.clock.today()).tables["role_domains"]
@@ -160,7 +166,7 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         raise AttendanceError("Give both the start and the end time.", 422)
     if reason not in rules.tables["reasons"]:
         raise AttendanceError("Choose one of the listed reasons (rule AT-G3).", 422)
-    shift = shift_of(k, person_id)
+    shift = shift_of(k, person_id, day)
     check = k.pdp.evaluate(PACK, {"days_ago": days_ago, "reason": reason, "minutes_in": first, "minutes_out": last, "shift": shift},
                            actor=f"human:{user['id']}")
     if not check.ok:

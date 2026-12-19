@@ -1,0 +1,42 @@
+# A shift change, planned overtime or a week's timesheet. Each can change pay, so the person's own manager decides
+# (attendance.regularise, reserved). Nothing is written before that decision, so there is nothing to undo if it is refused.
+workflow: hours_request
+version: 1
+service_line: attendance
+description: Ask about a shift, overtime or a timesheet; the manager decides; it is recorded once.
+principal: agent:hours_request
+inputs:
+  request_id: { type: string }
+  event: { type: string }
+  summary: { type: string }
+  facts: { type: object }
+  detail: { type: object }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.60
+
+steps:
+  - id: check
+    title: Check the request against the hours rules
+    skill: policy.compute
+    deterministic: true
+    args: { pack: hours, facts: "{{inputs.facts}}" }
+
+  - id: approve
+    title: The manager decides
+    reserved: true
+    action: attendance.regularise
+    needs: [check]
+    question: "{{inputs.summary}}"
+    packet_from: [check]
+
+  - id: record
+    title: Record it
+    connector: hr.self
+    action: record_event
+    needs: [approve]
+    args:
+      person_id: "{{subject.id}}"
+      event: "{{inputs.event}}"
+      payload: { request_id: "{{inputs.request_id}}", detail: "{{inputs.detail}}", approved_by: "{{steps.approve.decided_by}}" }
+    idempotency_key: "hours:{{inputs.request_id}}:record:v1"

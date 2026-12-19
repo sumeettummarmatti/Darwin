@@ -82,11 +82,11 @@ def _unpaid_days(k: Any, person_id: str, first: date, last: date) -> float:
     recorded, leave = attendance._recorded(k, person_id)
     if not recorded:
         return 0.0
-    rules, shift, off = attendance.pack(k), attendance.shift_of(k, person_id), holidays_off(k, person_id)
+    rules, off = attendance.pack(k), holidays_off(k, person_id)
     day, total = max(first, date.fromisoformat(min(recorded))), 0.0
     while day <= last:
         iso = day.isoformat()
-        total += attendance._day_view(k, rules, shift, off, recorded.get(iso, {}), iso, leave)["unpaid_days"]
+        total += attendance._day_view(k, rules, attendance.shift_of(k, person_id, iso), off, recorded.get(iso, {}), iso, leave)["unpaid_days"]
         day += timedelta(days=1)
     return total
 
