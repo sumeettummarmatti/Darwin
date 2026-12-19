@@ -1,0 +1,63 @@
+# Awards: badges and points for thanks received, nominations for an award, and small gifts for points. People choose the
+# winners. Points are never read by performance, the pay review or any AI prompt, and they are not money.
+pack: awards
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: What earns points, which awards exist, who may choose a winner, and what a gift costs.
+
+defaults:
+  award: null
+  reason_length: null
+  is_self: false
+  already_named: false
+  gift: null
+  balance: 0
+  can_choose: null
+  chooser_is_nominee: false
+  chooser_is_nominator: false
+  already_won: false
+  private_words: false
+
+tables:
+  choosers: { roles: [hr_head, hr_business_partner] }
+  awards:
+    star: "Star of the quarter"
+    teammate: "Teammate of the quarter"
+    traveller: "Traveller's champion"
+  # A badge shows once somebody has this many thanks of one kind.
+  badge_levels: { bronze: 1, silver: 3, gold: 6 }
+  points: { a_thanks: 10, an_award: 200 }
+  gifts:
+    mug: "Desk mug"
+    book: "A book you choose"
+    lunch: "Team lunch table"
+  gift_points: { mug: 50, book: 100, lunch: 250 }
+  limits: { shortest_reason: 20, longest_reason: 400 }
+
+derive:
+  - { id: AW-001, name: cost, when: "gift != None", expr: "lookup('gift_points', gift, default=0)" }
+
+guards:
+  - { id: AW-G1, assert: "award == None or in_table('awards', award)", error: "choose an award" }
+  - { id: AW-G2, assert: "is_self == False", error: "you cannot nominate yourself" }
+  - { id: AW-G3, assert: "reason_length == None or (reason_length >= lookup('limits', 'shortest_reason') and reason_length <= lookup('limits', 'longest_reason'))", error: "say what they did, in a sentence or two" }
+  - { id: AW-G4, assert: "already_named == False", error: "you have already nominated them for this award this quarter" }
+  - { id: AW-G5, assert: "private_words == False", error: "leave out health, family and complaints" }
+  - { id: AW-G6, assert: "can_choose == None or can_choose == True", error: "only HR can choose a winner" }
+  - { id: AW-G7, assert: "chooser_is_nominee == False and chooser_is_nominator == False", error: "someone else in HR has to choose, because you are part of this nomination" }
+  - { id: AW-G8, assert: "already_won == False", error: "this award already has a winner this quarter" }
+  - { id: AW-G9, assert: "gift == None or in_table('gifts', gift)", error: "choose a gift" }
+  - { id: AW-G10, assert: "gift == None or not in_table('gifts', gift) or balance >= lookup('gift_points', gift, default=0)", error: "you do not have enough points for this yet" }
+
+tests:
+  - { name: "a nomination", given: { award: star, reason_length: 60 }, expect: {} }
+  - { name: "a made-up award", given: { award: best_dressed, reason_length: 60 }, expect_error: "choose an award" }
+  - { name: "yourself", given: { award: star, reason_length: 60, is_self: true }, expect_error: "yourself" }
+  - { name: "no reason", given: { award: star, reason_length: 3 }, expect_error: "what they did" }
+  - { name: "twice", given: { award: star, reason_length: 60, already_named: true }, expect_error: "already nominated" }
+  - { name: "a manager choosing", given: { can_choose: false }, expect_error: "only HR" }
+  - { name: "HR choosing their own nominee", given: { can_choose: true, chooser_is_nominator: true }, expect_error: "someone else" }
+  - { name: "a second winner", given: { can_choose: true, already_won: true }, expect_error: "already has a winner" }
+  - { name: "a gift", given: { gift: mug, balance: 50 }, expect: { cost: 50 } }
+  - { name: "too few points", given: { gift: book, balance: 90 }, expect_error: "enough points" }

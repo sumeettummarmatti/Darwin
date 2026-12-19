@@ -34,6 +34,7 @@ export const FEATURES: Record<string, Feature> = {
   pulse: { about: "Short surveys, answered in a minute", words: "survey engagement mood poll" },
   "feedback-insights": { about: "Themes in what people are telling us", words: "sentiment trend feedback theme" },
   stories: { about: "The reports in plain sentences", words: "storyboard dashboard analytics insight narrative trend attrition headcount" },
+  awards: { about: "Badges, points, nominations and gifts", words: "reward recognition badge points nominate winner gift redeem prize" },
   reports: { about: "Build a report, or ask for one in words", words: "headcount attrition csv export analytics" },
   workforce: { about: "Planned people against people today", words: "headcount budget plan hiring cost" },
   approvals: { about: "Who approves what, and in which order", words: "hierarchy approver chain delegate" },

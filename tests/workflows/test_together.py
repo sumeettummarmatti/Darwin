@@ -85,4 +85,5 @@ def test_nothing_that_rates_or_pays_people_reads_the_feed():
     files = [*root.glob("core/**/*.py"), *root.glob("skills/**/*.py"), *(root / "apps/api/routes").glob("*.py")]
     readers = {f.name for f in files if "feed_posts" in f.read_text()}
     # The second one only hands a person their own posts when they ask what is held about them.
-    assert readers == {"_together_service.py", "_own_records.py"}
+    # The third counts thanks received, for badges and points on the Awards page.
+    assert readers == {"_together_service.py", "_own_records.py", "_awards_service.py"}

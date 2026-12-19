@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -35,6 +35,7 @@ import OrgChart from "./pages/OrgChart";
 import People from "./pages/People";
 import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
+import Awards from "./pages/Awards";
 import Reports from "./pages/Reports";
 import Stories from "./pages/Stories";
 import Workforce from "./pages/Workforce";
@@ -69,6 +70,7 @@ export const MODULES: ModulePage[] = [
     roles: ["hr_head", "hr_business_partner", "hr_ops", "admin_ops", "it_lead", "employee"] },
 
   { id: "together", label: "Together", icon: HandHeart as Icon, group: "Home", order: 34, component: Together },
+  { id: "awards", label: "Awards", icon: Trophy as Icon, group: "Home", order: 12, component: Awards },
   { id: "attendance", label: "My time", icon: CalendarClock as Icon, group: "Home", order: 35, component: Attendance },
   { id: "leave", label: "Leave", icon: Palmtree as Icon, group: "Home", order: 36, component: Leave },
   { id: "expenses", label: "Expenses", icon: Receipt as Icon, group: "Home", order: 37, component: Expenses },

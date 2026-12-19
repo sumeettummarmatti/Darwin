@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Home as HomeIcon, Inbox as InboxIcon, Landmark, LayoutGrid, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
+import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Home as HomeIcon, Inbox as InboxIcon, Landmark, Bell, LayoutGrid, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
 import { api, fmtTime } from "./api";
 import { Ctx, PageAccess, Session, User } from "./context";
 import { usePoll } from "./hooks";
@@ -169,23 +169,28 @@ export default function App() {
         </nav>
         <div className="main">
           <header className="topbar">
-            <span className="small">Signed in as <b>{user.name}</b> <span className="muted">· {user.title}</span></span>
+            <button className="top-icon" aria-label="All apps" title="All apps" onClick={() => go("apps")}><LayoutGrid size={20} /></button>
+            <Finder pages={nav} go={go} />
+            <span className="grow" />
+            <button className="top-icon" aria-label={`Approvals, ${mine} waiting`} title="Approvals" onClick={() => go("inbox")}><Bell size={20} />{mine > 0 && <span className="count">{mine}</span>}</button>
+            <button className="top-me" title={`Signed in as ${user.name}`} onClick={() => go(current.user.person_id && access("people").allowed ? `people/${current.user.person_id}` : "home")}><i aria-hidden>{user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</i><span><b>{user.name}</b><span>{user.title}</span></span></button>
+            <button className="top-icon" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={18} /></button>
+          </header>
+          <div className="demo-bar"><b>Demo controls</b>
             {current.demo_switch && (
               <label className="row small" style={{ gap: 8 }} title="For the demo only: sign in as another fictional person without a password">
-                <span className="muted">Demo: switch user</span>
+                <span>Switch user</span>
                 <select value={user.id} onChange={(e) => switchTo(e.target.value)} aria-label="Demo: switch user">
                   {users.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.title}</option>)}
                 </select>
               </label>
             )}
-            <button className="btn small ghost" onClick={signOut}><LogOut size={14} /> Sign out</button>
-            <Finder pages={nav} go={go} />
             <span className="grow" />
             <span className="clock"><Clock3 size={15} /> {fmtTime(boot.clock)}</span>
             <button className="btn small" onClick={() => advance(1)}>+1 day</button>
             <button className="btn small" onClick={() => advance(30)}>+30 days</button>
             <button className="btn small ghost" onClick={reset} title="Start the demo again from scratch, including any rules or workflows made live on screen"><RotateCcw size={14} /> Reset</button>
-          </header>
+          </div>
           <main className="content">
             <div style={{ marginBottom: 16 }}><ProviderKey compact onlyRejected={!["story"].includes(page)} /></div>
             <PageBoundary page={page}>
