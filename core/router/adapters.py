@@ -90,25 +90,34 @@ class OpenAICompatibleAdapter:
         }
         url = f"{(self.config.base_url or '').rstrip('/')}/chat/completions"
         headers = {"Authorization": f"Bearer {key}"} if key else {}
-        resp = httpx.post(url, headers=headers, json=request, timeout=30)
-        for _ in range(3):
-            # Rate limits and transient 5xx: wait as the provider asks (capped), then retry once more.
+
+        def post():
+            try:
+                return httpx.post(url, headers=headers, json=request, timeout=30)
+            except httpx.TransportError as exc:      # timed out or unreachable: same remedy as a rate limit
+                raise ProviderBusyError(f"could not reach the provider ({type(exc).__name__})") from exc
+
+        resp = post()
+        for _ in range(2):
+            # Rate limits and transient 5xx: a short wait is worth it, a long one would freeze the run.
             if resp.status_code != 429 and resp.status_code < 500:
                 break
-            time.sleep(min(float(resp.headers.get("retry-after", 2) or 2), 6))
-            resp = httpx.post(url, headers=headers, json=request, timeout=30)
+            if _retry_after(resp) > LONGEST_WAIT_S:
+                break
+            time.sleep(_retry_after(resp))
+            resp = post()
         if resp.status_code == 400 and ("response_format" in resp.text or "json_validate_failed" in resp.text):
             # JSON mode unsupported, or the model's JSON failed the provider's own check:
             # ask again without JSON mode; the router still validates the schema.
             request.pop("response_format")
-            resp = httpx.post(url, headers=headers, json=request, timeout=30)
+            resp = post()
         if resp.status_code == 400:
             # Still unusable: hand back an empty answer so the router's schema path
             # (retry once, escalate a tier, then a human) deals with it — never a crash.
             return RawCompletion(text="", tokens_in=estimate_tokens(system + user), tokens_out=0,
                                  latency_ms=int((time.perf_counter() - started) * 1000))
         if resp.status_code == 429 or resp.status_code >= 500:
-            raise ProviderBusyError(f"provider answered {resp.status_code} after retries")
+            raise ProviderBusyError(f"provider answered {resp.status_code}", retry_after=_retry_after(resp))
         if resp.status_code in (401, 403):
             raise ProviderAuthError(f"{self.config.api_key_env} was rejected by the provider ({resp.status_code})")
         resp.raise_for_status()
@@ -132,8 +141,23 @@ def build_adapter(config: ProviderConfig):
     return ADAPTERS[config.adapter](config)
 
 
+LONGEST_WAIT_S = 3      # a person is usually watching; past this the router answers another way
+
+
+def _retry_after(resp: Any) -> float:
+    """Seconds the provider asks us to wait; 2 when it does not say (or sends a date)."""
+    try:
+        return float(resp.headers.get("retry-after") or 2)
+    except ValueError:
+        return 2
+
+
 class ProviderBusyError(RuntimeError):
-    """Rate-limited or failing (429 / 5xx) after retries."""
+    """Rate-limited, failing (429 / 5xx) or unreachable. `retry_after` is how long to leave it alone."""
+
+    def __init__(self, message: str, retry_after: float = 0):
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 class ProviderAuthError(RuntimeError):

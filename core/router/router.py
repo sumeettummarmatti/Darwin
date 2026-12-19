@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -76,6 +77,14 @@ class RoutingConfig:
         self.active_profile = os.environ.get("SETU_MODEL_PROFILE") or self._default_profile()
         # What the console shows about the real-provider key: ok | missing | rejected | unchecked.
         self.key_status = {"state": "unchecked" if os.environ.get("GROQ_API_KEY") else "missing", "message": ""}
+        self._busy_until: dict[str, float] = {}      # model → when it may be asked again (rate limits are per model)
+
+    def mark_busy(self, model: str, retry_after: float) -> None:
+        """Leave a busy model alone for as long as it asks, within reason, so later calls do not queue up behind it."""
+        self._busy_until[model] = time.monotonic() + min(max(retry_after, 10), 120)
+
+    def is_busy(self, model: str) -> bool:
+        return time.monotonic() < self._busy_until.get(model, 0)
 
     def fallback(self, tier: int) -> ProviderConfig:
         """The simulator's provider for a tier — used when the real provider is busy."""
@@ -141,15 +150,17 @@ class Router:
                     continue
                 return self._finish(skill, {}, tier, provider, totals, escalations, True, "budget exhausted — handed to a human")
 
-            adapter = build_adapter(provider)
             try:
-                raw = adapter.complete(system, user, skill.simulate)
+                if self.config.is_busy(provider.model):
+                    raise ProviderBusyError("still inside the wait it asked for")
+                raw = build_adapter(provider).complete(system, user, skill.simulate)
             except ProviderBusyError as exc:
-                # Rate-limited: answer this one call from the simulator so the run keeps moving; log why.
-                self.config.key_status = {**self.config.key_status, "message": f"Groq is rate-limiting ({exc}); some calls fell back to the simulator."}
+                # Busy: answer this one call from the simulator so the run keeps moving; log why.
+                if not self.config.is_busy(provider.model):
+                    self.config.mark_busy(provider.model, exc.retry_after)
+                self.config.key_status = {**self.config.key_status, "message": f"Groq is busy ({exc}); some calls fell back to the simulator."}
                 provider = self.config.fallback(tier)
-                adapter = build_adapter(provider)
-                raw = adapter.complete(system, user, skill.simulate)
+                raw = build_adapter(provider).complete(system, user, skill.simulate)
                 reason_for_this_call = f"provider busy ({exc}); answered by the simulator"
             except ProviderAuthError as exc:
                 # Expired or revoked key: say so in the console, keep the run going on the simulator.
