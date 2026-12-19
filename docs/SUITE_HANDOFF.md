@@ -89,6 +89,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **My dashboards** (`_dashboard_service.py`, `dashboards.v1`): stores questions, not numbers; each reader's own access applies.
 - **Automations** (`_automation_service.py`, `automations.v1`): clicks become `workflows/auto_*.yaml` through `apps/api/workflow_files.py`,
   the same checks as the workflow editor. A demo reset moves those files out. Never commit an `auto_*.yaml`.
+- **Interviews** (`_interviews_service.py`, `Interviews.tsx`): own rounds only; others' feedback is hidden until yours is in; the offer
+  preview renders the workflow's own `send_offer` text.
+- If a browser check shows old code, a leftover server of ours may hold port 8012: check with `lsof -iTCP:8012`, then stop it.
 - **Background jobs**: `apps/api/background.py` (outside `core/`). Add a job there if it is safe to call twice.
 - A rule file dated later than the test clock does not apply yet: date new versions 2026-12-01.
 - `intents.v6` recognises "keeps harassing me" and similar, which v5 missed.
@@ -122,7 +125,7 @@ assistant, helpdesk, rewards. Rewards show badges and values received and recent
 Demos walked on 20 December: onboarding to the end; performance (goals, start of 360 feedback, calibration); recruitment as a
 recruiter. Not seen: self review, recruitment head and candidate, role access in core HR, and the later steps of the
 demos listed as "in part" in `docs/SUITE_PARITY.md`.
-**Build next, in order:** the interviewers' own list and an offer preview; a loan still owed at exit taken back in the final
+**Build next, in order:** a loan still owed at exit taken back in the final
 settlement (needs settlement v4 and exit v4, so the workflow can pass `loan_left`); other languages; dotted-line managers.
 Then the smaller gaps in `SUITE_PARITY.md`, the demo parts not seen yet, and a page-by-page comparison.
 
