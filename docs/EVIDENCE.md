@@ -11,7 +11,7 @@ PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core node docs/evidence/record_
 | Proof | Result | File |
 |---|---|---|
 | On-screen checks across 10 recorded scenarios | **46 / 46 passed** | [evidence/checks.json](evidence/checks.json) |
-| Automated tests | **96 / 96 passed** | [evidence/tests.txt](evidence/tests.txt) (every test by name) |
+| Automated tests, Round 1 capture | **96 / 96 passed** | [evidence/tests.txt](evidence/tests.txt) (every test by name). The repo now has 225 test functions; this file has not been re-captured since |
 | `hrx validate` (schema, keys, reserved verbs, governance lint) | **valid** | [evidence/hrx_validate.txt](evidence/hrx_validate.txt) |
 | `hrx test` (synthetic runs under a retry storm) | **pass, no duplicate side effects** | [evidence/hrx_test.txt](evidence/hrx_test.txt) |
 | `make bench` (simulator) | completed | [evidence/bench_sim.txt](evidence/bench_sim.txt) |
@@ -78,4 +78,6 @@ The videos (`s01_onboarding.mp4` … `s10_history_dashboard.mp4`) are kept outsi
 ## Known limits (honest)
 
 - Exit automation on Groq is 37% (81% on the simulator): the Devil's Advocate's model layer raises false alarms on a real model (9% precision). See `bench/results/groq.md` and PROGRESS.md.
-- The console has no login of its own (persona switcher behind basic auth); Slack/Teams adapters are not built; workflows are edited as files, not on screen.
+- The videos, checks and captured outputs above are from Round 1. The Round 2 modules have tests but no recordings here.
+- That Groq run predates the gate A trigger change (`d0fe2e1`) and has not been repeated.
+- Sign-in uses one shared demo password for fictional accounts; there is no company identity provider. The Teams bot checks a shared secret, not a Microsoft-signed token, and cannot post to Teams by itself. See Known limitations in the README.

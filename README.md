@@ -99,7 +99,7 @@ Each module is a workflow and/or policy pack, a thin route in `apps/api/routes/`
 | **State rules** | `leave.v2.yaml`, `exit.v2.yaml` | `state_rules.v1.yaml`, `leave.in.v4.yaml`, `exit_clearance.v2.yaml` | `StateRules.tsx` | A change outside a statutory limit is refused with its clause (e.g. SR-C5) |
 | **Anonymous feedback (Speak up)** | `feedback_theme.v1.yaml` | `grievance.v1.yaml` | `SpeakUp.tsx`, `FeedbackInsights.tsx` | POSH, grievance and whistleblower reports are route-only; themes under 5 people are hidden |
 | **Pulse surveys** | `feedback_theme.v1.yaml` (comment themes) | `pulse.v1.yaml` | `Pulse.tsx` | None; results hidden below 5 answers |
-| **Career paths** | `career_explain.v1.yaml`, `career_move.v1.yaml` | `career.v1.yaml` | `Career.tsx` | Internal move (reporting manager) |
+| **Career paths** | `career_explain.v1.yaml`, `career_move.v1.yaml` | `career.v1.yaml` | `Career.tsx` | Internal move: the reporting manager, then the HR business partner (chain `career_default`) |
 | **Microsoft Teams bot** | (reuses the chat intents) | `teams.v1.yaml` | `TeamsPreview.tsx`; app manifest `teams/manifest.json`; [docs/TEAMS.md](docs/TEAMS.md) | Nothing can be decided from Teams (TM-003); cards link back to the console |
 
 ---
@@ -135,7 +135,7 @@ From `make bench` (one deterministic week on the synthetic dataset, simulated pr
 | 4 | Comply by design | Versioned packs with tests; refuse to load untested; gate B property testing | `policies/`, `core/rules/` | Rules → Suggest a change → Check this change |
 | 5 | Clean system of record | Employment spells, PII rows with purpose + retention, hash-linked audit | `core/sor.py`, `core/audit.py` | History log → Secretly edit an old entry |
 | 6 | Fail safely | Idempotency keys, outbox, read-back, breaker, saga, human queue with context | `core/executor.py`, `core/orchestrator.py` | Safety controls → Break a system → "A system is down" appears in Approvals; tests/chaos |
-| 7 | Serve people where they work | One intent API; rules-first intents; web chat and a Microsoft Teams bot on the same API | `core/intents.py`, `policies/intents.v3.yaml`, `policies/teams.v1.yaml`, `apps/api/routes/teams.py` | Chat; Teams preview (and a real Teams / Bot Framework Emulator via [docs/TEAMS.md](docs/TEAMS.md)) |
+| 7 | Serve people where they work | One intent API; rules-first intents; web chat and a Microsoft Teams bot on the same API | `core/intents.py`, `policies/intents.v3.yaml`, `policies/teams.v1.yaml`, `apps/api/routes/teams.py` | Chat; Teams preview; Bot Framework Emulator ([docs/TEAMS.md](docs/TEAMS.md)). Not yet connected to a real Teams tenant (see Known limitations) |
 | 8 | Prove cost and impact | Per-call metering in ₹, p50/p95, bench | `core/router/`, `core/metrics.py`, `bench/` | Dashboard (click any figure); `make bench` |
 
 | Guardrail | Enforced by |
@@ -214,6 +214,10 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 ## Known limitations
 
 - **Teams checks a shared secret, not a Bot Framework JWT.** `/api/teams/messages` accepts `SETU_TEAMS_SECRET` as a bearer token or `?key=`. Azure sends a Microsoft-signed JWT; validating it needs a connector that fetches Microsoft's signing keys, which belongs in `core/` and is filed in [docs/CORE_REQUESTS.md](docs/CORE_REQUESTS.md). Until then use the Teams preview or the Bot Framework Emulator ([docs/TEAMS.md](docs/TEAMS.md)).
+- **The Teams bot answers but cannot send.** Replies go back in the HTTP response; posting to Teams' `serviceUrl` and proactive cards need an outbound connector that is not built. Cards are shown on the Teams preview screen only.
+- **Approvals still offers Reject where it closes the whole run** (exit clearance cards, a proposed candidate rejection). The fix, decision options per reserved action, is a separate change landing now; it is not in this version. Use the Exit tasks and Hiring pipeline screens, which offer only the safe choices.
+- **Chat does not route the Round 2 modules yet.** `policies/intents.v3.yaml` is the live pack; intents v4 (exit, tasks, review, pulse, jobs, Speak up) is a separate change landing now.
+- **The seeded workforce plan is below today's headcount** in every department, so the plan shows no gap to fill.
 - **Speak up submissions still appear in the server access log.** The stored entry has no user, but the HTTP access log records the submit route with client IP and time, which could re-identify an anonymous sender. Mitigation (dropping that route from the access log) is planned, not shipped.
 - **Round 2 modules are not in `make bench`.** Exit v2, performance, recruitment, reports, workforce, approval chains, state rules, Speak up, pulse, career and Teams have tests but no measured cost or automation figures yet.
 
