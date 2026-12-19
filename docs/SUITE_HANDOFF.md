@@ -50,6 +50,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   a score, opening again. Private wording is refused and sent to Speak up, and is never stored.
 - **Journeys** (`Journeys.tsx`, `_journey_service.py`, `journeys.v1`): dated tasks for the person, their manager and HR. Becoming
   a parent and coming back after a break are private: only the person can start them, and their manager cannot see them.
+- **New joiners** (`Joiners.tsx`, `_joiner_service.py`, `joiners.v1`): HR starts onboarding for up to 25 people, once each, and
+  anyone left out is named with the rule. Meera (USR-4821) sees a countdown and her own list before day one.
+- **Phones**: the menu sits behind a Menu button.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
@@ -65,7 +68,7 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
 
 ## Next
 1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
-2. Wave 2 next: new-joiner portal and bulk start, company feed and recognition. Then Wave 3 and the helper bot
+2. Wave 2 next: company feed and recognition. Then Wave 3 and the helper bot
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
 ## Good to know
