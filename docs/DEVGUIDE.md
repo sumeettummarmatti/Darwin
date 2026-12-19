@@ -268,3 +268,54 @@ Changed: `tests/workflows/test_exit.py` and one chaos test now assert v2 steps (
 - Involuntary: `discipline.terminate`, HR Head then Legal, always both. The pack has no switch for it on purpose.
 - Reminders: `_exit_v2_service.sweep()` sends one mail per open card per day, key `exit:<case>:<task>:<kind>:<day>:v2`.
 - PIP hand-off: `exit.involuntary_requested` events appear in **Start an exit** prefilled with reason *performance*.
+
+## Module: Org (entities, directory, profile, org chart, importer)
+
+A multi-entity organisation (company → legal entity → branch; departments; positions with grade and band) with a people
+directory, a profile masked by role, an org chart and a CSV importer. **Touches `core/`** (permitted for this task), each in its
+own commit: additive tables in `core/db.py`, `SystemOfRecord.place()` / `rename()` in `core/sor.py`, and the new helper module
+`core/org.py`.
+
+### Asking org questions from any module
+
+```python
+from core import org
+org.manager_of(k, "EMP-3310")      # "EMP-2101"
+org.chain_up(k, "EMP-3310")        # ["EMP-2101", "EMP-1114", "EMP-1001"]  (stops safely on a loop)
+org.reports_of(k, "EMP-2101")      # direct reports;  org.all_reports_of(...) for every level
+org.department_of / entity_of / branch_of / position_of(k, pid)   # dict rows
+org.state_of(k, "EMP-3310")        # "Karnataka": the branch's state, for state-specific rules
+org.people_in(k, "DEP-FIN" | "ENT-VTPL" | "BR-BLR")
+org.is_above(k, manager_pid, pid)  # is this person in that manager's line?
+org.person_for_user(k, user)       # signed-in user → employee ID (users.yaml person_id, else attrs.user_id)
+org.place(k, pid, branch_id=..., department_id=..., title=..., grade=..., manager_id=..., actor=..., reason=...)
+```
+
+`place()` writes `org_placements` **and** the legacy attrs (`manager_id`, `manager_name`, `org_unit`, `location`, `grade`,
+`role_title`) in one transaction, so workflows that read `subject.manager_id` or the access check on `org_unit` keep working.
+Placing someone where they already sit writes nothing.
+
+| File | What it is |
+|---|---|
+| `core/db.py` | `org_companies`, `org_entities` (synthetic PAN/TAN/PF numbers), `org_branches`, `org_departments` (`code` = the existing org_unit), `org_positions`, `org_placements`. |
+| `core/sor.py`, `core/org.py` | Placement write with lifecycle event; read helpers above; idempotent upserts; `find_cycles()`. |
+| `policies/org.v1.yaml` | Grade → band; which profile fields each role sees (`full` / `masked` / `hidden`), for self, line manager and by role. 13 pack tests. |
+| `policies/rbac.v4.yaml` | v3 plus `POST /api/org/import/check|apply` for HR only. |
+| `apps/api/routes/org.py` | `/api/org/structure`, `/people` (search + filters), `/people/{id}` (profile), `/people/{id}/reveal`, `/chart`, `/import/template|check|apply`. |
+| `apps/api/org_import.py` | CSV parse, column mapping, validation with row numbers, dry run, all-or-nothing import, idempotency key. |
+| `tools/seed_modules/org.py` | Voyagent Group: 3 entities, 5 branches, 8 departments, ~150 people. Existing IDs kept; staff accounts linked. |
+| `data/import_template.csv` | 10 sample rows. |
+| `apps/web/src/pages/People.tsx`, `OrgChart.tsx`, `PeopleImport.tsx` | Screens. |
+| `tests/workflows/test_org.py`, `tests/contract/test_org_api.py` | Helpers and chain, seed keeps IDs, re-seed is a no-op, cycle detection (in-sheet and through existing people), every validation error by row, re-import updates never duplicates, 5x retry storm imports once, masking per role, reveal needs a tagged purpose and is audited (refusals too), importer HR-only. |
+
+**Masking (DPDP).** No raw personal identifier is ever in a profile response. Managers don't see PAN, UAN, DOB, bank or personal
+contact at all; HR sees them masked. Revealing a masked field needs a purpose and a reason: the vault refuses a purpose the field
+isn't tagged for in `dpdp.v1.yaml`, and every reveal or refusal is an `org.reveal_field` audit entry plus a `pii.revealed` event on
+the person's own record.
+
+**Importer.** CSV only: `openpyxl` and `python-multipart` are not installed, so the browser reads the file and posts its text;
+Excel users save as "CSV UTF-8". Errors (missing manager, reporting loops, unknown department/branch, duplicate ID, bad date,
+unknown grade) block the whole sheet. Re-importing the same sheet reports `0 created, 0 updated, N unchanged`; a retried request
+with the same idempotency key returns the first result. PAN/bank/phone-style columns are skipped and named in the report.
+
+Wall-clock time: 02:36 to 06:55 IST on 2026-12-19, which includes a pause while the usage limit reset (active time not measured).
