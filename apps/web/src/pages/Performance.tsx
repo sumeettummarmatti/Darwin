@@ -3,6 +3,7 @@ import { Bot, CalendarCheck, Plus, Trash2 } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
+import GoalPlan from "./GoalPlan";
 
 // Performance: the review cycle and improvement plans. The AI drafts a feedback summary;
 // people approve goals, rate, calibrate, publish and decide plan outcomes.
@@ -39,7 +40,7 @@ export default function Performance() {
   const isHr = roles.some((r) => ["hr_business_partner", "hr_head", "dept_head"].includes(r));
   const isManager = roles.includes("reporting_manager");
   const tabs = [
-    ...(user.person_id ? [["me", "My review"]] : []),
+    ...(user.person_id ? [["me", "My review"], ["goals", "Goals"]] : []),
     ...(isManager ? [["team", "My team"]] : []),
     ...(isHr ? [["calibration", "Calibration"]] : []),
     ["pips", "Improvement plans"],
@@ -62,6 +63,7 @@ export default function Performance() {
         ))}
       </div>
       {tab === "me" && <EmployeeView data={data} reload={reload} />}
+      {tab === "goals" && <GoalPlan />}
       {tab === "team" && <TeamView data={data} reload={reload} />}
       {tab === "calibration" && <CalibrationView data={data} reload={reload} />}
       {tab === "pips" && <PipsView data={data} reload={reload} />}

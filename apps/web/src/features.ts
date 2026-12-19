@@ -26,7 +26,7 @@ export const FEATURES: Record<string, Feature> = {
   careers: { about: "Open jobs, how to apply, and referring a friend", words: "job vacancy apply resume cv refer referral friend" },
   people: { about: "Find a colleague and see their record", words: "employee directory profile phone bank pan" },
   "org-chart": { about: "Who reports to whom", words: "manager team structure hierarchy" },
-  performance: { about: "Goals, reviews and improvement plans", words: "goal rating review feedback appraisal pip calibration" },
+  performance: { about: "Goals, reviews and improvement plans", words: "goal progress target activity cascade okr kpi goal rating review feedback appraisal pip calibration" },
   career: { about: "Your next role and the skills it needs", words: "promotion growth skill learning move" },
   "exit-cases": { about: "Everyone who is leaving, and what is holding them up", words: "resignation termination settlement fnf f&f notice relieving" },
   "exit-tasks": { about: "Your team's part in each exit", words: "clearance laptop access card handover" },

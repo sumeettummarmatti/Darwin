@@ -83,7 +83,8 @@ def test_full_cycle_people_rate_and_the_ai_only_drafts(kernel):
 
 
 def test_seed_has_twelve_people_at_different_stages_and_a_pip(kernel):
-    runs = kernel.store.query("SELECT workflow, status FROM workflow_runs WHERE workflow IN ('performance_review','pip')")
+    # Their manager's own review is seeded separately, for goals he can hand down.
+    runs = kernel.store.query("SELECT workflow, status FROM workflow_runs WHERE workflow IN ('performance_review','pip') AND subject != 'EMP-2101'")
     assert sum(r["workflow"] == "performance_review" for r in runs) == 12
     assert sum(r["workflow"] == "pip" for r in runs) == 1
     actions = {i["action"] or i["kind"] for i in kernel.queue.list("open")}

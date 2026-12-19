@@ -1,0 +1,57 @@
+# Progress on agreed goals. People report their own; nothing here rates anyone, and no rating reads these figures.
+pack: goals
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: How progress on a goal is reported, how work is handed to a team, and how small a group may be shown.
+
+defaults:
+  percent: null
+  state: null
+  note_length: 0
+  private_words: false
+  title_length: null
+  days_left: null
+  open_activities: 0
+  receivers: null
+  all_report_to_me: true
+  points: null
+  weight: null
+  group_size: null
+  days_since_update: null
+
+tables:
+  states: { on_track: "On track", at_risk: "At risk", on_hold: "On hold", done: "Done" }
+  limits: { most_activities: 10, shortest_title: 5, shortest_note: 5, smallest_group: 3, quiet_after_days: 30 }
+  company_view: { roles: [hr_head, hr_business_partner, dept_head] }
+
+derive:
+  - { id: GP-001, name: achievement, when: "weight != None", expr: "round(points / weight) if weight > 0 else 0" }
+  - { id: GP-002, name: show_group, when: "group_size != None", expr: "group_size >= lookup('limits', 'smallest_group')" }
+  - { id: GP-003, name: needs_update, when: "days_since_update != None", expr: "days_since_update > lookup('limits', 'quiet_after_days')" }
+
+guards:
+  - { id: GP-G1, when: "percent != None", assert: "percent >= 0 and percent <= 100", error: "progress is between 0 and 100" }
+  - { id: GP-G2, when: "state != None", assert: "in_table('states', state)", error: "choose how it is going" }
+  - { id: GP-G3, when: "state != None and percent != None", assert: "(state == 'done') == (percent == 100)", error: "a goal is done at 100, and only at 100" }
+  - { id: GP-G4, when: "state == 'at_risk' or state == 'on_hold'", assert: "note_length >= lookup('limits', 'shortest_note')", error: "say what is in the way" }
+  - { id: GP-G5, assert: "private_words == False", error: "leave out health, family and complaints; use Speak up for those" }
+  - { id: GP-G6, when: "title_length != None", assert: "title_length >= lookup('limits', 'shortest_title')", error: "say what will be done" }
+  - { id: GP-G7, when: "days_left != None", assert: "days_left >= 0", error: "choose a date that has not passed" }
+  - { id: GP-G8, when: "title_length != None", assert: "open_activities < lookup('limits', 'most_activities')", error: "finish an activity first; ten open ones is the most" }
+  - { id: GP-G9, when: "receivers != None", assert: "receivers >= 1", error: "choose at least one person" }
+  - { id: GP-G10, when: "receivers != None", assert: "all_report_to_me == True", error: "you can hand work only to people who report to you" }
+
+tests:
+  - { name: "progress on track", given: { percent: 40, state: on_track }, expect: {} }
+  - { name: "done means 100", given: { percent: 80, state: done }, expect_error: "only at 100" }
+  - { name: "100 means done", given: { percent: 100, state: on_track }, expect_error: "only at 100" }
+  - { name: "at risk needs a reason", given: { percent: 40, state: at_risk }, expect_error: "in the way" }
+  - { name: "more than 100", given: { percent: 120, state: on_track }, expect_error: "between 0 and 100" }
+  - { name: "weighted achievement", given: { points: 4500, weight: 100 }, expect: { achievement: 45 } }
+  - { name: "no goals yet", given: { points: 0, weight: 0 }, expect: { achievement: 0 } }
+  - { name: "a group of two is not shown", given: { group_size: 2 }, expect: { show_group: false } }
+  - { name: "quiet for six weeks", given: { days_since_update: 42 }, expect: { needs_update: true } }
+  - { name: "handing work to another team", given: { title_length: 20, receivers: 2, all_report_to_me: false }, expect_error: "report to you" }
+  - { name: "a date in the past", given: { title_length: 20, days_left: -1 }, expect_error: "not passed" }
+  - { name: "an eleventh activity", given: { title_length: 20, open_activities: 10 }, expect_error: "finish an activity" }
