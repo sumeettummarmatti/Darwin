@@ -28,7 +28,7 @@ export default function Stories() {
   );
 }
 
-function Bars({ bars, unit }: { bars: { label: string; value: number }[]; unit: string }) {
+export function Bars({ bars, unit }: { bars: { label: string; value: number }[]; unit: string }) {
   const most = Math.max(...bars.map((b) => Math.abs(b.value)), 1);
   return <div className="story-bars">{bars.map((b) => <div key={b.label}><span>{b.label}</span><i><b className={b.value < 0 ? "less" : ""} style={{ width: `${(100 * Math.abs(b.value)) / most}%` }} /></i><span className="num">{b.value}{unit}</span></div>)}</div>;
 }

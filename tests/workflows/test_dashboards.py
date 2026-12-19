@@ -1,0 +1,80 @@
+"""Dashboards: a shared or sent chart never shows a reader more than Reports would, and each copy is sent once."""
+from datetime import date
+
+import pytest
+
+from apps.api.routes import _dashboard_service as svc
+from apps.api.routes import _reports_service as reports
+
+DEEPA, SAMEER, RAHUL = "USR-103", "USR-114", "USR-3310"
+NAME = "Monday people review"
+
+
+def _user(kernel, user_id):
+    return next(u for u in kernel.users() if u["id"] == user_id)
+
+
+def _open(kernel, user_id):
+    page = svc.page(kernel, _user(kernel, user_id))
+    return svc.page(kernel, _user(kernel, user_id), next(d["id"] for d in page["dashboards"] if d["name"] == NAME))["open"]
+
+
+def _labels(chart):
+    return {b["label"] for b in chart["bars"]}
+
+
+def test_a_shared_chart_shows_each_reader_their_own_departments(kernel):
+    everyone, own = _open(kernel, DEEPA)["charts"][0], _open(kernel, SAMEER)["charts"][0]
+    assert _labels(own) < _labels(everyone)
+    direct = reports.run(kernel, _user(kernel, SAMEER), {"report": "headcount", "group_by": "department"})
+    assert _labels(own) == {r["label"] for r in direct["rows"]}
+
+
+def test_a_chart_about_another_department_shows_no_number(kernel):
+    deepa, other = _user(kernel, DEEPA), _open(kernel, DEEPA)["id"]
+    hidden = next(v for v in reports.allowed(kernel, deepa)["values"]["department"] if v not in reports.allowed(kernel, _user(kernel, SAMEER))["values"]["department"])
+    svc.change(kernel, deepa, other, {"what": "add", "spec": {"report": "headcount", "group_by": "location", "filters": {"department": [hidden]}}})
+    last = _open(kernel, SAMEER)["charts"][-1]
+    assert last["bars"] == [] and "do not look after" in last["note"]
+
+
+def test_a_copy_is_sent_once_with_the_readers_own_access(kernel):
+    assert svc.page(kernel, _user(kernel, SAMEER))["received"] == []
+    kernel.clock.advance(7 * 86400)
+    for _ in range(3):
+        svc.page(kernel, _user(kernel, DEEPA))
+    got = svc.page(kernel, _user(kernel, SAMEER))["received"]
+    assert len(got) == 1 and date.fromisoformat(got[0]["due_on"]).isoweekday() == 1
+    assert _labels(got[0]["charts"][0]) < _labels(svc.page(kernel, _user(kernel, DEEPA))["received"][0]["charts"][0])
+    kernel.clock.advance(28 * 86400)                                     # four quiet weeks: the latest one only
+    assert len(svc.page(kernel, _user(kernel, SAMEER))["received"]) == 2
+
+
+@pytest.mark.parametrize("today, every, day, due", [("2026-12-20", "week", 1, "2026-12-21"), ("2026-12-21", "week", 1, "2026-12-28"), ("2026-12-20", "month", 5, "2027-01-05"),
+                                                     ("2027-01-31", "month", 28, "2027-02-28"), ("2026-12-20", "month", 28, "2026-12-28")])
+def test_the_next_day_it_is_due(today, every, day, due):
+    assert svc._next(date.fromisoformat(today), every, day) == date.fromisoformat(due)
+
+
+def test_only_people_who_may_open_reports(kernel):
+    with pytest.raises(svc.Refused):
+        svc.page(kernel, _user(kernel, RAHUL))
+    with pytest.raises(svc.Refused, match="only to people who may"):
+        svc.change(kernel, _user(kernel, DEEPA), _open(kernel, DEEPA)["id"], {"what": "send", "every": "week", "day": 1, "people": [RAHUL]})
+
+
+def test_only_the_maker_changes_it_and_a_deleted_one_stops_sending(kernel):
+    mine = _open(kernel, DEEPA)["id"]
+    with pytest.raises(svc.Refused, match="not yours"):
+        svc.change(kernel, _user(kernel, SAMEER), mine, {"what": "delete"})
+    svc.change(kernel, _user(kernel, DEEPA), mine, {"what": "delete"})
+    kernel.clock.advance(14 * 86400)
+    assert svc.page(kernel, _user(kernel, SAMEER))["received"] == [] and svc.page(kernel, _user(kernel, SAMEER))["dashboards"] == []
+
+
+def test_the_same_chart_is_added_once(kernel):
+    deepa = _user(kernel, DEEPA)
+    made = svc.make(kernel, deepa, "Second one")["open"]["id"]
+    for _ in range(3):
+        shown = svc.change(kernel, deepa, made, {"what": "add", "spec": {"report": "open_approvals"}})["open"]
+    assert len(shown["charts"]) == 1

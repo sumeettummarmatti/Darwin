@@ -1,0 +1,40 @@
+# Dashboards people make from the standard reports, and sending one to colleagues regularly. SYNTHETIC.
+# What a person may see in a report stays in policies/reports. A shared dashboard never widens it.
+pack: dashboards
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: How many charts a dashboard holds, how often it can be sent, and to whom.
+
+defaults:
+  name_length: null
+  charts: null
+  every: null
+  day: null
+  people: null
+  people_without_reports: 0
+
+tables:
+  every: { week: "Every week", month: "Every month" }
+  weekdays: { 1: Monday, 2: Tuesday, 3: Wednesday, 4: Thursday, 5: Friday }
+  last_day: { week: 5, month: 28 }
+  limits: { most_charts: 8, most_people: 10, longest_name: 60 }
+
+guards:
+  - { id: DB-G1, assert: "name_length == None or (name_length >= 3 and name_length <= lookup('limits', 'longest_name'))", error: "give the dashboard a name of three to sixty letters" }
+  - { id: DB-G2, assert: "charts == None or charts <= lookup('limits', 'most_charts')", error: "eight charts is the most one dashboard can hold" }
+  - { id: DB-G3, assert: "every == None or in_table('every', every)", error: "choose every week or every month" }
+  - { id: DB-G4, when: "every != None and in_table('every', every)", assert: "day != None and day >= 1 and day <= lookup('last_day', every)", error: "choose a working day of the week, or a day from 1 to 28" }
+  - { id: DB-G5, assert: "people == None or (people >= 1 and people <= lookup('limits', 'most_people'))", error: "choose one to ten colleagues" }
+  - { id: DB-G6, assert: "people_without_reports == 0", error: "reports can be sent only to people who may open reports" }
+
+tests:
+  - { name: "a good dashboard", given: { name_length: 12, charts: 3 }, expect: {} }
+  - { name: "no name", given: { name_length: 0 }, expect_error: "three to sixty" }
+  - { name: "nine charts", given: { charts: 9 }, expect_error: "eight charts" }
+  - { name: "every Monday", given: { every: week, day: 1, people: 2 }, expect: {} }
+  - { name: "every Sunday", given: { every: week, day: 7, people: 2 }, expect_error: "working day" }
+  - { name: "the 31st", given: { every: month, day: 31, people: 2 }, expect_error: "from 1 to 28" }
+  - { name: "every hour", given: { every: hour, day: 1 }, expect_error: "every week or every month" }
+  - { name: "nobody chosen", given: { every: week, day: 1, people: 0 }, expect_error: "one to ten" }
+  - { name: "someone who may not open reports", given: { every: week, day: 1, people: 1, people_without_reports: 1 }, expect_error: "only to people who may" }

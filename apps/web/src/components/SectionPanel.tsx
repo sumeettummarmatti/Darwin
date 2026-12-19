@@ -9,7 +9,7 @@ const SECTIONS: { title: string; pages: string[] }[] = [
   { title: "Hiring", pages: ["hiring-pipeline", "talent", "workforce", "careers", "joiners"] },
   { title: "People", pages: ["people", "org-chart", "talent-review", "succession", "pay-review", "exit-cases", "exit-tasks"] },
   { title: "Community", pages: ["together", "pulse", "grievance", "feedback-insights"] },
-  { title: "Insights", pages: ["overview", "reports", "stories"] },
+  { title: "Insights", pages: ["overview", "reports", "dashboards", "stories"] },
   { title: "Set up", pages: ["workflows", "policies", "approvals", "state_rules", "people-import"] },
   { title: "Trust", pages: ["governance", "privacy", "audit", "runs"] },
 ];

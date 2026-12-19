@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, ClipboardList, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, LayoutDashboard, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, ClipboardList, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -37,6 +37,7 @@ import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
 import Awards from "./pages/Awards";
 import Forms from "./pages/Forms";
+import Dashboards from "./pages/Dashboards";
 import Handbook from "./pages/Handbook";
 import Hours from "./pages/Hours";
 import Reports from "./pages/Reports";
@@ -114,6 +115,8 @@ export const MODULES: ModulePage[] = [
 
   // Insights
   { id: "reports", label: "Reports", icon: BarChart3 as Icon, group: "Insights", order: 10, component: Reports,
+    roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
+  { id: "dashboards", label: "My dashboards", icon: LayoutDashboard as Icon, group: "Insights", order: 12, component: Dashboards,
     roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
   { id: "stories", label: "Stories", icon: BookOpen as Icon, group: "Insights", order: 11, component: Stories,
     roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
