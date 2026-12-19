@@ -77,6 +77,17 @@ export const KIND_LABEL: Record<string, string> = {
 };
 const role = (r: string) => humanize(r).toLowerCase().replace(/\bhr\b/g, "HR");
 
+/** For an item with an approval chain (policies/approval_chains): the named people of the next step, or any holder
+ * of its role when it names nobody, and never the person the request is about. The kernel enforces the same rule. */
+export function chainCanDecide(item: any, user: { id: string; roles: string[] }): boolean {
+  const chain = item.packet?.approver_chain;
+  if (!chain) return false;
+  if ((chain.excluded_users || []).includes(user.id)) return false;
+  const step = chain.steps[(item.approvals || []).length];
+  if (!step) return false;
+  return step.users.length ? step.users.includes(user.id) : user.roles.includes(step.role);
+}
+
 /** A context packet: what a human needs, and nothing that makes them dig. */
 export function Packet({ item, onDecided }: { item: any; onDecided?: (result: any) => void }) {
   const { user, toast } = useApp();
@@ -90,7 +101,12 @@ export function Packet({ item, onDecided }: { item: any; onDecided?: (result: an
   // An open item that already has approvals is a sequential one: only the next role may act.
   const approvals = item.approvals || [];
   const nextRole: string | null = approvals.length > 0 ? item.approver_roles[approvals.length] ?? null : null;
-  const canDecide = nextRole ? user.roles.includes(nextRole) : (item.approver_roles || []).some((r: string) => user.roles.includes(r));
+  const chain = p.approver_chain;
+  const nextStep = chain ? chain.steps[approvals.length] : null;
+  const canDecide = chain ? chainCanDecide(item, user) : nextRole ? user.roles.includes(nextRole) : (item.approver_roles || []).some((r: string) => user.roles.includes(r));
+  const whoDecides = chain
+    ? chain.steps.map((s: any) => (s.names.length ? s.names.join(" or ") : `any ${role(s.role)}`)).join(", then ")
+    : (item.approver_roles || []).map(role).join(sequential ? ", then " : " or ");
 
   async function decide(decision: string) {
     setBusy(true); setError(null);
@@ -118,7 +134,7 @@ export function Packet({ item, onDecided }: { item: any; onDecided?: (result: an
             {KIND_LABEL[item.kind] || humanize(item.kind)}
           </span>
           {item.action && <span className="small">{plainAction(item.action)}</span>}
-          <span className="small muted">· decided by {(item.approver_roles || []).map(role).join(sequential ? ", then " : " or ")}</span>
+          <span className="small muted">· decided by {whoDecides}</span>
         </div>
         <h2 style={{ fontSize: 20, margin: "4px 0 6px" }}>{item.question}</h2>
         {p.summary && p.summary !== item.title && !p.platform_did_not && <p style={{ margin: 0, color: "var(--ink-2)" }}>{p.summary}</p>}
@@ -176,7 +192,9 @@ export function Packet({ item, onDecided }: { item: any; onDecided?: (result: an
             <span className="spacer" />
             {item.kind === "reserved" && <button className="btn ghost small" onClick={agentTries}>Let the AI try to approve</button>}
           </div>
-          {!canDecide && <div className="small muted">Only the {nextRole ? role(nextRole) : item.approver_roles.map(role).join(" or ")} can decide this. Change "You are" at the top.</div>}
+          {!canDecide && <div className="small muted">{nextStep
+            ? `This step is for ${nextStep.names.length ? nextStep.names.join(" or ") : `any ${role(nextStep.role)}`}${(chain.excluded_users || []).includes(user.id) ? ". Nobody approves their own request" : ""}.`
+            : `Only the ${nextRole ? role(nextRole) : item.approver_roles.map(role).join(" or ")} can decide this.`} Change "You are" at the top.</div>}
           {p.clauses?.length > 0 && (
             <More label="Which rules were used">
               <div className="row small">{p.clauses.map((c: any) => <span key={c.pack} className="tag rule">{humanize(c.pack.split("@")[0])} {c.rule_ids?.join(", ")}</span>)}</div>
