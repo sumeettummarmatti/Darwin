@@ -1,0 +1,44 @@
+# Talent review: a manager says how somebody's results look and how much more they could take on. A person places every
+# name, with a reason. No AI suggests or scores anyone, and nothing here feeds pay, hiring or exits.
+pack: talent_review
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: The two questions behind the talent grid, and what must be said when someone is placed.
+
+defaults:
+  results: null
+  growth: null
+  reason: ""
+  is_self: false
+  private_words: false
+
+tables:
+  see_all: { roles: [hr_head, hr_business_partner] }
+  results: { below: "Not there yet", meets: "Doing the job well", above: "Beyond what we asked" }
+  growth: { steady: "Right role for now", more: "Ready for more here", much_more: "Ready for a bigger role" }
+  next_step:
+    below_steady: "Agree what good looks like, and help"
+    below_more: "Find out what is in the way"
+    below_much_more: "Check the role is the right one"
+    meets_steady: "Keep the work interesting"
+    meets_more: "Give a stretch project"
+    meets_much_more: "Plan the next role"
+    above_steady: "Recognise, and let them teach others"
+    above_more: "Widen the role"
+    above_much_more: "Talk about a bigger role soon"
+
+guards:
+  - { id: TR-G1, assert: "in_table('results', results)", error: "say how their results look" }
+  - { id: TR-G2, assert: "in_table('growth', growth)", error: "say how much more they could take on" }
+  - { id: TR-G3, assert: "is_self == False", error: "you cannot place yourself" }
+  - { id: TR-G4, assert: "reason != ''", error: "say what you have seen them do" }
+  - { id: TR-G5, assert: "private_words == False", error: "leave out health, family and complaints; use Speak up for a complaint" }
+
+tests:
+  - { name: "a full answer", given: { results: meets, growth: more, reason: x }, expect: {} }
+  - { name: "no results", given: { growth: more, reason: x }, expect_error: "results look" }
+  - { name: "made-up growth", given: { results: meets, growth: star, reason: x }, expect_error: "take on" }
+  - { name: "no reason", given: { results: meets, growth: more }, expect_error: "seen them do" }
+  - { name: "yourself", given: { results: meets, growth: more, reason: x, is_self: true }, expect_error: "yourself" }
+  - { name: "a private matter", given: { results: meets, growth: more, reason: x, private_words: true }, expect_error: "leave out" }

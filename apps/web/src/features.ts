@@ -15,6 +15,7 @@ export const FEATURES: Record<string, Feature> = {
   joiners: { about: "Get ready for day one, or start onboarding for many people", words: "onboarding new joiner hire preboarding first day welcome bulk laptop" },
   together: { about: "Company news, polls, events, and thanking a colleague", words: "feed post recognition recognise appreciate award kudos thanks poll event news social announcement" },
   "one-to-ones": { about: "Meet your manager, keep notes, and plan what to learn", words: "one on one 1:1 meeting talk manager agenda feedback development plan goal learn" },
+  "talent-review": { about: "Your team by results and room to grow", words: "talent grid nine box 9 box potential review calibration high performer" },
   succession: { about: "Who could take over each leading role", words: "successor talent pipeline key role backup replace ready leader" },
   letters: { about: "Proof of employment, salary or address, ready to print", words: "letter document certificate visa bank loan proof embassy verification address" },
   tickets: { about: "Ask a team for help and follow the answer", words: "ticket helpdesk support issue problem laptop access it admin raise" },

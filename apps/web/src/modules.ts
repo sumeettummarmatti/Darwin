@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -23,6 +23,7 @@ import Leave from "./pages/Leave";
 import Pay from "./pages/Pay";
 import Letters from "./pages/Letters";
 import Succession from "./pages/Succession";
+import TalentReview from "./pages/TalentReview";
 import OneToOnes from "./pages/OneToOnes";
 import Together from "./pages/Together";
 import Joiners from "./pages/Joiners";
@@ -88,6 +89,8 @@ export const MODULES: ModulePage[] = [
     roles: ["reporting_manager", "hiring_manager", "dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
   { id: "succession", label: "Succession", icon: Sprout as Icon, group: "Lifecycle", order: 67, component: Succession,
     roles: ["dept_head", "hr_head", "hr_business_partner"] },
+  { id: "talent-review", label: "Talent review", icon: Grid3x3 as Icon, group: "Lifecycle", order: 68, component: TalentReview,
+    roles: ["reporting_manager", "dept_head", "hr_head", "hr_business_partner"] },
   { id: "career", label: "My career", icon: Route as Icon, group: "Lifecycle", order: 70, component: Career },
   { id: "exit-cases", label: "Exit cases", icon: DoorOpen as Icon, group: "Lifecycle", order: 80, component: ExitCases,
     roles: ["hr_business_partner", "hr_head", "hr_ops", "finance_controller", "legal"] },
