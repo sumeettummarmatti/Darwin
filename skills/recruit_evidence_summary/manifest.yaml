@@ -3,7 +3,7 @@ version: 1
 kind: model
 description: >
   Summarises written evidence for the recruiter — the candidate's screening-chat answers, or the panel's
-  feedback comments. Every point must name its source and quote it; code drops any point without a span,
+  feedback comments. Every point must name its source and quote it; code drops any point without a quote,
   any quote not found in its source, and anything that reads like a hire / no-hire recommendation (phrases
   from the recruitment pack). A person decides.
 inputs:
@@ -15,7 +15,7 @@ model_tier: 1
 escalate_to_tier: 2
 escalate_when: "confidence < 0.6"
 capabilities: [draft]
-prompt_version: 1
+prompt_version: 2
 policy_tags: [recruitment, fair_hiring, no_raw_pii_to_model]
 needs_human_title: "Summary unsure"
 needs_human_question: "The AI was not confident about this summary. Read the answers yourself, or use the draft as it is?"

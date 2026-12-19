@@ -66,7 +66,7 @@ def test_full_cycle_people_rate_and_the_ai_only_drafts(kernel):
         source = next(s for s in summary["sources"] if s["id"] == item["source"])
         start, end = item["span"]
         assert source["text"][start:end] == item["quote"]          # every sentence points at real words
-    assert any(d["reason"] == "no source span" for d in summary["dropped"])
+    assert any(d["reason"] == "no quote, so no evidence span" for d in summary["dropped"])
     assert "Mehta" not in str(summary["sources"])                     # first names only
     assert steps["recency_check"]["outputs"]["recency_flag"] is False
     assert steps["manager_rating"]["status"] == "awaiting_human"     # nothing rated without a person
@@ -134,20 +134,20 @@ def test_a_rating_off_the_scale_stops_for_hr(kernel):
 
 # ── the summary: spans or nothing, and never a rating ─────────────────────────
 
-def test_summary_sentences_without_a_span_are_dropped():
+def test_summary_sentences_without_a_quote_found_in_the_source_are_dropped():
     sources = {"c1": "Rahul shipped the cache migration early. He could write more docs."}
     items = [
-        {"text": "Shipped the migration early.", "source": "c1", "quote": "Rahul shipped the cache migration early.", "span": [0, 40]},
-        {"text": "A solid performer overall."},                                                    # no source, no span
-        {"text": "Could document more.", "source": "c1", "quote": "He could write more docs."},      # no span
-        {"text": "Invented praise.", "source": "c1", "quote": "Rahul is the best engineer here.", "span": [0, 10]},
-        {"text": "Pointing at nothing.", "source": "c9", "quote": "x", "span": [0, 1]},
-        {"text": "This deserves a rating of 4.", "source": "c1", "quote": "Rahul shipped the cache migration early.", "span": [0, 40]},
+        {"text": "Shipped the migration early.", "source": "c1", "quote": "Rahul shipped the cache migration early."},
+        {"text": "A solid performer overall."},                                                    # no source, no quote
+        {"text": "Could document more.", "source": "c1", "quote": ""},                               # no quote
+        {"text": "Invented praise.", "source": "c1", "quote": "Rahul is the best engineer here."},
+        {"text": "Pointing at nothing.", "source": "c9", "quote": "x"},
+        {"text": "This deserves a rating of 4.", "source": "c1", "quote": "Rahul shipped the cache migration early."},
     ]
     kept, dropped = check_sentences(items, sources, ["rating", "score"])
-    assert [k["text"] for k in kept] == ["Shipped the migration early."]
+    assert [k["text"] for k in kept] == ["Shipped the migration early."] and kept[0]["span"] == [0, 40]   # code counts, not the model
     reasons = [d["reason"] for d in dropped]
-    assert reasons.count("no source span") == 2 and any("not in the source" in r for r in reasons)
+    assert reasons.count("no quote, so no evidence span") == 2 and any("not in the source" in r for r in reasons)
     assert any("reads like a rating" in r for r in reasons)
 
 

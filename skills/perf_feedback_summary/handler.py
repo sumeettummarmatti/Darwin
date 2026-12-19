@@ -1,8 +1,9 @@
 """Feedback summary: the model drafts, code checks every sentence.
 
 A sentence is kept only if
-  1. it names a source (a comment id, or "self" for the self review) and a character span, and
-  2. its quote can be found in that source (the span is then recomputed from the original text), and
+  1. it names a source (a comment id, or "self" for the self review) and quotes it, and
+  2. that quote is found in that source — its character span is then computed here, never by the model
+     (asked to count characters, a small model spends its whole answer counting), and
   3. it does not read like a rating (phrases and rating labels come from the performance pack).
 Everything else is dropped and listed with the reason, so the manager can see what was removed.
 Only the known output keys are returned: a "suggested_rating" from the model never leaves this function.
@@ -45,26 +46,18 @@ def check_sentences(items, sources, never_say, person_name=""):
             dropped.append({"text": str(item), "reason": "not a sentence"})
             continue
         text = str(item["text"]).strip()
-        span = item.get("span")
         source = item.get("source")
-        if source is None or not (isinstance(span, list) and len(span) == 2):
-            dropped.append({"text": text, "reason": "no source span"})
+        quote = str(item.get("quote") or "")
+        if source is None or not quote:
+            dropped.append({"text": text, "reason": "no quote, so no evidence span"})
             continue
         if source not in sources:
             dropped.append({"text": text, "reason": "points at a comment that does not exist"})
             continue
-        original = sources[source]
-        quote = str(item.get("quote") or "")
-        start, found = _find_quote(quote, original, person_name)
+        start, found = _find_quote(quote, sources[source], person_name)
         if start < 0:
-            try:
-                begin, end = int(span[0]), int(span[1])
-            except (TypeError, ValueError):
-                begin, end = -1, -1
-            if not (0 <= begin < end <= len(original)) or quote:
-                dropped.append({"text": text, "reason": "the quoted words are not in the source"})
-                continue
-            start, found = begin, original[begin:end]
+            dropped.append({"text": text, "reason": "the quoted words are not in the source"})
+            continue
         hit = next((p for p in never_say if _phrase_pattern(p).search(text)), None)
         if hit:
             dropped.append({"text": text, "reason": f"reads like a rating (“{hit}”)"})
