@@ -268,3 +268,40 @@ Changed: `tests/workflows/test_exit.py` and one chaos test now assert v2 steps (
 - Involuntary: `discipline.terminate`, HR Head then Legal, always both. The pack has no switch for it on purpose.
 - Reminders: `_exit_v2_service.sweep()` sends one mail per open card per day, key `exit:<case>:<task>:<kind>:<day>:v2`.
 - PIP hand-off: `exit.involuntary_requested` events appear in **Start an exit** prefilled with reason *performance*.
+
+## Module: Reports
+
+Standard reports computed from the database each time they are asked for, a filter builder, saved reports per user,
+drill-down to rows and CSV for every table, and "ask a question" (the AI proposes a checked spec; it never sees data or
+writes SQL). Zero `core/` changes.
+
+| File | What it is |
+|---|---|
+| `policies/reports.v1.yaml` | The report catalogue (each report's groupings and filters: also the allow-list for "ask"), who may open reports, who sees names, `k_min` (5) and which reports suppress small groups (attrition, leave), approval age buckets. 13 pack tests. |
+| `apps/api/routes/_org_dimensions.py` | **The one adapter** from a person to a dimension: `dimension_of(person, "department" / "location" / "grade")`, `label_of`, `in_scope`. Reports and workforce read people only through it, so the org model replaces it in one place. |
+| `apps/api/routes/_reports_service.py`, `reports.py` | Eight reports (headcount; joiners and leavers by month; attrition; leave taken; exit F&F on time, from the exit_v2 module's cases; onboarding time to `record_ready`; open approvals by age; automation % and ₹ per process, from `core.metrics`), drill-down with names masked for non-HR roles, CSV, saved reports (`reports_saved` table, per user), `ask`. |
+| `skills/report_query/` | Tier-1 model skill: inputs `args.question` and `args.allowed` only. `spec_check.py` is the code that accepts or refuses a spec (unknown report, extra keys such as `sql`, a filter the report doesn't take, a value that doesn't exist, a malformed date). `simulated.py` is a keyword matcher for the simulator. |
+| `workflows/report_query.v1.yaml` | One model step, no side effects; the run gives the question an audit entry, a model-call record and a ₹ cost. |
+| `tools/seed_modules/reports.py` | 12 synthetic past leavers (`RPT-L01`…) and 10 one-day leave bookings through the leave workflow. |
+| `tests/workflows/test_reports.py` | Numbers match the record and change with it, drill rows match the count, department head scoped and names hidden, employee refused, small groups suppressed and unopenable, six bad specs refused, model output that is not an allowed spec refused (and the run endpoint refuses it too), the model payload carries only question + allow-list, CSV equals the screen, saving 5x keeps one entry, saved lists per user. |
+
+Notes: a department head (org units ENG, DATA) sees only those departments; anyone with `org_units: ["*"]` sees all.
+The report_query workflow is 0% tier 0 (it is one model step), which `hrx validate` lints as a warning; the spec check
+runs as code inside the skill and again in the API before anything runs. Onboarding time is empty until an onboarding
+run reaches `record_ready` (the seed does not start onboarding runs, so the bench is unaffected).
+
+## Module: Workforce planning
+
+| File | What it is |
+|---|---|
+| `policies/workforce.v1.yaml` | Synthetic plan per department per quarter (with a default), grade → band, ₹ per band per year, the grade a gap is costed at, who may ask / view, request size 1–10. Derives `planned`, `gap` (= planned − (actual − pending exits) − approved posts), `gap_cost_inr_per_year`, `request_cost_inr_per_year`. 12 pack tests. |
+| `workflows/workforce_request.v1.yaml` | `cost` (policy.compute, tier 0) → `approve` (`headcount.approve`, reserved, dept head then finance) → `open_requisition`: one `requisition.requested` event on `hr.record`, key `headcount:<request>:requisition:v1`. |
+| `apps/api/routes/_workforce_service.py`, `workforce.py` | Plan vs actual vs approved posts vs waiting requests per department; pending exits = active people with an `exit` run in progress; requests table keyed by the client's idempotency key (`HCP-1001`…); decide; "ask the AI to approve" (refused by the executor and by the queue); `GET /api/workforce/requisitions` for recruitment. |
+| `tools/seed_modules/workforce.py` | One request from the Head of Engineering, waiting for approval. |
+| `tests/workflows/test_workforce.py` | Happy path with two receipts and one handoff, finance can't approve first, gap counts pending exits and approved posts, 5x retry storm (service and API) makes one request and one handoff, repeated decide refused, re-sent handoff action stays one event, AI refused, over-limit / wrong role / other department refused, turned-down request hands over nothing. |
+
+Handoff for recruitment: read `lifecycle_events WHERE event='requisition.requested'` (`person_id` is the request
+number) or call `GET /api/workforce/requisitions`. No new reserved action and no rbac change were needed: the reserved
+`headcount.approve` already existed, and both modules check their own roles from their packs.
+
+Wall-clock time: 02:47 to 03:00 IST, then (after a usage-limit pause) 06:43 to 07:10 IST on 2026-12-19 (about 40 minutes of work, part of it waiting on stalled file reads during test runs).

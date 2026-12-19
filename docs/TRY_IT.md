@@ -555,3 +555,17 @@ Open **Performance** in the menu.
 3. **You are: Vikram Shah** (Finance) → **Exit tasks**: Payroll's card stays *locked* until IT, Admin and HR Ops are done.
 4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
 5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.
+
+## Module: Reports (30 seconds)
+
+1. **You are: Priya Raman** (HR) → **Reports**. Headcount by department is already on screen. Click **Engineering**: the people behind the number. **CSV** downloads exactly what the table shows.
+2. Pick **Attrition**, group by **Grade**, **Run**. The L7 row says *too few to show* and won't open: groups under five people are hidden (rule RP-003 in `reports@v1`).
+3. **Ask a question**: type *leave taken in Engineering this year*. The AI only picks a report and filters; the checked choice appears in a box first. Press **Run this report**. **Save this report** keeps it in *My saved reports* (yours only).
+4. **You are: Sameer Kapoor** (Head of Engineering) → **Reports**: only Engineering and Data, and the rows behind a number have no names.
+
+## Module: Workforce plan (30 seconds)
+
+1. **You are: Sameer Kapoor** (Head of Engineering) → **Workforce plan**. Plan vs here today vs people leaving vs approved posts, the gap and what it costs a year. Engineering's gap counts the two people whose exits are in progress.
+2. The seeded request (2 × L4) waits for him: press **Ask the AI to approve**: refused and logged. Press **Approve**.
+3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two while the gap shrinks.
+4. Send a new request with **Request headcount**; a double click or retry still makes one request.
