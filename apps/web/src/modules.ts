@@ -12,12 +12,13 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, CalendarClock, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
 import ExitCases from "./pages/ExitCases";
 import ExitTasks from "./pages/ExitTasks";
+import Attendance from "./pages/Attendance";
 import OrgChart from "./pages/OrgChart";
 import People from "./pages/People";
 import PeopleImport from "./pages/PeopleImport";
@@ -53,6 +54,8 @@ export const MODULES: ModulePage[] = [
   // and the IT lead is who an exit clearance card is for.
   { id: "teams-preview", label: "Teams preview", icon: MessageSquare as Icon, group: "Home", order: 50, component: TeamsPreview,
     roles: ["hr_head", "hr_business_partner", "hr_ops", "admin_ops", "it_lead", "employee"] },
+
+  { id: "attendance", label: "My time", icon: CalendarClock as Icon, group: "Home", order: 35, component: Attendance },
 
   // Lifecycle: hire to exit
   { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare as Icon, group: "Lifecycle", order: 10, component: Recruitment,

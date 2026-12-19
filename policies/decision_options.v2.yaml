@@ -1,0 +1,79 @@
+# Decision options per reserved action (the generic Approvals screen and POST /api/queue/{id}/decide).
+#
+# The reserved registry says WHICH ROLES must take a decision. This pack says, for the generic queue:
+#
+#   * which decisions may be recorded there. A reject on a reserved step closes the whole run, so for
+#     some actions "Reject" means something nobody intends: rejecting a clearance card would close the
+#     exit. Those actions offer only Approve here; anything else happens on their own module screen;
+#   * which module screen owns the action, so the Approvals card can send people there;
+#   * which step must be taken by the employee's OWN manager. Where an approval chain names people for
+#     a step, those people decide (core/queue.py enforces it). Where it names nobody, the kernel accepts
+#     any holder of the role; for the actions listed here that is not enough, so only the employee's own
+#     manager may take that role's step. Later steps (e.g. the HR partner) are not affected.
+#
+# apps/api/server.py reads this pack to label queue items and to refuse a decision server-side (409 for
+# a decision the action does not offer, 403 for the wrong person). apps/web/src/components/Packet.tsx
+# shows what the API returns and hardcodes none of it.
+pack: decision_options
+version: 2
+effective_from: 2026-01-01
+owner: hr_head
+description: Which decisions the generic Approvals screen may record per reserved action, and who may take them.
+
+defaults:
+  action: null
+
+tables:
+  # Decisions the generic queue may record for the action. Anything not listed may be approved or rejected.
+  options:
+    exit.clearance_it: [approve]
+    exit.clearance_admin: [approve]
+    exit.clearance_hr_ops: [approve]
+    default: [approve, reject]
+
+  # The module screen where the action is normally done (shown on the Approvals card). null = Approvals itself.
+  screen:
+    exit.clearance_it: Exit tasks
+    exit.clearance_admin: Exit tasks
+    exit.clearance_hr_ops: Exit tasks
+    default: null
+
+  # What a refused reject says. Plain words: the person reads this.
+  no_reject_message:
+    exit.clearance_it: "Clearance can't be rejected — use Exit tasks and choose 'Can't complete' with a reason"
+    exit.clearance_admin: "Clearance can't be rejected — use Exit tasks and choose 'Can't complete' with a reason"
+    exit.clearance_hr_ops: "Clearance can't be rejected — use Exit tasks and choose 'Can't complete' with a reason"
+    default: "This decision can't be recorded from Approvals"
+
+  # The role whose step only the employee's own manager may take. null = any holder of the role.
+  own_manager_role:
+    career.approve_move: reporting_manager
+    attendance.regularise: reporting_manager
+    default: null
+
+derive:
+  - id: DO-001
+    name: options
+    expr: "lookup('options', action)"
+  - id: DO-002
+    name: allow_reject
+    expr: "'reject' in options"
+  - id: DO-003
+    name: screen
+    expr: "lookup('screen', action)"
+  - id: DO-004
+    name: refusal
+    when: "not allow_reject"
+    expr: "lookup('no_reject_message', action)"
+  - id: DO-005
+    name: own_manager_role
+    expr: "lookup('own_manager_role', action)"
+
+tests:
+  - { given: { action: exit.clearance_it }, expect: { allow_reject: false, screen: "Exit tasks", options: [approve] }, name: "IT clearance cannot be rejected from Approvals" }
+  - { given: { action: exit.clearance_admin }, expect: { allow_reject: false, screen: "Exit tasks" } }
+  - { given: { action: exit.clearance_hr_ops }, expect: { allow_reject: false, refusal: "Clearance can't be rejected — use Exit tasks and choose 'Can't complete' with a reason" } }
+  - { given: { action: career.approve_move }, expect: { allow_reject: true, own_manager_role: reporting_manager, screen: null }, name: "a career move is the employee's own manager's call" }
+  - { given: { action: payroll.sign_off }, expect: { allow_reject: true, own_manager_role: null, screen: null }, name: "anything not listed: approve or reject, any role holder" }
+  - { given: { action: discipline.terminate }, expect: { allow_reject: true, options: [approve, reject] } }
+  - { given: { action: attendance.regularise }, expect: { own_manager_role: reporting_manager }, name: "only your own manager corrects your attendance" }

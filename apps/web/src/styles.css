@@ -322,3 +322,8 @@ details.more > summary:hover { color: var(--ink); }
 .home-row:hover { color: var(--agent); }
 .home-group { margin-bottom: var(--s-5); }
 .home-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px var(--s-4); margin: 0 -10px; }
+
+/* ── my time ───────────────────────────────────────────────────────────── */
+.time-now { gap: var(--s-3); margin-bottom: var(--s-4); }
+.time-now select, .time-fix input, .time-fix select, .time-fix textarea { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 9px; background: var(--surface); }
+.time-fix label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }

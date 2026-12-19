@@ -55,7 +55,7 @@ def test_it_cannot_reject_a_clearance_card_and_the_exit_stays_open(client, login
     assert after["run"]["status"] == before
     assert next(i for i in after["queue"] if i["id"] == item["id"])["status"] == "open"
     refusal = [a for a in after["audit"] if a["action"] == "queue.decide.exit.clearance_it" and a["outcome"] == "refused"]
-    assert refusal and "decision_options@v1" in str(refusal[-1]["policy_versions"])
+    assert refusal and "decision_options@v" in str(refusal[-1]["policy_versions"])
 
     assert _decide(client, item, "approve").status_code == 200          # approving still works
 

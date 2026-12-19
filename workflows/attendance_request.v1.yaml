@@ -1,0 +1,54 @@
+# Correcting attendance changes pay, so the person's own manager decides (attendance.regularise, reserved).
+workflow: attendance_request
+version: 1
+service_line: attendance
+description: Ask to correct a day's attendance; the manager decides; the day is corrected once.
+principal: agent:attendance_request
+inputs:
+  request_id: { type: string }
+  day: { type: date }
+  time_in: { type: string }
+  time_out: { type: string }
+  minutes_in: { type: integer }
+  minutes_out: { type: integer }
+  shift: { type: string, default: general }
+  place: { type: string, default: office }
+  reason: { type: string }
+  reason_label: { type: string }
+  note: { type: string, default: "" }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.60
+
+steps:
+  - id: check
+    title: Check the correction against the attendance rules
+    skill: policy.compute
+    deterministic: true
+    args:
+      pack: attendance
+      facts:
+        shift: "{{inputs.shift}}"
+        minutes_in: "{{inputs.minutes_in}}"
+        minutes_out: "{{inputs.minutes_out}}"
+        reason: "{{inputs.reason}}"
+        days_ago: "{{days_between(inputs.day, today)}}"
+
+  - id: approve
+    title: The manager approves the correction
+    reserved: true
+    action: attendance.regularise
+    needs: [check]
+    question: "Correct {{subject.display_name}}'s attendance on {{inputs.day}} to {{inputs.time_in}} to {{inputs.time_out}}? Reason: {{inputs.reason_label}}. {{inputs.note}}"
+    packet_from: [check]
+
+  - id: record
+    title: Correct the day
+    connector: hr.record
+    action: record_event
+    needs: [approve]
+    args:
+      person_id: "{{subject.id}}"
+      event: attendance.corrected
+      payload: { day: "{{inputs.day}}", time_in: "{{inputs.time_in}}", time_out: "{{inputs.time_out}}", place: "{{inputs.place}}", request_id: "{{inputs.request_id}}" }
+    idempotency_key: "attendance:{{inputs.request_id}}:correct:v1"

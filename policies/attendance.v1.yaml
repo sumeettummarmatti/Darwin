@@ -1,0 +1,85 @@
+# Attendance: shifts, grace, hours that make a day, overtime, corrections and holidays.
+# The service turns clock times into minutes; every judgement about them is made here.
+# SYNTHETIC: hours and holidays are demo values. Counsel and HR confirm the real ones.
+pack: attendance
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: What counts as present, late, half a day or overtime, and which corrections may be asked for.
+
+defaults:
+  shift: general
+  minutes_in: null
+  minutes_out: null
+  break_minutes: 0
+  working_day: true
+  on_leave: false
+  days_ago: null
+  reason: null
+
+tables:
+  shifts:
+    general: { label: "General, 9:30 to 18:30", start: 570, end: 1110 }
+    early: { label: "Early, 7:00 to 16:00", start: 420, end: 960 }
+    night: { label: "Night, 21:00 to 6:00", start: 1260, end: 360 }
+  shift_start: { general: 570, early: 420, night: 1260 }
+  department_shift: { DEP-OPS: early, default: general }
+  places: { office: "Office", home: "Home", client: "Client site" }
+  limits: { grace_minutes: 15, full_day_minutes: 480, half_day_minutes: 240, overtime_after_minutes: 570, correct_within_days: 30 }
+  reasons: { forgot: "Forgot to check in or out", outside: "Worked outside the office", system: "Check-in did not work", shift_change: "Worked a different shift" }
+  # Clock times are shown in the office's own time.
+  time_zone: { India: Asia/Kolkata, UAE: Asia/Dubai, default: Asia/Kolkata }
+  weekly_off: { days: [5, 6] }
+  # Fixed days are off for everyone in the state; a person picks up to two optional ones.
+  holidays:
+    - { day: "2026-12-25", name: "Christmas", kind: fixed }
+    - { day: "2027-01-01", name: "New Year's Day", kind: fixed }
+    - { day: "2027-01-14", name: "Makar Sankranti", kind: optional }
+    - { day: "2027-01-26", name: "Republic Day", kind: fixed, country: India }
+
+derive:
+  - id: AT-001
+    name: worked_minutes
+    expr: "max((minutes_out - minutes_in if minutes_out >= minutes_in else minutes_out + 1440 - minutes_in) - break_minutes, 0) if minutes_in != None and minutes_out != None else 0"
+  - id: AT-002
+    name: late_minutes
+    expr: "minutes_in - lookup('shift_start', shift) if working_day and minutes_in != None and minutes_in - lookup('shift_start', shift) > lookup('limits', 'grace_minutes') else 0"
+  - id: AT-003
+    name: status
+    expr: >-
+      'leave' if on_leave else
+      ('off' if not working_day else 'absent') if minutes_in == None and minutes_out == None else
+      'incomplete' if minutes_in == None or minutes_out == None else
+      'present' if worked_minutes >= lookup('limits', 'full_day_minutes') else
+      'half_day' if worked_minutes >= lookup('limits', 'half_day_minutes') else 'short'
+  - id: AT-004
+    name: overtime_minutes
+    expr: "worked_minutes - lookup('limits', 'full_day_minutes') if worked_minutes > lookup('limits', 'overtime_after_minutes') else 0"
+  - id: AT-005
+    name: unpaid_days
+    expr: "1 if status == 'absent' else 0.5 if status == 'half_day' else 0"
+
+guards:
+  - id: AT-G1
+    assert: "days_ago == None or days_ago >= 0"
+    error: "attendance can only be corrected for a day that has come"
+  - id: AT-G2
+    assert: "days_ago == None or days_ago <= lookup('limits', 'correct_within_days')"
+    error: "a correction must be asked for within 30 days"
+  - id: AT-G3
+    assert: "reason == None or in_table('reasons', reason)"
+    error: "choose one of the listed reasons"
+
+tests:
+  - { name: "a full day", given: { minutes_in: 575, minutes_out: 1110 }, expect: { status: present, worked_minutes: 535, late_minutes: 0, overtime_minutes: 0, unpaid_days: 0 } }
+  - { name: "late past the grace time", given: { minutes_in: 600, minutes_out: 1140 }, expect: { status: present, late_minutes: 30 } }
+  - { name: "no check-out is incomplete, never absent", given: { minutes_in: 570 }, expect: { status: incomplete, unpaid_days: 0 } }
+  - { name: "nothing recorded on a working day", given: {}, expect: { status: absent, unpaid_days: 1 } }
+  - { name: "approved leave is not absence", given: { on_leave: true }, expect: { status: leave, unpaid_days: 0 } }
+  - { name: "a weekend is off", given: { working_day: false }, expect: { status: "off", unpaid_days: 0 } }
+  - { name: "nobody is late on a day off", given: { working_day: false, minutes_in: 900, minutes_out: 1000 }, expect: { late_minutes: 0 } }
+  - { name: "a night shift crosses midnight", given: { shift: night, minutes_in: 1260, minutes_out: 360 }, expect: { status: present, worked_minutes: 540 } }
+  - { name: "a long day earns overtime", given: { minutes_in: 540, minutes_out: 1200 }, expect: { overtime_minutes: 180 } }
+  - { name: "four hours is half a day", given: { minutes_in: 570, minutes_out: 840 }, expect: { status: half_day, unpaid_days: 0.5 } }
+  - { name: "too old to correct", given: { days_ago: 31 }, expect_error: "within 30 days" }
+  - { name: "a day still to come", given: { days_ago: -1 }, expect_error: "has come" }
