@@ -614,3 +614,9 @@ Open **Performance** in the menu.
 1. **You are: Rahul Menon** → **My career**: "1 skill away from Senior Engineer" (rule CR-006), the AI's explanation and a learning tip for *Mentoring others* (waiting for his manager). Press **I'm interested in Senior Engineer**.
 2. **You are: Rohan Das** (his manager) → **My career** → **My team**: **Ask the AI to approve** is refused and logged. **Confirm** Mentoring: Rahul is now "Ready for Senior Engineer". **Support the move**.
 3. **You are: Pooja Nair** (HR Ops) → **Inbox**: "Process an approved career move" waits for her.
+## Module: Teams bot (30 seconds)
+
+1. **You are: Rahul Menon** (employee) → **Teams preview**. Click *How many casual leaves do I have?*: the same answer as the Chat page, with a card citing the source and an **Open in HR Autopilot** link.
+2. Click *approve my leave*: "I can't approve … from Teams, and nothing has been changed", with a link to Approvals. The refusal is in the History log with rule TM-003.
+3. **You are: Kabir Singh** (IT) → **Teams preview** → *Cards waiting in Teams*: the IT clearance card, with the question, who it waits for, a link to Exit tasks and "You can't approve from Teams". No approve button anywhere.
+4. Real Teams / Bot Framework Emulator: see `docs/TEAMS.md` (needs `SETU_TEAMS_SECRET`).

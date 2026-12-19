@@ -10,7 +10,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, Briefcase, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -27,6 +27,7 @@ import SpeakUp from "./pages/SpeakUp";
 import FeedbackInsights from "./pages/FeedbackInsights";
 import Pulse from "./pages/Pulse";
 import Career from "./pages/Career";
+import TeamsPreview from "./pages/TeamsPreview";
 
 export type ModulePage = {
   id: string;
@@ -63,4 +64,8 @@ export const MODULES: ModulePage[] = [
     roles: ["hr_head", "hr_business_partner"] },
   { id: "pulse", label: "Pulse surveys", icon: Activity as ModulePage["icon"], group: "Work", component: Pulse },
   { id: "career", label: "My career", icon: Route as ModulePage["icon"], group: "Work", component: Career },
+  // HR and admin see the preview; IT and employees too, since the chat runs as the signed-in person
+  // and the IT lead is who an exit clearance card is for.
+  { id: "teams-preview", label: "Teams preview", icon: MessageSquare, group: "Work", component: TeamsPreview,
+    roles: ["hr_head", "hr_business_partner", "hr_ops", "admin_ops", "it_lead", "employee"] },
 ];

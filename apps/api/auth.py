@@ -40,6 +40,10 @@ PUBLIC_ROUTES = {
     "GET /api/auth/me",            # answers "nobody" when signed out
     "POST /api/auth/login",
     "POST /api/auth/logout",
+    # The Teams bot endpoint. Teams and the Bot Framework Emulator cannot carry a browser session, so
+    # this route checks its own shared secret (SETU_TEAMS_SECRET) instead and refuses when it is unset
+    # or wrong. It acts only for Teams users linked in data/seed/teams_users.yaml. See docs/TEAMS.md.
+    "POST /api/teams/messages",
 }
 
 _PBKDF2_ROUNDS = 120_000

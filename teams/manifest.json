@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "0.1.0",
+  "id": "{{TEAMS_APP_ID}}",
+  "developer": {
+    "name": "HR Autopilot (demo)",
+    "websiteUrl": "{{SETU_PUBLIC_URL}}",
+    "privacyUrl": "{{SETU_PUBLIC_URL}}/#/privacy",
+    "termsOfUseUrl": "{{SETU_PUBLIC_URL}}"
+  },
+  "name": { "short": "HR Autopilot", "full": "HR Autopilot — ask HR in Teams" },
+  "description": {
+    "short": "Ask HR questions, book leave and see what's waiting for you.",
+    "full": "Ask HR policy questions, check your leave balance, book leave and see approvals waiting for you. Decisions are never taken in Teams: cards open HR Autopilot, where you see the full details and get a receipt."
+  },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#1F2937",
+  "bots": [
+    {
+      "botId": "{{MICROSOFT_APP_ID}}",
+      "scopes": ["personal"],
+      "supportsFiles": false,
+      "isNotificationOnly": false,
+      "commandLists": [
+        {
+          "scopes": ["personal"],
+          "commands": [
+            { "title": "How many casual leaves do I have?", "description": "Your leave balance, from the record" },
+            { "title": "Book 1 day of casual leave tomorrow", "description": "Book leave; it goes to your manager if the rules say so" },
+            { "title": "What is the notice period?", "description": "An HR policy answer with its source" }
+          ]
+        }
+      ]
+    }
+  ],
+  "permissions": ["identity"],
+  "validDomains": ["{{SETU_PUBLIC_HOST}}"]
+}

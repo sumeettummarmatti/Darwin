@@ -13,13 +13,20 @@ ALLOW_ANONYMOUS = {
     "GET /api/auth/me",
     "POST /api/auth/login",
     "POST /api/auth/logout",
+    "POST /api/teams/messages",    # checks SETU_TEAMS_SECRET instead of a session
 }
 
 
 def _api_routes():
     from apps.api import server
 
-    for route in server.app.routes:
+    def flatten(routes):
+        for route in routes:
+            # Newer FastAPI keeps an included router (the module routes) as one wrapper entry.
+            inner = getattr(route, "original_router", None)
+            yield from flatten(inner.routes) if inner is not None else [route]
+
+    for route in flatten(server.app.routes):
         if isinstance(route, APIRoute) and route.path.startswith("/api/"):
             for method in sorted(route.methods - {"HEAD", "OPTIONS"}):
                 yield method, route.path

@@ -1,0 +1,16 @@
+# Teams identity → demo user. SYNTHETIC — the object IDs below are made up (all-zero prefix) and
+# belong to no real Microsoft tenant. A real deployment would fill this from the directory sync.
+#
+# The bot looks up `from.aadObjectId` first, then `from.id` (what the Bot Framework Emulator sends).
+# A Teams user who is not listed here gets a polite "not linked" reply and nothing else happens.
+links:
+  - { aad_object_id: "00000000-0000-4000-8000-000000003310", teams_id: "29:demo-rahul-menon",     user_id: USR-3310 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000002207", teams_id: "29:demo-tanvi-kulkarni",  user_id: USR-2207 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000004821", teams_id: "29:demo-meera-iyer",      user_id: USR-4821 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000000109", teams_id: "29:demo-kabir-singh",     user_id: USR-109 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000000112", teams_id: "29:demo-nikhil-joshi",    user_id: USR-112 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000000113", teams_id: "29:demo-pooja-nair",      user_id: USR-113 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000000104", teams_id: "29:demo-vikram-shah",     user_id: USR-104 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000000102", teams_id: "29:demo-arjun-mehta",     user_id: USR-102 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000000101", teams_id: "29:demo-priya-raman",     user_id: USR-101 }
+  - { aad_object_id: "00000000-0000-4000-8000-000000000103", teams_id: "29:demo-deepa-krishnan",  user_id: USR-103 }
