@@ -1,0 +1,43 @@
+# Company policies people read and sign. SYNTHETIC. A changed policy is a new version, and everybody signs it again.
+pack: handbook
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Who may publish a company policy, what one needs, and who has to sign it by when.
+
+defaults:
+  can_publish: null
+  title_length: null
+  text_length: null
+  audience: null
+  is_joiner: false
+  waiting_days: null
+  read_to_end: null
+  current: true
+
+tables:
+  publishers: { roles: [hr_head, hr_business_partner] }
+  audiences: { everyone: "Everyone", joiners: "New joiners only" }
+  limits: { shortest_title: 4, shortest_text: 80, longest_text: 20000, days_to_sign: 14 }
+
+derive:
+  - { id: HB-001, name: must_sign, when: "audience != None", expr: "audience == 'everyone' or is_joiner" }
+  - { id: HB-002, name: late, when: "waiting_days != None", expr: "waiting_days > lookup('limits', 'days_to_sign')" }
+
+guards:
+  - { id: HB-G1, assert: "can_publish != False", error: "only HR publishes a company policy" }
+  - { id: HB-G2, when: "title_length != None", assert: "title_length >= lookup('limits', 'shortest_title')", error: "give the policy a title" }
+  - { id: HB-G3, when: "text_length != None", assert: "text_length >= lookup('limits', 'shortest_text') and text_length <= lookup('limits', 'longest_text')", error: "write the policy out: at least a couple of sentences" }
+  - { id: HB-G4, assert: "audience == None or in_table('audiences', audience)", error: "choose who signs it" }
+  - { id: HB-G5, assert: "read_to_end != False", error: "read to the end before you sign" }
+  - { id: HB-G6, assert: "current == True", error: "this policy has changed; read the new version first" }
+
+tests:
+  - { name: "HR publishes", given: { can_publish: true, title_length: 12, text_length: 400, audience: everyone }, expect: { must_sign: true } }
+  - { name: "an employee publishes", given: { can_publish: false, title_length: 12, text_length: 400, audience: everyone }, expect_error: "only HR" }
+  - { name: "a one-line policy", given: { can_publish: true, title_length: 12, text_length: 12, audience: everyone }, expect_error: "write the policy out" }
+  - { name: "a joiner policy, long-serving person", given: { audience: joiners }, expect: { must_sign: false } }
+  - { name: "a joiner policy, new joiner", given: { audience: joiners, is_joiner: true }, expect: { must_sign: true } }
+  - { name: "signing without reading", given: { read_to_end: false }, expect_error: "read to the end" }
+  - { name: "signing an old version", given: { read_to_end: true, current: false }, expect_error: "has changed" }
+  - { name: "three weeks waiting", given: { waiting_days: 21 }, expect: { late: true } }

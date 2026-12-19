@@ -9,6 +9,7 @@ export const FEATURES: Record<string, Feature> = {
   attendance: { about: "Check in, see your month and fix a missed day", words: "attendance clock punch shift overtime late holiday team hours" },
   leave: { about: "Your balances, booking days off and who is away", words: "leave holiday vacation sick casual earned time off day days off half day balance cancel" },
   expenses: { about: "Claim what you spent, ask to travel, attach receipts", words: "expense claim reimbursement receipt bill taxi cab trip travel flight hotel advance per diem mileage" },
+  handbook: { about: "Read and sign company policies", words: "handbook policy sign read acknowledge code of conduct posh data protection joining documents" },
   pay: { about: "Your payslips, your tax choice and the monthly pay run", words: "tax proof investment rent receipt insurance bonus loan arrears advance payslip salary payroll tax declaration regime pf provident fund take home ctc pay run" },
   "pay-review": { about: "Propose raises for your team inside a budget", words: "compensation salary review raise increment merit budget appraisal hike" },
   journeys: { about: "Guided plans for a new role, a new team or a new child", words: "journey milestone onboarding promotion parent baby pregnant child adoption maternity paternity plan tasks return first time manager" },

@@ -8,6 +8,7 @@ from core.connectors_sdk import Connector, TransportError
 OWN = {"attendance.in", "attendance.out", "leave.cancelled", "holiday.chosen", "payroll.declared",
        "letter.made", "succession.changed", "talent.placed", "award.nominated", "award.chosen", "award.gift_asked", "award.gift_given", "journey.started", "journey.ticked", "journey.stopped",
        "goal.updated", "goal.activity_added", "goal.activity_moved", "goal.handed_down",
+       "handbook.published", "handbook.signed",
        "form.made", "form.closed", "form.sent", "form.finished"}
 APPROVED = {"attendance.corrected", "expense.approved", "trip.approved", "pay.review_approved", "pay.extra_approved", "tax.proof_accepted",
             "shift.changed", "overtime.planned", "timesheet.approved", "form.approved"}

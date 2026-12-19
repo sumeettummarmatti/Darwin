@@ -14,7 +14,7 @@ TABLES = [("attendance_requests", "person_id", "person"), ("expense_claims", "pe
           ("hours_requests", "person_id", "person"), ("hr_letters", "person_id", "person"), ("pay_extras", "person_id", "person"), ("form_answers", "person_id", "person"), ("tax_choices", "person_id", "person"), ("tax_proofs", "person_id", "person"), ("talent_places", "person_id", "person"), ("award_nominations", "person_id", "person"), ("award_gifts", "person_id", "person"), ("journeys", "person_id", "person"), ("joiner_answers", "person_id", "person"),
           ("one_to_ones", "person_id", "person"), ("one_to_one_lines", "author_id", "person"), ("goal_updates", "person_id", "person"), ("goal_activities", "person_id", "person"),
           ("development_goals", "person_id", "person"),
-          ("tickets", "user_id", "user"), ("feed_posts", "user_id", "user"), ("feed_group_members", "user_id", "user"), ("referral_links", "user_id", "user")]
+          ("tickets", "user_id", "user"), ("feed_posts", "user_id", "user"), ("handbook_signatures", "person_id", "person"), ("feed_group_members", "user_id", "user"), ("referral_links", "user_id", "user")]
 
 
 def everything_about(k: Any, person_id: str) -> dict[str, Any]:

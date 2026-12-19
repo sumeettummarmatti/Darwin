@@ -37,6 +37,7 @@ import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
 import Awards from "./pages/Awards";
 import Forms from "./pages/Forms";
+import Handbook from "./pages/Handbook";
 import Hours from "./pages/Hours";
 import Reports from "./pages/Reports";
 import Stories from "./pages/Stories";
@@ -80,6 +81,7 @@ export const MODULES: ModulePage[] = [
   { id: "pay", label: "Pay", icon: Wallet as Icon, group: "Home", order: 38, component: Pay },
   { id: "letters", label: "Letters", icon: Stamp as Icon, group: "Home", order: 38, component: Letters },
   { id: "forms", label: "Forms", icon: ClipboardList as Icon, group: "Home", order: 39, component: Forms },
+  { id: "handbook", label: "Company policies", icon: BookOpen as Icon, group: "Home", order: 39, component: Handbook },
   { id: "tickets", label: "Helpdesk", icon: LifeBuoy as Icon, group: "Home", order: 39, component: Tickets },
   { id: "journeys", label: "Journeys", icon: Footprints as Icon, group: "Home", order: 40, component: Journeys },
 
