@@ -6,6 +6,23 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## 19 December 2026: suite expansion (branch `feature/suite-parity`, not on `main`)
+
+**Shipped on the branch.** Everyday pages: My time, Leave, Expenses and trips, Pay, Letters, Helpdesk, Together (feed and
+thanks), Journeys. People pages: New joiners with bulk start, One-to-ones with development goals, Pay review, Succession,
+Referrals. Pip, a guide that finds pages without AI. Chat and Teams answer for the everyday pages. A Menu button on phones.
+`core/` was not changed by any of these.
+
+**Decided.** We match what a full HR suite does, never how another product looks. Pay figures and tax are illustrative and no
+bank is connected. No AI suggests pay, ranks people or names successors. A private matter is kept off tickets, the feed and
+shared meeting notes by the same wording rules the chat uses. A referral stores nothing about the friend until they apply.
+
+**Reversed.** Chat used to check for "resign" before harassment wording, so "I was harassed and want to resign" started a
+resignation. `intents@v5` checks the complaint first.
+
+**Open.** Shift change and planned overtime, storyboards, a form builder, interface language. After cancelling leave on the
+page, chat still calls the day booked (the check is in frozen `core/intents.py`). The new pages have no bench figures.
+
 ## Round 2 (from 2026-12-19): team of two
 
 Plan: `HR_Autopilot_TEAM_PLAN.md` (shared outside the repo). Sumeet owns `core/`, shared files and platform features;
