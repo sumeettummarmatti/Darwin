@@ -367,3 +367,5 @@ details.more > summary:hover { color: var(--ink); }
 .pay-sums { flex-wrap: wrap; gap: var(--s-5); }
 @media print { .rail, .topbar, .no-print, .page-head { display: none !important; } .pay-hidden .amt { filter: none; } }
 table.t th.num { text-align: right; }
+.range { position: relative; height: 4px; width: 96px; border-radius: 2px; background: linear-gradient(to right, var(--line) 25%, var(--agent) 25% 75%, var(--line) 75%); }
+.range i { position: absolute; top: -4px; width: 4px; height: 12px; background: var(--ink); border-radius: 1px; }

@@ -1,0 +1,43 @@
+# One manager's pay review. Each raise was checked by policies/pay_review before it got here; the budget is checked again,
+# then the HR Head and the Finance Controller approve (comp.budget_approve, reserved). The new pay is recorded once and
+# payroll uses it from its start date.
+workflow: pay_review
+version: 1
+service_line: compensation
+description: A manager proposes raises within a budget; the HR Head, then Finance, approve.
+principal: agent:pay_review
+inputs:
+  review_id: { type: string }
+  manager: { type: string }
+  people: { type: integer }
+  total_pay: { type: number }
+  total_raise: { type: number }
+  outside: { type: string, default: "" }
+  from_date: { type: date }
+  changes: { type: array }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.50
+
+steps:
+  - id: budget
+    title: Check the raises against the budget
+    skill: policy.compute
+    deterministic: true
+    args: { pack: pay_review, facts: { total_pay: "{{inputs.total_pay}}", total_raise: "{{inputs.total_raise}}" } }
+
+  - id: approve
+    title: The HR Head, then Finance, approve
+    reserved: true
+    action: comp.budget_approve
+    needs: [budget]
+    question: "Approve {{inputs.manager}}'s pay review: ₹{{inputs.total_raise}} a month more across {{inputs.people}} people, from {{inputs.from_date}}? {{inputs.outside}}"
+    packet_from: [budget]
+
+  - id: record
+    title: Record the new pay
+    connector: hr.self
+    action: record_event
+    needs: [approve]
+    args: { person_id: "{{inputs.review_id}}", event: pay.review_approved, payload: { from: "{{inputs.from_date}}", changes: "{{inputs.changes}}", approved_by: "{{steps.approve.decided_by}}" } }
+    idempotency_key: "pay_review:{{inputs.review_id}}:approved:v1"

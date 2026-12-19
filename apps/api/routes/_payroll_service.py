@@ -50,9 +50,12 @@ def _ready(k: Any) -> None:
 
 def basic_on(k: Any, person_id: str, day: str) -> float | None:
     """The monthly basic in force on a day: the record's figure, or the latest approved pay change that had begun."""
-    rows = k.store.query("SELECT payload FROM lifecycle_events WHERE person_id=? AND event='pay.revised' ORDER BY seq", (person_id,))
-    changes = [p for p in (loads(r["payload"], {}) for r in rows) if p["from"] <= day]
-    return float(changes[-1]["basic"]) if changes else (k.sor.person(person_id)["attrs"].get("basic_monthly"))
+    basic = k.sor.person(person_id)["attrs"].get("basic_monthly")
+    for row in k.store.query("SELECT payload FROM lifecycle_events WHERE event='pay.review_approved' ORDER BY seq"):
+        review = loads(row["payload"], {})
+        if review["from"] <= day:
+            basic = next((c["basic"] for c in review["changes"] if c["person_id"] == person_id), basic)
+    return basic
 
 
 def declaration(k: Any, person_id: str) -> dict[str, Any]:
