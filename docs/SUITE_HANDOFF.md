@@ -98,7 +98,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **REA**: version 7.1.0 is in `~/rea`, linked from `~/Desktop/rea`. The session must be restarted (or `/mcp` reconnected) to get its tools.
 - **Demo check**: the links are the 17 on the interactive-demos page. Time and attendance: start of the employee leave part and the first
   manager steps (task box, check-in requests, overtime) seen. Built from it: rules per leave type, approvals grouped by kind.
-  Still missing from it: handing approvals to someone while away, and deciding several requests at once.
+  Deciding several leave or attendance requests at once is built (`decide_together.v1.yaml`, one receipt each). Still missing: handing
+  approvals to someone while away (the queue in `core/` names the deciders, so this needs a design), and download, edit and import.
 - **Background jobs**: `apps/api/background.py` (outside `core/`). Add a job there if it is safe to call twice.
 - A rule file dated later than the test clock does not apply yet: date new versions 2026-12-01.
 - `intents.v6` recognises "keeps harassing me" and similar, which v5 missed.
