@@ -1,0 +1,302 @@
+# Recruitment, part 2 — one run per application, from "applied" to "offer accepted".
+# The candidate applied themselves (DPDP basis: voluntary provision, sourcing_basis pack SB-001).
+#
+# The AI reads the résumé (claims with character spans), writes the screening-chat summary and the panel
+# feedback summary — never a recommendation. Code scores by the recruitment pack. People shortlist, reject
+# (hire.reject_candidate), decide (hire.final_decision), approve (hire.offer_approve) and extend the offer
+# (hire.extend_offer). Interviews are booked on the calendar mock, one key per candidate and round.
+#
+# Hand-off: an accepted offer records one keyed `hire.offer_accepted` event. No step kind can start another
+# workflow, so the recruitment API starts onboarding exactly once when it sees that event (docs/CORE_REQUESTS.md).
+workflow: recruitment
+version: 1
+service_line: recruitment
+description: Application → AI screening with evidence spans → screening chat → a person shortlists → interviews booked → panel feedback → people decide → offer approved and extended → accepted → onboarding.
+principal: agent:recruitment
+inputs:
+  application_id: { type: string }
+  job_id: { type: string }
+  requisition_id: { type: string }
+  job_title: { type: string }
+  role: { type: string }
+  grade: { type: string }
+  answers: { type: object, default: {} }          # the candidate's answers to the knockout questions
+  questions: { type: array, default: [] }         # the job's screening-chat questions
+  panel: { type: object, default: {} }            # round → interviewer user ids
+  interviewers: { type: array, default: [] }
+metrics:
+  budget_inr_per_run: 0.60
+  target_automation_rate: 0.70
+
+steps:
+  # ── screening ───────────────────────────────────────────────────────────
+  - id: role_profile
+    title: Look up the job's criteria and interview rounds
+    skill: policy.compute
+    deterministic: true
+    args: { pack: recruitment, facts: { check: role, role: "{{inputs.role}}" } }
+
+  - id: extract_claims
+    title: AI reads the résumé (claims with evidence spans)
+    skill: recruit.extract_claims
+    needs: [role_profile]
+    args: { resume_text: "{{subject.resume_text}}", criteria: "{{steps.role_profile.role_criteria}}" }
+
+  - id: score
+    title: Score by rule (no model)
+    skill: recruit.score
+    deterministic: true
+    needs: [extract_claims]
+    args: { role: "{{inputs.role}}", claims: "{{steps.extract_claims.claims}}", answers: "{{inputs.answers}}" }
+
+  - id: screening_chat
+    title: Candidate answers the screening questions
+    skill: perf.ask_person
+    deterministic: true
+    escalate_to_roles: [candidate]
+    args:
+      task: screening_chat
+      assignee_person: "{{subject.id}}"
+      title: "Answer a few questions about your experience"
+      question: "Please answer {{len(inputs.questions)}} short questions about your work for the {{inputs.job_title}} role."
+      summary: "Your answers go to the recruiter with a short summary. A person reads them and decides."
+      fields: { answers: list }
+
+  - id: screening_summary
+    title: AI summarises the screening answers (no recommendation)
+    skill: recruit.evidence_summary
+    needs: [screening_chat]
+    args: { purpose: "screening answers", sources: "{{get(steps.screening_chat, 'answers', [])}}" }
+
+  # ── a person shortlists ─────────────────────────────────────────────────
+  - id: shortlist
+    title: A person shortlists or proposes rejection
+    skill: perf.ask_person
+    deterministic: true
+    needs: [score, screening_summary]
+    escalate_to_roles: [talent_acquisition_lead, hiring_manager]
+    args:
+      task: shortlist
+      title: "Shortlist for interviews?"
+      question: "Shortlist {{subject.display_name}} for {{inputs.job_title}} interviews? Rule score {{steps.score.score}}; {{steps.score.explanation}}"
+      summary: "The score is arithmetic over evidence quoted from the résumé. Proposing rejection goes to the hiring manager."
+      fields: { choice: "shortlist | reject", reason: text }
+    export:
+      shortlisted: "get(outputs, 'choice') == 'shortlist'"
+
+  - id: reject_candidate
+    title: Hiring manager confirms the rejection
+    reserved: true
+    action: hire.reject_candidate
+    when: "get(facts, 'shortlisted') == False"
+    needs: [shortlist]
+    question: "Reject {{subject.display_name}} for {{inputs.job_title}}? Reason given: {{get(steps.shortlist, 'reason', 'none')}}"
+    packet_from: [score, screening_summary]
+
+  - id: notify_rejection
+    title: Tell the candidate
+    connector: mail
+    action: send
+    when: "get(facts, 'shortlisted') == False"
+    needs: [reject_candidate]
+    args:
+      to: "{{subject.personal_email_token}}"
+      subject: "Your application for {{inputs.job_title}}"
+      body: "Thank you for applying. After reading your application, the team has decided not to take it further. This decision was made by a person."
+    idempotency_key: "rec:{{subject.id}}:rejected:v1"
+
+  # ── interviews ──────────────────────────────────────────────────────────
+  - id: free_busy
+    title: Read the panel's calendars
+    connector: calendar_mock
+    action: free_busy
+    when: "get(facts, 'shortlisted') == True"
+    needs: [shortlist]
+    args:
+      interviewers: "{{inputs.interviewers}}"
+      from: "{{today}}T00:00"
+      to: "{{add_days(today, steps.role_profile.search_days + 1)}}T23:59"
+
+  - id: propose_slots
+    title: Find times when the whole panel is free
+    skill: recruit.propose_slots
+    deterministic: true
+    when: "get(facts, 'shortlisted') == True"
+    needs: [free_busy]
+    args: { rounds: "{{steps.role_profile.rounds}}", panel: "{{inputs.panel}}", busy: "{{steps.free_busy.data.busy}}", from_date: "{{today}}" }
+
+  - id: pick_slot
+    title: Candidate picks an interview time
+    skill: perf.ask_person
+    deterministic: true
+    when: "get(facts, 'shortlisted') == True"
+    needs: [propose_slots]
+    escalate_to_roles: [candidate]
+    args:
+      task: pick_slot
+      assignee_person: "{{subject.id}}"
+      title: "Pick your interview time"
+      question: "You have been shortlisted for {{inputs.job_title}}. Pick one of {{steps.propose_slots.count}} times."
+      summary: "Every interviewer is free at each of these times."
+      fields: { slot: "1 | 2 | 3" }
+
+  - id: book_interviews
+    title: Book each interview round
+    connector: calendar_mock
+    action: book_slot
+    when: "get(facts, 'shortlisted') == True"
+    needs: [pick_slot]
+    foreach: "{{get(get(steps.propose_slots.options, get(steps.pick_slot, 'slot')), 'rounds', [])}}"
+    args:
+      interviewers: "{{item.interviewers}}"
+      start: "{{item.start}}"
+      end: "{{item.end}}"
+      round: "{{item.round}}"
+      title: "Interview for {{inputs.job_title}}: {{item.name}}"
+      candidate_ref: "{{subject.id}}"
+    idempotency_key: "rec:{{subject.id}}:{{item.round}}:interview:v1"
+    compensation: cancel_slot
+
+  - id: send_invite
+    title: Send the candidate their interview times
+    connector: mail
+    action: send
+    when: "get(facts, 'shortlisted') == True"
+    needs: [book_interviews]
+    args:
+      to: "{{subject.personal_email_token}}"
+      subject: "Your interviews for {{inputs.job_title}}"
+      body: "Your interviews are booked for {{get(get(steps.propose_slots.options, get(steps.pick_slot, 'slot')), 'label')}}. You can ask to reschedule from your application page."
+    idempotency_key: "rec:{{subject.id}}:invite:v1"
+
+  - id: panel_feedback
+    title: The panel writes feedback
+    skill: perf.ask_person
+    deterministic: true
+    when: "get(facts, 'shortlisted') == True"
+    needs: [book_interviews]
+    escalate_to_roles: [hiring_manager]
+    args:
+      task: panel_feedback
+      title: "Panel feedback"
+      question: "Each interviewer marks the round's competencies and writes comments. This completes when every round has feedback."
+      summary: "The AI summarises the comments with quotes; it makes no hire or no-hire recommendation."
+      fields: { feedback: list }
+
+  - id: panel_summary
+    title: AI summarises the panel feedback (no recommendation)
+    skill: recruit.evidence_summary
+    when: "get(facts, 'shortlisted') == True"
+    needs: [panel_feedback]
+    args: { purpose: "panel feedback", sources: "{{get(steps.panel_feedback, 'feedback', [])}}" }
+
+  # ── people decide ───────────────────────────────────────────────────────
+  - id: final_decision
+    title: Hiring manager, then HR Head, decide
+    reserved: true
+    action: hire.final_decision
+    when: "get(facts, 'shortlisted') == True"
+    needs: [panel_summary]
+    question: "Hire {{subject.display_name}} as {{inputs.job_title}} ({{inputs.grade}})? Read the panel's own marks and comments; the AI summary makes no recommendation."
+    packet_from: [score, screening_summary, panel_summary]
+
+  - id: draft_offer
+    title: Recruiter drafts the offer
+    skill: perf.ask_person
+    deterministic: true
+    when: "get(facts, 'shortlisted') == True"
+    needs: [final_decision]
+    escalate_to_roles: [talent_acquisition_lead, hr_business_partner]
+    args:
+      task: draft_offer
+      title: "Draft the offer"
+      question: "Set the annual pay and start date for {{subject.display_name}}. An amount outside the {{inputs.grade}} pay band needs a band-exception note."
+      summary: "HR Head, then Finance, approve every offer."
+      fields: { offer_ctc_inr: number, start_date: date, band_exception_note: text }
+
+  - id: check_offer
+    title: Check the offer against the pay band
+    skill: policy.compute
+    deterministic: true
+    when: "get(facts, 'shortlisted') == True"
+    needs: [draft_offer]
+    args:
+      pack: recruitment
+      facts:
+        check: offer
+        grade: "{{inputs.grade}}"
+        offer_ctc_inr: "{{int(get(steps.draft_offer, 'offer_ctc_inr', 0))}}"
+        band_exception_note: "{{get(steps.draft_offer, 'band_exception_note', '') or ''}}"
+
+  - id: approve_offer
+    title: HR Head, then Finance, approve the offer
+    reserved: true
+    action: hire.offer_approve
+    when: "get(facts, 'shortlisted') == True"
+    needs: [check_offer]
+    question: "Approve an offer of ₹{{int(get(steps.draft_offer, 'offer_ctc_inr', 0))}} a year to {{subject.display_name}} ({{inputs.grade}}, band ₹{{steps.check_offer.band_min}}–₹{{steps.check_offer.band_max}}){{' — outside the band. Exception note: ' + get(steps.draft_offer, 'band_exception_note', '') if steps.check_offer.needs_band_exception else ', inside the band'}}?"
+    packet_from: [check_offer]
+
+  - id: extend_offer
+    title: HR Head extends the offer
+    reserved: true
+    action: hire.extend_offer
+    when: "get(facts, 'shortlisted') == True"
+    needs: [approve_offer]
+    question: "Send the approved offer to {{subject.display_name}} now?"
+    packet_from: [check_offer]
+
+  - id: send_offer
+    title: Send the offer letter
+    connector: mail
+    action: send
+    when: "get(facts, 'shortlisted') == True"
+    needs: [extend_offer]
+    args:
+      to: "{{subject.personal_email_token}}"
+      subject: "Your offer for {{inputs.job_title}}"
+      body: "We are pleased to offer you the role of {{inputs.job_title}} at ₹{{int(get(steps.draft_offer, 'offer_ctc_inr', 0))}} a year, starting {{get(steps.draft_offer, 'start_date')}}. Accept or decline from your application page."
+    idempotency_key: "rec:{{subject.id}}:offer:v1"
+
+  - id: candidate_response
+    title: Candidate accepts or declines
+    skill: perf.ask_person
+    deterministic: true
+    when: "get(facts, 'shortlisted') == True"
+    needs: [send_offer]
+    escalate_to_roles: [candidate]
+    args:
+      task: offer_response
+      assignee_person: "{{subject.id}}"
+      title: "Your offer"
+      question: "Do you accept the offer for {{inputs.job_title}}?"
+      summary: "If you accept, onboarding starts and the team prepares for your first day."
+      fields: { response: "accept | decline" }
+    export:
+      accepted: "get(outputs, 'response') == 'accept'"
+
+  - id: record_acceptance
+    title: Record the acceptance (hand-off to onboarding)
+    connector: hr.record
+    action: record_event
+    when: "get(facts, 'accepted') == True"
+    needs: [candidate_response]
+    args:
+      person_id: "{{subject.id}}"
+      event: hire.offer_accepted
+      payload:
+        job_id: "{{inputs.job_id}}"
+        role: "{{inputs.role}}"
+        grade: "{{inputs.grade}}"
+        start_date: "{{get(steps.draft_offer, 'start_date')}}"
+        offer_ctc_inr: "{{int(get(steps.draft_offer, 'offer_ctc_inr', 0))}}"
+    idempotency_key: "rec:{{subject.id}}:accepted:v1"
+
+  - id: record_decline
+    title: Record the decline
+    connector: hr.record
+    action: record_event
+    when: "get(facts, 'shortlisted') == True and get(facts, 'accepted') == False"
+    needs: [candidate_response]
+    args: { person_id: "{{subject.id}}", event: hire.offer_declined, payload: { job_id: "{{inputs.job_id}}" } }
+    idempotency_key: "rec:{{subject.id}}:declined:v1"

@@ -1,0 +1,77 @@
+# Recruitment, part 1 — a requisition becomes a published job.
+# Built only from extension points: this file, policies/recruitment.v1.yaml, two model skills, the generic
+# person-task skill and the mail mock. The AI drafts the post and the screening questions; people approve the
+# headcount and publish.
+workflow: recruitment_requisition
+version: 1
+service_line: recruitment
+description: Requisition → headcount approval (department head, then Finance) → AI drafts the job post and screening questions → a recruiter edits and publishes.
+principal: agent:recruitment
+inputs:
+  requisition_id: { type: string }
+  job_id: { type: string }
+  role: { type: string }
+  grade: { type: string }
+  headcount: { type: integer, default: 1 }
+  reason: { type: string, default: "" }
+  hiring_manager: { type: string }
+  panel: { type: object, default: {} }
+metrics:
+  budget_inr_per_run: 0.20
+  target_automation_rate: 0.60
+
+steps:
+  - id: check_requisition
+    title: Check the requisition against the rules
+    skill: policy.compute
+    deterministic: true
+    args: { pack: recruitment, facts: { check: requisition, role: "{{inputs.role}}", grade: "{{inputs.grade}}", headcount: "{{inputs.headcount}}" } }
+
+  - id: approve_headcount
+    title: Approve the headcount
+    reserved: true
+    action: headcount.approve
+    needs: [check_requisition]
+    question: "Approve {{inputs.headcount}} new {{get(steps.check_requisition.role_profile, 'title')}} position(s) at grade {{inputs.grade}}? Reason given: {{inputs.reason}}"
+    packet_from: [check_requisition]
+
+  - id: draft_post
+    title: AI drafts the job post
+    skill: recruit.draft_job_post
+    needs: [approve_headcount]
+    args:
+      role_title: "{{get(steps.check_requisition.role_profile, 'title')}}"
+      role_summary: "{{get(steps.check_requisition.role_profile, 'summary')}}"
+      location_name: "{{get(steps.check_requisition.role_profile, 'location_name')}}"
+      criteria: "{{steps.check_requisition.role_criteria}}"
+      grade: "{{inputs.grade}}"
+
+  - id: screen_questions
+    title: AI writes the screening-chat questions
+    skill: recruit.screen_questions
+    needs: [draft_post]
+    args: { job_post: "{{steps.draft_post.body}}", criteria: "{{steps.check_requisition.role_criteria}}" }
+
+  - id: publish_post
+    title: A recruiter edits and publishes the post
+    skill: perf.ask_person
+    deterministic: true
+    needs: [draft_post, screen_questions]
+    escalate_to_roles: [talent_acquisition_lead]
+    args:
+      task: publish_job_post
+      title: "Publish the job post"
+      question: "Read the AI's draft for {{steps.draft_post.title}}, fix anything flagged, and publish it on the careers page."
+      summary: "The fair-hiring check flagged {{len(steps.draft_post.flags)}} phrase(s) in the draft."
+      fields: { title: text, body: text }
+
+  - id: notify_hiring_manager
+    title: Tell the hiring manager the job is live
+    connector: mail
+    action: send
+    needs: [publish_post]
+    args:
+      to: "{{inputs.hiring_manager}}"
+      subject: "Your job is live: {{get(steps.publish_post, 'title', steps.draft_post.title)}}"
+      body: "The post for requisition {{inputs.requisition_id}} is on the careers page. Applications will appear in the hiring pipeline."
+    idempotency_key: "rec:{{inputs.requisition_id}}:published:v1"
