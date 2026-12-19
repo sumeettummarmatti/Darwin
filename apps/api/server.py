@@ -25,6 +25,7 @@ from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
 from core.db import loads
 from core.kernel import Kernel
+from apps.api.routes.decide_together import can_join
 from core.queue import QueueError
 from core.rules.packs import PackLoadError, parse_pack
 from core.reserved import RegistryLoadError, parse_registry
@@ -290,7 +291,7 @@ def queue(request: Request, status: str | None = "open", user_id: str | None = N
     viewer = _viewer(request)
     items = [viewer.annotate(viewer.withhold(i)) for i in viewer.queue_items(status or None)]
     areas = {r["id"]: r["workflow"] for r in K().store.query("SELECT id, workflow FROM workflow_runs")}
-    return [{**i, "area": areas.get(i["run_id"], "other")} for i in items]
+    return [{**i, "area": areas.get(i["run_id"], "other"), "together": i["can_decide"] and can_join(K(), i)} for i in items]
 
 
 @app.post("/api/queue/{item_id}/decide")

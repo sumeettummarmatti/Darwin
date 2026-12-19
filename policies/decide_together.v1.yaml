@@ -1,0 +1,44 @@
+# Which requests one person may decide several of at once in Approvals.
+# Only small, everyday requests with a clear rule behind each one. Pay, offers, exits, ratings and discipline are
+# decided one at a time, after reading each one, so they are not listed and the default is no.
+# Deciding together changes nothing about who may decide: every item still goes through the queue on its own,
+# with its own check, receipt and history entry.
+pack: decide_together
+version: 1
+effective_from: 2026-12-01
+owner: hr_head
+description: Which everyday requests can be decided several at a time, how many, and when a reason is needed.
+
+defaults:
+  action: null
+  decision: approve
+  how_many: 1
+  note_length: 0
+
+tables:
+  allowed: { leave.manager_approve: true, attendance.regularise: true, default: false }
+  limits: { most_at_once: 20, shortest_reason: 5 }
+
+derive:
+  - id: DT-001
+    name: together
+    expr: "lookup('allowed', action)"
+
+guards:
+  - id: DT-G1
+    assert: "lookup('allowed', action)"
+    error: "this kind of request is decided one at a time"
+  - id: DT-G2
+    assert: "how_many <= lookup('limits', 'most_at_once')"
+    error: "choose 20 requests or fewer"
+  - id: DT-G3
+    when: "decision == 'reject'"
+    assert: "note_length >= lookup('limits', 'shortest_reason')"
+    error: "give a reason for turning these down"
+
+tests:
+  - { given: { action: leave.manager_approve, how_many: 3 }, expect: { together: true }, name: "several leave requests can be approved together" }
+  - { given: { action: payroll.sign_off, how_many: 2 }, expect_error: "one at a time", name: "pay is signed off on its own" }
+  - { given: { action: hire.offer_approve, how_many: 2 }, expect_error: "one at a time", name: "offers are approved one at a time" }
+  - { given: { action: leave.manager_approve, how_many: 21 }, expect_error: "20 requests or fewer", name: "no more than 20 at once" }
+  - { given: { action: attendance.regularise, how_many: 2, decision: reject }, expect_error: "give a reason", name: "turning several down needs a reason" }

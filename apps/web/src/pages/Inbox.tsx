@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { fmtTime } from "../api";
+import { api, fmtTime } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
 import { KIND_LABEL, Packet, chainCanDecide } from "../components/Packet";
 import { humanize, plainAction } from "../components/Pretty";
 
 export default function Inbox() {
-  const { user, go } = useApp();
+  const { user, go, toast } = useApp();
+  const [picked, setPicked] = useState<string[]>([]);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState("");
+  const [sending, setSending] = useState(false);
   const [tab, setTab] = useState<"mine" | "all" | "receipts">("mine");
   const [items, reload] = usePoll<any[]>(`/api/queue?status=open&user_id=${user.id}`, 2500);
   const [receipts] = usePoll<any[]>(tab === "receipts" ? "/api/receipts" : null, 4000);
@@ -17,6 +21,19 @@ export default function Inbox() {
   const waiting = (items || []).filter((i) => tab === "all" || mine(i));
   const areas = Object.entries(waiting.reduce<Record<string, number>>((n, i) => ({ ...n, [i.area]: (n[i.area] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
   const list = waiting.filter((i) => !areas.some(([a]) => a === area) || i.area === area);
+  const chosen = list.filter((i) => i.together && picked.includes(i.id));
+  const joinable = list.filter((i) => i.together);
+  async function together(decision: "approve" | "reject") {
+    setSending(true); setProblem("");
+    try {
+      const r = await api.post("/api/decide-together", { decision, note: reason, items: chosen.map((i) => ({ id: i.id, context_hash: i.context_hash })) });
+      const left = r.results.filter((x: any) => !x.ok);
+      toast(`${r.done} ${decision === "approve" ? "approved" : "turned down"}.`);
+      setPicked(left.map((x: any) => x.id)); setReason("");
+      if (left.length) setProblem(`${left.length} not decided: ${left[0].why}.`);
+      reload();
+    } catch (e: any) { setProblem(e.message); } finally { setSending(false); }
+  }
   const sel = list.find((i) => i.id === selId) || list[0];
 
   return (
@@ -38,14 +55,20 @@ export default function Inbox() {
             {areas.map(([a, count]) => <button key={a} className={a === area ? "on" : ""} onClick={() => setArea(a)}>{humanize(a)}<span>{count}</span></button>)}
           </nav>
           <section className="panel">
+            {joinable.length > 1 && <div className="together-bar">
+              <label><input type="checkbox" checked={chosen.length === joinable.length} onChange={(e) => setPicked(e.target.checked ? joinable.map((i) => i.id) : [])} />{chosen.length ? `${chosen.length} chosen` : "Choose all everyday requests"}</label>
+              {!!chosen.length && <><input aria-label="Reason" placeholder="Reason, needed to turn down" value={reason} onChange={(e) => setReason(e.target.value)} />
+                <button className="btn small primary" disabled={sending} onClick={() => together("approve")}>Approve {chosen.length}</button><button className="btn small" disabled={sending || reason.trim().length < 5} onClick={() => together("reject")}>Turn down {chosen.length}</button></>}
+            </div>}
+            {problem && <div className="refusal small">{problem}</div>}
             <table className="t">
               <tbody>
                 {list.map((i) => (
                   <tr key={i.id} className={`click ${sel?.id === i.id ? "sel" : ""}`} onClick={() => setSelId(i.id)}>
                     <td>
-                      <div className="row"><span className={`tag ${i.kind === "reserved" || i.kind === "route_only" ? "seal" : i.kind === "objection" ? "rule" : "warn"}`}>{KIND_LABEL[i.kind] || humanize(i.kind)}</span>
+                      <div className="row">{i.together && joinable.length > 1 && <input type="checkbox" aria-label={`Choose: ${i.question}`} checked={picked.includes(i.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setPicked(e.target.checked ? [...picked, i.id] : picked.filter((x) => x !== i.id))} />}<span className={`tag ${i.kind === "reserved" || i.kind === "route_only" ? "seal" : i.kind === "objection" ? "rule" : "warn"}`}>{KIND_LABEL[i.kind] || humanize(i.kind)}</span>
                         <span className="small muted">{fmtTime(i.created_at)}</span></div>
-                      <div style={{ marginTop: 4 }}>{i.title}</div>
+                      <div style={{ marginTop: 4 }}>{i.together ? i.question : i.title}</div>
                       <div className="small muted">{i.packet?.subject?.display_name || i.packet?.subject_id || ""}</div>
                     </td>
                   </tr>
