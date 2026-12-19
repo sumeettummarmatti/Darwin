@@ -148,8 +148,13 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
 
     text = _strip_mentions(activity.get("text") or "")
     actor = f"human:{user['id']}"
-    decision = k.pdp.evaluate(PACK, {"text": text}, actor=actor)
-    if decision.outputs.get("refuse_in_chat"):
+    # audit=False: the policy engine would log the message itself, which may be a complaint. Log the outcome only.
+    decision = k.pdp.evaluate(PACK, {"text": text}, actor=actor, audit=False)
+    if not decision.outputs.get("refuse_in_chat"):
+        k.audit.append(AuditEntry(actor=actor, action="teams.message_checked", kind="policy", outcome="ok",
+                                  inputs={"channel": CHANNEL, "chars": len(text)}, policy_versions=[decision.pack_ref],
+                                  rule_ids=decision.rule_ids))
+    else:
         k.audit.append(AuditEntry(actor=actor, action="teams.decision_refused", kind="policy", outcome="refused",
                                   inputs={"channel": CHANNEL, "chars": len(text)}, policy_versions=[decision.pack_ref],
                                   rule_ids=decision.rule_ids))
