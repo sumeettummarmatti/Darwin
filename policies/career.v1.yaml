@@ -1,0 +1,115 @@
+# Career development (Round 2, module `career`).
+#
+# Career paths per role family, the minimum time in the current role and the skills needed for each next step,
+# and internal openings. Whether someone is ready for the next role is decided here, by rule; the AI only writes a
+# friendly explanation and a learning suggestion. Only skills a manager has confirmed count. Saying "I'm interested"
+# opens a reserved decision (career.approve_move, the reporting manager); HR then processes the move.
+#
+# The API counts which required skills a person does not yet have (a set difference over this pack's own list) and
+# passes that count in as `missing_skills`; every threshold and the verdict are decided below.
+pack: career
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Career paths, minimum months in role, required skills per step, readiness bands and internal openings.
+
+defaults:
+  current_title: null
+  months_in_role: null
+  missing_skills: null
+  skill_status: null
+
+tables:
+  # The job title on the employee record → the step it sits on.
+  title_to_step:
+    "Software Engineer":        eng_engineer
+    "QA Engineer":              eng_engineer
+    "Platform Engineer":        eng_engineer
+    "Senior Software Engineer": eng_senior
+    "Engineering Lead":         eng_lead
+    "Operations Associate":     ops_executive
+    "Travel Desk Executive":    ops_executive
+    "Travel Ops Executive":     ops_executive
+    "Travel Ops Team Lead":     ops_team_lead
+    "Operations Manager":       ops_manager
+
+  # Each step on a path: its title, family, the step after it, and what it takes to move INTO it.
+  steps:
+    eng_engineer:  { title: "Engineer",             family: engineering, next: eng_senior,    min_months: 0,  skills: [] }
+    eng_senior:    { title: "Senior Engineer",      family: engineering, next: eng_lead,      min_months: 18, skills: [system_design, code_review, cloud_basics, mentoring] }
+    eng_lead:      { title: "Engineering Lead",     family: engineering, next: null,          min_months: 24, skills: [system_design, mentoring, delivery_planning, stakeholder_management] }
+    ops_executive: { title: "Travel Ops Executive", family: operations,  next: ops_team_lead, min_months: 0,  skills: [] }
+    ops_team_lead: { title: "Travel Ops Team Lead", family: operations,  next: ops_manager,   min_months: 12, skills: [gds_booking, customer_escalations, team_rostering] }
+    ops_manager:   { title: "Operations Manager",   family: operations,  next: null,          min_months: 24, skills: [vendor_management, budgeting, people_management] }
+
+  skills:
+    system_design:          { label: "System design" }
+    code_review:            { label: "Code review" }
+    cloud_basics:           { label: "Cloud basics" }
+    mentoring:              { label: "Mentoring others" }
+    delivery_planning:      { label: "Delivery planning" }
+    stakeholder_management: { label: "Working with stakeholders" }
+    gds_booking:            { label: "GDS booking" }
+    customer_escalations:   { label: "Handling customer escalations" }
+    team_rostering:         { label: "Team rostering" }
+    vendor_management:      { label: "Vendor management" }
+    budgeting:              { label: "Budgeting" }
+    people_management:      { label: "People management" }
+
+  # Which skills count towards readiness: only those a manager has confirmed.
+  skill_counts: { confirmed: true, declared: false }
+  # "Nearly ready" means at most this many skills still to confirm (and enough time in role).
+  near_ready_skills: { default: 1 }
+
+  # Internal openings (until the recruitment module publishes open jobs, they are listed here).
+  openings:
+    OPN-ENG-SR-BLR: { title: "Senior Engineer, Booking Search", step: eng_senior,    department: ENG, location: "Bengaluru" }
+    OPN-ENG-LEAD:   { title: "Engineering Lead, Payments",      step: eng_lead,      department: ENG, location: "Gurugram" }
+    OPN-OPS-TL-HYD: { title: "Travel Ops Team Lead",            step: ops_team_lead, department: OPS, location: "Hyderabad" }
+
+derive:
+  - id: CR-001
+    name: step
+    when: "current_title != None"
+    expr: "lookup('title_to_step', current_title, 'none')"
+  - id: CR-002
+    name: on_a_path
+    when: "current_title != None"
+    expr: "step != 'none'"
+  - id: CR-003
+    name: next_step
+    when: "current_title != None"
+    expr: "get(lookup('steps', step, None), 'next', None)"
+  - id: CR-004
+    name: min_months
+    when: "current_title != None and next_step != None"
+    expr: "get(lookup('steps', next_step), 'min_months', 0)"
+  - id: CR-005
+    name: months_short
+    when: "current_title != None and next_step != None and months_in_role != None"
+    expr: "max(min_months - months_in_role, 0)"
+  - id: CR-006
+    name: readiness
+    when: "current_title != None and next_step != None and months_in_role != None and missing_skills != None"
+    expr: "'ready' if (months_short == 0 and missing_skills == 0) else ('nearly' if (months_short == 0 and missing_skills <= lookup('near_ready_skills', 'default')) else 'building')"
+  - id: CR-007
+    name: eligible
+    when: "current_title != None and next_step != None and months_in_role != None and missing_skills != None"
+    expr: "readiness == 'ready'"
+  - id: CR-008
+    name: skill_counts
+    when: "skill_status != None"
+    expr: "lookup('skill_counts', skill_status, False)"
+
+tests:
+  - { given: { current_title: "Software Engineer", months_in_role: 50, missing_skills: 1 }, expect: { step: eng_engineer, next_step: eng_senior, readiness: nearly, eligible: false }, name: "one skill away from Senior Engineer" }
+  - { given: { current_title: "Software Engineer", months_in_role: 50, missing_skills: 0 }, expect: { readiness: ready, eligible: true }, name: "all skills confirmed and enough time: ready" }
+  - { given: { current_title: "Software Engineer", months_in_role: 10, missing_skills: 0 }, expect: { readiness: building, eligible: false, months_short: 8 }, name: "skills alone are not enough: 8 more months in role" }
+  - { given: { current_title: "Software Engineer", months_in_role: 30, missing_skills: 3 }, expect: { readiness: building, eligible: false } }
+  - { given: { current_title: "Senior Software Engineer", months_in_role: 24, missing_skills: 0 }, expect: { next_step: eng_lead, min_months: 24, eligible: true } }
+  - { given: { current_title: "Travel Desk Executive", months_in_role: 14, missing_skills: 1 }, expect: { step: ops_executive, next_step: ops_team_lead, readiness: nearly } }
+  - { given: { current_title: "Travel Desk Executive", months_in_role: 6, missing_skills: 0 }, expect: { months_short: 6, eligible: false } }
+  - { given: { current_title: "Engineering Lead" }, expect: { step: eng_lead, next_step: null, on_a_path: true }, name: "the top of a path has no next step" }
+  - { given: { current_title: "Chief Executive Officer" }, expect: { on_a_path: false, next_step: null }, name: "a title with no path is not on one" }
+  - { given: { skill_status: confirmed }, expect: { skill_counts: true } }
+  - { given: { skill_status: declared }, expect: { skill_counts: false }, name: "a self-declared skill does not count until the manager confirms it" }
