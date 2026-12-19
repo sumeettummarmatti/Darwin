@@ -1,0 +1,15 @@
+skill: report.query
+version: 1
+kind: model
+description: >
+  Reads a plain-English reporting question and proposes a report spec (report, grouping, filters) chosen
+  from an allow-list. It never sees employee data and never writes SQL. Code checks the spec; the person
+  sees the checked spec and runs it.
+inputs:                       # the PII proxy strips everything else
+  - args.question             # what the person typed
+  - args.allowed              # report names, dimensions and filter codes: no people, no numbers
+outputs: { spec: object, explanation: string, confidence: number }
+model_tier: 1                 # no escalation: the person who asked confirms the spec on screen before it runs
+capabilities: [prepare]
+prompt_version: 1
+policy_tags: [reports, no_data_to_model]

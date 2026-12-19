@@ -1,0 +1,20 @@
+# Ask a reporting question in plain English. The AI proposes a report spec from an allow-list; code checks
+# it; the person sees the checked spec and decides to run it. No data and no SQL ever reach the model,
+# and this workflow changes nothing: it has no side effects at all.
+workflow: report_query
+version: 1
+service_line: reports
+description: Turn a plain-English reporting question into a checked report spec (the person runs it).
+principal: agent:report_query
+inputs:
+  question: { type: string }
+  allowed: { type: object }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 1.0
+
+steps:
+  - id: interpret
+    title: Read the question and propose a report
+    skill: report.query
+    args: { question: "{{inputs.question}}", allowed: "{{inputs.allowed}}" }
