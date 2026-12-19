@@ -21,9 +21,9 @@ Model calls in the runs below, by the model that answered: openai/gpt-oss-20b 44
 
 ## Devil's Advocate
 
-- Objections raised at runtime: 51 (rules layer 51, model layer 0)
-- Precision (upheld / resolved): 100%
-- Cost: ₹0.0249, 3% of total run cost
+- Objections: 51 (rules layer 51, model layer 0). This count includes the fault corpus below, whose defects are planted; the harness has since been fixed to count runtime objections only, and this line will change at the next Groq run
+- Precision (upheld / resolved): 4 of 4
+- Cost: ₹0.0249, all of it the two fault-corpus reviews (52 calls in total, 50 of them in the runs above)
 - Fault corpus (16 planted defects, 4 clean steps): rules caught 88%, rules + model 88%, model-only catches 0, judgement-only defects caught 0/2, false alarms 0%, model asked on 2 of 20 cases (measured trigger)
 
 ## Projection (assumed volumes)

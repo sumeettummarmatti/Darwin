@@ -107,8 +107,8 @@ def bench(profile: str = "sim", seed_value: int = 7) -> dict:
     # Who really answered: a busy provider's calls fall back to the simulator, and a reader must be able to see how many.
     answered_by = {r["model"]: r["n"] for r in k.store.query("SELECT model, COUNT(*) AS n FROM model_calls GROUP BY model ORDER BY n DESC")}
 
+    overview = metrics.overview(k)      # before the fault corpus, whose planted objections are not runtime ones
     corpus = run_corpus(k)
-    overview = metrics.overview(k)
     result = {
         "generated_by": "make bench (bench/run.py)",
         "profile": profile,
@@ -157,7 +157,7 @@ def to_markdown(r: dict) -> str:
               f"- Audit chain: {'intact' if r['audit_chain']['ok'] else 'BROKEN'}, {r['audit_chain']['checked']} entries", "",
               "## Devil's Advocate", "",
               f"- Objections raised at runtime: {pv['objections']} (rules layer {pv['by_layer']['rules']}, model layer {pv['by_layer']['model']})",
-              f"- Precision (upheld / resolved): {_pct(pv['precision'])}",
+              f"- Precision (upheld / resolved): {pv['upheld']} of {pv['resolved']}",
               f"- Cost: {_inr(pv['cost_inr'])}, {_pct(pv['overhead_share'])} of total run cost",
               f"- Fault corpus ({fc['planted']} planted defects, {fc['clean']} clean steps): rules caught {_pct(fc['catch_rate_rules'])}, "
               f"rules + model {_pct(fc['catch_rate_total'])}, model-only catches {fc['model_only_catches']}, "

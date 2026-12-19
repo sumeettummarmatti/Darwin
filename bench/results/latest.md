@@ -17,13 +17,13 @@ Model calls in the runs below, by the model that answered: sim-small-8b 43, sim-
 
 - Kernel refusals: **2** (1% of governed actions)
 - Human decisions with receipts: **68** (reserved decisions, plus any escalation a person resolved)
-- Audit chain: intact, 1424 entries
+- Audit chain: intact, 1403 entries
 
 ## Devil's Advocate
 
-- Objections raised at runtime: 52 (rules layer 52, model layer 0)
-- Precision (upheld / resolved): 100%
-- Cost: ₹0.0062, 2% of total run cost
+- Objections raised at runtime: 22 (rules layer 22, model layer 0)
+- Precision (upheld / resolved): 4 of 4
+- Cost: ₹0.0000, 0% of total run cost
 - Fault corpus (16 planted defects, 4 clean steps): rules caught 88%, rules + model 88%, model-only catches 0, judgement-only defects caught 0/2, false alarms 0%, model asked on 2 of 20 cases (measured trigger)
 
 ## Projection (assumed volumes)

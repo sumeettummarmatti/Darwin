@@ -498,40 +498,36 @@
   },
   "audit_chain": {
     "ok": true,
-    "checked": 1424,
+    "checked": 1403,
     "broken_at": null,
     "reason": null,
-    "head": "sha256:f23dec4c157c95a611728dccc87496c68986541755cd26d84cdb27b55bfab6f5"
+    "head": "sha256:92ee111ff41d1f47b526e9eb6d1803147ae9021701f198c560d0a8a9fa961e87"
   },
   "devils_advocate": {
-    "objections": 52,
+    "objections": 22,
     "by_class": {
-      "compensation_coverage": 34,
-      "duplicate_side_effect": 3,
-      "date_ordering": 5,
-      "proxy_bias": 1,
-      "pii_overreach": 3,
-      "entitlement_mismatch": 2,
-      "reserved_leakage": 2,
-      "policy_version_staleness": 2
+      "compensation_coverage": 17,
+      "duplicate_side_effect": 1,
+      "date_ordering": 3,
+      "proxy_bias": 1
     },
     "by_layer": {
-      "rules": 52,
+      "rules": 22,
       "model": 0
     },
     "resolved": 4,
     "upheld": 4,
     "precision": 1.0,
-    "cost_inr": 0.0062,
-    "overhead_share": 0.024177006886547444
+    "cost_inr": 0,
+    "overhead_share": 0.0
   },
   "models": {
     "by_tier": {
       "tier1": {
-        "calls": 45,
-        "inr": 0.148472,
-        "tokens_in": 10461,
-        "tokens_out": 4049
+        "calls": 43,
+        "inr": 0.142272,
+        "tokens_in": 9746,
+        "tokens_out": 4019
       },
       "tier2": {
         "calls": 5,
