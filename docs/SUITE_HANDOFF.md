@@ -89,6 +89,10 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
 
 ## Next
 1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
+**User's instruction, 19 December: every feature in the interactive demos must be there, and the layout should feel like
+that kind of suite.** Walk the unopened demos (core HR, performance, recruitment, onboarding, analytics, talent, employee
+experience, Studio), then build the gaps in `docs/SUITE_PARITY.md`. Layout: slim icon sidebar, home with tasks and quick
+requests, an all-apps screen. Keep our own colours, icons, artwork and wording; never clone their screens.
 2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
