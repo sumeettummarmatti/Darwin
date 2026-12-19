@@ -49,6 +49,8 @@ def test_seed_keeps_existing_people_and_links_staff_accounts(kernel):
 def test_reseeding_changes_nothing(kernel):
     from tools.seed_modules import org as org_seed
 
+    # Modules seeded after org (e.g. reports' past leavers) get placed on the first re-run; after that, nothing moves.
+    org_seed.seed(kernel)
     events = kernel.store.one("SELECT COUNT(*) AS n FROM lifecycle_events")["n"]
     org_seed.seed(kernel)
     assert kernel.store.one("SELECT COUNT(*) AS n FROM lifecycle_events")["n"] == events

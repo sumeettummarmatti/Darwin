@@ -10,13 +10,17 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { ClipboardCheck, DoorOpen, Network, TrendingUp, Upload, Users } from "lucide-react";
+import { BarChart3, Briefcase, ClipboardCheck, DoorOpen, KanbanSquare, Network, TrendingUp, Upload, Users } from "lucide-react";
+import Careers from "./pages/Careers";
 import ExitCases from "./pages/ExitCases";
 import ExitTasks from "./pages/ExitTasks";
 import OrgChart from "./pages/OrgChart";
 import People from "./pages/People";
 import PeopleImport from "./pages/PeopleImport";
 import Performance from "./pages/Performance";
+import Reports from "./pages/Reports";
+import Workforce from "./pages/Workforce";
+import Recruitment from "./pages/Recruitment";
 
 export type ModulePage = {
   id: string;
@@ -37,4 +41,11 @@ export const MODULES: ModulePage[] = [
     roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller"] },
   { id: "exit-cases", label: "Exit cases", icon: DoorOpen as ModulePage["icon"], group: "Work", component: ExitCases,
     roles: ["hr_business_partner", "hr_head", "hr_ops", "finance_controller", "legal"] },
+  { id: "reports", label: "Reports", icon: BarChart3 as ModulePage["icon"], group: "Work", component: Reports,
+    roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
+  { id: "workforce", label: "Workforce plan", icon: Users as ModulePage["icon"], group: "Work", component: Workforce,
+    roles: ["dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
+  { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare, group: "Work", component: Recruitment,
+    roles: ["talent_acquisition_lead", "hiring_manager", "dept_head", "finance_controller", "hr_head", "hr_business_partner", "reporting_manager"] },
+  { id: "careers", label: "Careers", icon: Briefcase, group: "Work", component: Careers },
 ];

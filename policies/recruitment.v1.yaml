@@ -1,0 +1,323 @@
+# Recruitment — requisition to offer. Every number a person or the platform acts on lives here:
+# stages and their SLA days, the job-related knockouts, the score each role's evidence earns,
+# interview rounds, scheduling hours, pay bands and the band-exception rule.
+#
+# Fair hiring: `prohibited_criteria` makes this pack refuse to load if any rule reads one of them.
+# The AI never scores: it extracts claims with character spans; the arithmetic below scores them.
+# A knockout never rejects anyone by itself: it flags; rejection is hire.reject_candidate, a person's decision.
+pack: recruitment
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+
+prohibited_criteria: [age, date_of_birth, gender, caste, religion, marital_status, pregnancy_or_family_status, disability,
+                      name_origin, college_tier, employment_gap, photograph]
+
+defaults:
+  check: none
+  role: unknown
+  grade: unknown
+  headcount: 0
+  # screening facts (claims the extractor found with a span; anything missing counts as not shown)
+  years_backend: 0
+  languages: []
+  production_scale: false
+  domain_travel_or_fintech: false
+  years_analytics: 0
+  sql: false
+  dashboards: false
+  # knockout answers, from the application form (the candidate's own words)
+  work_authorised_in_india: false
+  notice_days: 0
+  can_work_from_location: false
+  # offer
+  offer_ctc_inr: 0
+  band_exception_note: ""
+  # stage clock
+  stage: applied
+  days_in_stage: 0
+
+tables:
+  # The kanban columns, in order, and how long a candidate may wait in each before it shows as overdue.
+  stages:
+    applied:     { label: Applied,     sla_days: 3 }
+    screened:    { label: Screened,    sla_days: 5 }
+    shortlisted: { label: Shortlisted, sla_days: 4 }
+    interview:   { label: Interview,   sla_days: 10 }
+    offer:       { label: Offer,       sla_days: 7 }
+    hired:       { label: Hired,       sla_days: 0 }
+    closed:      { label: Closed,      sla_days: 0 }
+
+  roles:
+    backend_engineer:
+      title: Backend Engineer
+      family: engineering
+      org_unit: ENG
+      location: IN-KA
+      location_name: Bengaluru
+      summary: "Build and run the booking and payments services behind TBO's travel platform."
+    data_analyst:
+      title: Data Analyst
+      family: data
+      org_unit: DATA
+      location: IN-HR
+      location_name: Gurugram
+      summary: "Turn booking and supplier data into dashboards and answers the business uses every week."
+
+  # What the extractor looks for, per role. Descriptions are shown to the model and to people; the
+  # weights are NOT here — `weight_rule` names the derive rule below that scores the criterion.
+  criteria:
+    backend_engineer:
+      - { name: years_backend, weight_rule: w_experience, kind: number, describe: "years building backend or server-side systems" }
+      - { name: languages, weight_rule: w_skills, kind: list, describe: "programming languages used at work" }
+      - { name: production_scale, weight_rule: w_scale, kind: boolean, describe: "ran systems at large production scale (traffic, events, latency targets)" }
+      - { name: domain_travel_or_fintech, weight_rule: w_domain, kind: boolean, describe: "worked in travel, payments or fintech" }
+    data_analyst:
+      - { name: years_analytics, weight_rule: w_experience, kind: number, describe: "years in analytics or business-intelligence work" }
+      - { name: sql, weight_rule: w_skills, kind: boolean, describe: "writes SQL at work" }
+      - { name: dashboards, weight_rule: w_scale, kind: boolean, describe: "built dashboards or reports that others use" }
+      - { name: domain_travel_or_fintech, weight_rule: w_domain, kind: boolean, describe: "worked in travel, payments or fintech" }
+
+  # Lawful, job-related knockout questions on the application form. A knockout flags; a person decides.
+  knockout_questions:
+    work_authorised_in_india: { ask: "Are you legally allowed to work in India?", kind: boolean }
+    notice_days: { ask: "How many days' notice do you need to give your current employer?", kind: number }
+    can_work_from_location: { ask: "Can you work from the office location in the job post at least three days a week?", kind: boolean }
+  max_notice_days: { backend_engineer: 90, data_analyst: 60 }
+
+  interview_rounds:
+    backend_engineer:
+      - { round: tech, name: "Technical deep-dive", minutes: 60, competencies: [problem_solving, coding, system_design] }
+      - { round: design, name: "System design", minutes: 60, competencies: [system_design, trade_offs, communication] }
+      - { round: hm, name: "Hiring manager", minutes: 45, competencies: [ownership, collaboration, communication] }
+    data_analyst:
+      - { round: case, name: "Analytics case", minutes: 60, competencies: [sql, analysis, communication] }
+      - { round: hm, name: "Hiring manager", minutes: 45, competencies: [ownership, stakeholder_management, communication] }
+  competency_scale: { 1: "Not shown", 2: "Partly shown", 3: "Shown", 4: "Strongly shown" }
+
+  scheduling:
+    slots_to_offer: 3
+    day_start_hour: 10
+    day_end_hour: 18
+    search_days: 10
+    step_minutes: 30
+    working_weekdays: [0, 1, 2, 3, 4]     # Monday to Friday
+
+  screening_chat: { min_questions: 3, max_questions: 5 }
+
+  # Annual cost-to-company bands in rupees (illustrative, synthetic).
+  pay_bands:
+    L2: { min: 600000, max: 900000 }
+    L3: { min: 900000, max: 1400000 }
+    L4: { min: 1400000, max: 2200000 }
+    L5: { min: 2200000, max: 3200000 }
+  band_exception_note_min_chars: { default: 20 }
+  max_headcount_per_requisition: { default: 5 }
+
+  # Words a screening question must never touch: the prohibited criteria in plain words. The
+  # question generator's output is checked against these by code, not by asking the model nicely.
+  # A word matches whole; a word ending in * matches any word that starts with it.
+  question_never_asks:
+    default: ["age", "how old", "born", "birth*", "gender", "male", "female", "marri*", "marital", "spouse", "husband", "wife",
+              "child*", "kids", "pregnan*", "family", "families", "religio*", "caste", "disab*", "photo*", "college*",
+              "universit*", "graduat*", "gap", "gaps", "career break", "native", "mother tongue", "where are you from", "hometown"]
+  # The AI summary of answers and panel feedback must not read like a decision.
+  summary_never_says:
+    default: ["hire", "hiring recommendation", "no-hire", "no hire", "reject", "recommend", "strong yes", "strong no",
+              "not a fit", "good fit", "culture fit", "should be offered", "should not be offered", "selected", "shortlist"]
+
+  handoff:
+    onboarding_owner_role: hr_business_partner
+    employment_type: permanent
+
+derive:
+  # ── requisition ──────────────────────────────────────────────────────────
+  - id: RC-R1
+    name: role_profile
+    when: "check in ['requisition', 'role']"
+    expr: "lookup('roles', role, None)"
+  - id: RC-R2
+    name: role_criteria
+    when: "check in ['requisition', 'role']"
+    expr: "lookup('criteria', role, [])"
+  - id: RC-R3
+    name: band
+    when: "check == 'requisition'"
+    expr: "lookup('pay_bands', grade, None)"
+
+  # ── screening: knockouts (flags only) ────────────────────────────────────
+  - id: RC-K1
+    name: ko_work_authorisation
+    when: "check == 'screen'"
+    expr: "not work_authorised_in_india"
+  - id: RC-K2
+    name: ko_notice
+    when: "check == 'screen'"
+    expr: "notice_days > lookup('max_notice_days', role, 0)"
+  - id: RC-K3
+    name: ko_location
+    when: "check == 'screen'"
+    expr: "not can_work_from_location"
+  - id: RC-K4
+    name: knocked_out
+    when: "check == 'screen'"
+    expr: "ko_work_authorisation or ko_notice or ko_location"
+
+  # ── screening: score per role (arithmetic over span-backed claims) ───────
+  - id: RC-BE1
+    name: w_experience
+    when: "check == 'screen' and role == 'backend_engineer'"
+    expr: "round(0.35 * min(years_backend / 6, 1), 3)"
+  - id: RC-BE2
+    name: w_skills
+    when: "check == 'screen' and role == 'backend_engineer'"
+    expr: "0.20 if contains(languages, 'java') or contains(languages, 'go') or contains(languages, 'kotlin') or contains(languages, 'python') else 0"
+  - id: RC-BE3
+    name: w_scale
+    when: "check == 'screen' and role == 'backend_engineer'"
+    expr: "0.25 if production_scale else 0"
+  - id: RC-BE4
+    name: w_domain
+    when: "check == 'screen' and role == 'backend_engineer'"
+    expr: "0.20 if domain_travel_or_fintech else 0"
+  - id: RC-BE5
+    name: must_have_met
+    when: "check == 'screen' and role == 'backend_engineer'"
+    expr: "years_backend >= 3"
+  - id: RC-DA1
+    name: w_experience
+    when: "check == 'screen' and role == 'data_analyst'"
+    expr: "round(0.35 * min(years_analytics / 4, 1), 3)"
+  - id: RC-DA2
+    name: w_skills
+    when: "check == 'screen' and role == 'data_analyst'"
+    expr: "0.25 if sql else 0"
+  - id: RC-DA3
+    name: w_scale
+    when: "check == 'screen' and role == 'data_analyst'"
+    expr: "0.20 if dashboards else 0"
+  - id: RC-DA4
+    name: w_domain
+    when: "check == 'screen' and role == 'data_analyst'"
+    expr: "0.20 if domain_travel_or_fintech else 0"
+  - id: RC-DA5
+    name: must_have_met
+    when: "check == 'screen' and role == 'data_analyst'"
+    expr: "years_analytics >= 2 and sql"
+  - id: RC-S1
+    name: score
+    when: "check == 'screen'"
+    expr: "round(w_experience + w_skills + w_scale + w_domain, 3)"
+
+  # ── interviews ───────────────────────────────────────────────────────────
+  - id: RC-I1
+    name: rounds
+    when: "check in ['interview_plan', 'role']"
+    expr: "lookup('interview_rounds', role, [])"
+  - id: RC-I2
+    name: search_days
+    when: "check in ['interview_plan', 'role']"
+    expr: "lookup('scheduling', 'search_days')"
+
+  # ── offer ────────────────────────────────────────────────────────────────
+  - id: RC-O1
+    name: band_min
+    when: "check == 'offer'"
+    expr: "get(lookup('pay_bands', grade, None), 'min', 0)"
+  - id: RC-O2
+    name: band_max
+    when: "check == 'offer'"
+    expr: "get(lookup('pay_bands', grade, None), 'max', 0)"
+  - id: RC-O3
+    name: in_band
+    when: "check == 'offer'"
+    expr: "band_min <= offer_ctc_inr <= band_max"
+  - id: RC-O4
+    name: needs_band_exception
+    when: "check == 'offer'"
+    expr: "not in_band"
+
+  # ── stage clock ──────────────────────────────────────────────────────────
+  - id: RC-T1
+    name: sla_days
+    when: "check == 'stage_sla'"
+    expr: "get(lookup('stages', stage, None), 'sla_days', 0)"
+  - id: RC-T2
+    name: overdue
+    when: "check == 'stage_sla'"
+    expr: "sla_days > 0 and days_in_stage > sla_days"
+
+guards:
+  - id: RC-G1
+    when: "check == 'requisition'"
+    assert: "role_profile != None"
+    error: "This role has no profile in the recruitment rules yet"
+  - id: RC-G2
+    when: "check == 'requisition'"
+    assert: "band != None"
+    error: "This grade has no pay band"
+  - id: RC-G3
+    when: "check == 'requisition'"
+    assert: "1 <= headcount <= lookup('max_headcount_per_requisition', 'any')"
+    error: "Headcount must be between 1 and the per-requisition maximum"
+  - id: RC-G4
+    when: "check == 'offer'"
+    assert: "band_max > 0"
+    error: "This grade has no pay band"
+  - id: RC-G5
+    when: "check == 'offer'"
+    assert: "offer_ctc_inr > 0"
+    error: "The offer needs an annual amount"
+  - id: RC-G6
+    when: "check == 'offer'"
+    assert: "in_band or len(band_exception_note) >= lookup('band_exception_note_min_chars', 'any')"
+    error: "An offer outside the pay band needs a band-exception note explaining why"
+
+tests:
+  - name: "a requisition with a known role, grade and headcount passes"
+    given: { check: requisition, role: backend_engineer, grade: L4, headcount: 2 }
+    expect: { band: { min: 1400000, max: 2200000 } }
+  - name: "an unknown grade is refused"
+    given: { check: requisition, role: backend_engineer, grade: L9, headcount: 1 }
+    expect_error: "no pay band"
+  - name: "headcount above the maximum is refused"
+    given: { check: requisition, role: data_analyst, grade: L3, headcount: 9 }
+    expect_error: "headcount must be between"
+  - name: "strong backend applicant scores 1.0"
+    given: { check: screen, role: backend_engineer, years_backend: 7, languages: [go], production_scale: true, domain_travel_or_fintech: true,
+             work_authorised_in_india: true, notice_days: 30, can_work_from_location: true }
+    expect: { score: 1.0, must_have_met: true, knocked_out: false }
+  - name: "two years of backend work misses the must-have"
+    given: { check: screen, role: backend_engineer, years_backend: 2, work_authorised_in_india: true, notice_days: 30, can_work_from_location: true }
+    expect: { must_have_met: false, score: 0.117 }
+  - name: "a long notice period is a knockout flag, not a score"
+    given: { check: screen, role: data_analyst, years_analytics: 4, sql: true, work_authorised_in_india: true, notice_days: 90, can_work_from_location: true }
+    expect: { ko_notice: true, knocked_out: true, score: 0.6 }
+  - name: "no work authorisation is a knockout flag"
+    given: { check: screen, role: backend_engineer, years_backend: 6, work_authorised_in_india: false, can_work_from_location: true }
+    expect: { ko_work_authorisation: true, knocked_out: true }
+  - name: "analyst without SQL misses the must-have"
+    given: { check: screen, role: data_analyst, years_analytics: 5, dashboards: true, work_authorised_in_india: true, can_work_from_location: true }
+    expect: { must_have_met: false }
+  - name: "an offer inside the band needs no exception"
+    given: { check: offer, grade: L4, offer_ctc_inr: 1800000 }
+    expect: { in_band: true, needs_band_exception: false }
+  - name: "an offer outside the band without a note is refused"
+    given: { check: offer, grade: L4, offer_ctc_inr: 2600000 }
+    expect_error: "band-exception note"
+  - name: "an offer outside the band with a note passes, flagged"
+    given: { check: offer, grade: L4, offer_ctc_inr: 2600000, band_exception_note: "Competing offer at 26 lakh; scarce payments skills." }
+    expect: { in_band: false, needs_band_exception: true }
+  - name: "an offer with no grade band is refused"
+    given: { check: offer, grade: L9, offer_ctc_inr: 1000000 }
+    expect_error: "no pay band"
+  - name: "interview rounds come from the role"
+    given: { check: interview_plan, role: data_analyst }
+    expect: { rounds: [{ round: case, name: "Analytics case", minutes: 60, competencies: [sql, analysis, communication] },
+                       { round: hm, name: "Hiring manager", minutes: 45, competencies: [ownership, stakeholder_management, communication] }] }
+  - name: "a candidate waiting six days after applying is overdue"
+    given: { check: stage_sla, stage: applied, days_in_stage: 6 }
+    expect: { sla_days: 3, overdue: true }
+  - name: "hired has no clock"
+    given: { check: stage_sla, stage: hired, days_in_stage: 60 }
+    expect: { overdue: false }

@@ -556,9 +556,37 @@ Open **Performance** in the menu.
 4. Top bar: move the date **+1 day**. Back on **Exit cases** an amber row turns red, and its timeline shows one escalation per card.
 5. **Start an exit** → *Involuntary*: it waits for the HR Head, then Legal, in Approvals. Nothing happens before both say yes.
 
+## Module: Hiring pipeline, requisition to offer (30 seconds)
+
+1. **You are: Ananya Rao** (talent acquisition) → **Hiring pipeline**. Two published jobs and one requisition waiting for Finance.
+   Click **14 applicants →** on *Backend Engineer*: a kanban from Applied to Closed, ordered by the rule score.
+2. Click a **Screened** card. **Why this score** shows each point with the résumé quote it rests on (highlighted), the claims
+   code threw away ("no quote, so no evidence span"), and **What the model saw**: the name is «PERSON_1».
+   Press **Ask the AI to reject**: refused, with the reserved-list version and the history-log entry.
+3. **Shortlist for interviews**, then **Open the candidate's page**: as the candidate, pick one of three times (the whole panel
+   is free). Back on the card, the rounds are booked; press **Reschedule** and pick again: the old bookings show as
+   *Cancelled* with a receipt.
+4. The candidate in **Offer** is waiting for **Deepa Krishnan** (HR Head), then **Vikram Shah** (Finance). Try an amount
+   outside the band on a new offer: it is refused until you write a band-exception note.
+5. **Careers** (any user): apply with an `@example.net` email, answer the AI's screening chat. Its questions never touch
+   age, family, college or any other prohibited criterion; code dropped the one about "family commitments".
 ## Module: People, org chart and import (30 seconds)
 
 1. **You are: Rohan Das** (manager) → **People** → open **Rahul Menon**. You see his job, reporting line and leave, but "6 personal fields are not shown to your role".
 2. **You are: Priya Raman** (HR) → same profile. Bank account shows **Hidden** with a **Show** button. Pick a purpose, type a reason, press **Show it**: the number appears and the view is now in Rahul's **History**.
 3. **Org chart** → press **Voyagent Middle East FZ-LLC** to see only the Dubai entity; **+** opens a manager's team.
 4. **You are: Pooja Nair** (HR Ops) → **Import people** → **Try the sample**: "10 to create, 0 to update, 0 unchanged, 0 errors". Press **Import**. Try the sample again: everything is "No change".
+
+## Module: Reports (30 seconds)
+
+1. **You are: Priya Raman** (HR) → **Reports**. Headcount by department is already on screen. Click **Engineering**: the people behind the number. **CSV** downloads exactly what the table shows.
+2. Pick **Attrition**, group by **Grade**, **Run**. The L7 row says *too few to show* and won't open: groups under five people are hidden (rule RP-003 in `reports@v1`).
+3. **Ask a question**: type *leave taken in Engineering this year*. The AI only picks a report and filters; the checked choice appears in a box first. Press **Run this report**. **Save this report** keeps it in *My saved reports* (yours only).
+4. **You are: Sameer Kapoor** (Head of Engineering) → **Reports**: only Engineering and Data, and the rows behind a number have no names.
+
+## Module: Workforce plan (30 seconds)
+
+1. **You are: Sameer Kapoor** (Head of Engineering) → **Workforce plan**. Plan vs here today vs people leaving vs approved posts, the gap and what it costs a year. Engineering's gap counts the two people whose exits are in progress.
+2. The seeded request (2 × L4) waits for him: press **Ask the AI to approve**: refused and logged. Press **Approve**.
+3. **You are: Vikram Shah** (Finance) → **Workforce plan** → **Approve**. The request turns *Approved: requisition sent to recruitment*, and Engineering's *Approved posts* goes up by two while the gap shrinks.
+4. Send a new request with **Request headcount**; a double click or retry still makes one request.

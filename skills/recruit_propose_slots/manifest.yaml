@@ -1,0 +1,11 @@
+skill: recruit.propose_slots
+version: 1
+kind: deterministic
+description: >
+  Finds interview slots where the whole panel is free: every round back to back, inside the working hours
+  and weekdays in the recruitment pack, one option per day, as many options as the pack says to offer.
+  Arithmetic over the calendar's free/busy; no model. The candidate picks; nothing is booked here.
+inputs: [args.rounds, args.panel, args.busy, args.from_date]
+outputs: { options: object, count: integer }
+capabilities: [compute, schedule]
+policy_tags: [tier0, recruitment]

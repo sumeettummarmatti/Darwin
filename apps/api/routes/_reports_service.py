@@ -1,0 +1,577 @@
+"""Reports: standard reports computed from the database, each one drillable to its rows and exportable.
+
+Nothing here is a stored number. Every report is recomputed from the HR record, workflow runs, the human
+queue and the metrics module each time it is asked for, so a figure cannot drift from what happened.
+
+* The catalogue, who may look, who sees names, k_min and the approval age buckets: policies/reports.v1.yaml.
+* People are read only through `_org_dimensions` (one adapter per dimension), so the org model can replace
+  today's person attributes without touching this file.
+* A spec — from the filter builder, a saved report or "ask a question" — always passes `check_spec` first.
+
+The leading underscore keeps the route loader from treating this file as a route module.
+"""
+from __future__ import annotations
+
+import csv
+import io
+from collections import defaultdict
+from datetime import date, timedelta
+from typing import Any
+
+from apps.api.routes import _org_dimensions as org
+from core import metrics
+from core.clock import new_id, parse_ts
+from core.db import dumps, loads
+from skills.report_query.spec_check import LIST_FILTERS, check_spec
+
+PACK = "reports"
+TOO_FEW = "too few to show"
+LEAVE_AHEAD_DAYS = 90        # leave already booked for the coming weeks counts too (display window, not policy)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS reports_saved (
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, spec TEXT NOT NULL, created_at TEXT NOT NULL
+)
+"""
+
+
+class ReportError(Exception):
+    def __init__(self, message: str, status: int = 400, why: dict[str, Any] | None = None):
+        super().__init__(message)
+        self.status = status
+        self.why = why or {}
+
+
+# ── policy ──────────────────────────────────────────────────────────────────────
+
+def pack(k: Any) -> Any:
+    return k.registry.pack(PACK, k.clock.today())
+
+
+def access(k: Any, user: dict[str, Any]) -> dict[str, Any]:
+    """May this person open reports, and do they see names? Decided by the pack, per role."""
+    rules = pack(k)
+    may_view = sees_names = False
+    rule_ids: list[str] = []
+    for role in user.get("roles") or []:
+        d = rules.evaluate({"role": role})
+        may_view = may_view or bool(d.outputs.get("may_view"))
+        sees_names = sees_names or bool(d.outputs.get("sees_names"))
+        rule_ids = d.rule_ids
+    return {"may_view": may_view, "sees_names": sees_names, "pack": rules.ref, "rule_ids": rule_ids}
+
+
+def require_view(k: Any, user: dict[str, Any]) -> dict[str, Any]:
+    a = access(k, user)
+    if not a["may_view"]:
+        roles = pack(k).tables["may_view"]["roles"]
+        raise ReportError(f"Reports are for {', '.join(r.replace('_', ' ') for r in roles)}. Rule RP-004 in {a['pack']}.", 403,
+                          {"rule": "RP-004", "pack": a["pack"], "needs_roles": roles})
+    return a
+
+
+def _show_number(k: Any, report: str, group_size: int) -> bool:
+    return bool(pack(k).evaluate({"report": report, "group_size": group_size}).outputs.get("show_number"))
+
+
+# ── the people in view ──────────────────────────────────────────────────────────
+
+def _person_row(p: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "person_id": p["id"], "name": p["display_name"],
+        "department": org.dimension_of(p, "department"), "location": org.dimension_of(p, "location"),
+        "grade": org.dimension_of(p, "grade"), "status": org.status_of(p),
+        "joined": org.joined_on(p), "left": org.left_on(p),
+    }
+
+
+def people(k: Any, user: dict[str, Any], filters: dict[str, Any]) -> list[dict[str, Any]]:
+    """Employees the user may see, narrowed by department / location / grade filters."""
+    out = []
+    for p in org.employees(k):
+        if not org.in_scope(p, user):
+            continue
+        row = _person_row(p)
+        if any(filters.get(f) and row[f] not in filters[f] for f in LIST_FILTERS):
+            continue
+        out.append(row)
+    return out
+
+
+def allowed(k: Any, user: dict[str, Any]) -> dict[str, Any]:
+    """The allow-list a spec is checked against: the pack's catalogue plus the codes that exist in view."""
+    in_view = [_person_row(p) for p in org.employees(k) if org.in_scope(p, user)]
+    values = {dim: sorted({r[dim] for r in in_view if r[dim]}) for dim in LIST_FILTERS}
+    labels = {dim: {v: org.label_of(dim, v) for v in vals} for dim, vals in values.items()}
+    reports = {name: {"title": e["title"], "dimensions": list(e["dimensions"]), "filters": list(e["filters"])}
+               for name, e in pack(k).tables["reports"].items()}
+    return {"reports": reports, "values": values, "labels": labels, "today": k.clock.today()}
+
+
+def _period(k: Any, filters: dict[str, Any], ahead_days: int = 0) -> tuple[str, str]:
+    """The date range: the filters' dates, else the last twelve months (plus `ahead_days` for booked leave)."""
+    today = date.fromisoformat(k.clock.today())
+    start = filters.get("date_from") or (today.replace(day=1) - timedelta(days=334)).replace(day=1).isoformat()
+    end = filters.get("date_to") or (today + timedelta(days=ahead_days)).isoformat()
+    return start, end
+
+
+# ── running a report ────────────────────────────────────────────────────────────
+
+def run(k: Any, user: dict[str, Any], raw_spec: Any) -> dict[str, Any]:
+    """Check a spec, then compute the report. Returns columns, rows and how each row drills down."""
+    a = require_view(k, user)
+    spec, problems = check_spec(raw_spec, allowed(k, user))
+    if spec is None:
+        raise ReportError("This report spec isn't allowed: " + "; ".join(problems), 422, {"problems": problems})
+    report = spec["report"]
+    result = REPORTS[report](k, user, spec)
+    title = pack(k).tables["reports"][report]["title"]
+    return {"spec": spec, "title": title, "policy": pack(k).ref, "k_min": pack(k).evaluate({}).outputs.get("k_min"),
+            "sees_names": a["sees_names"], "as_of": k.clock.now_iso(), **result}
+
+
+def _group_label(spec: dict[str, Any], value: Any) -> str:
+    return org.label_of(spec["group_by"], value) if spec.get("group_by") else str(value)
+
+
+def _headcount(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    dim = spec["group_by"]
+    active = [p for p in people(k, user, spec["filters"]) if p["status"] == "active"]
+    counts: dict[str, int] = defaultdict(int)
+    for p in active:
+        counts[p[dim]] += 1
+    rows = [{"group": g, "label": _group_label(spec, g), "people": n} for g, n in sorted(counts.items(), key=lambda kv: -kv[1])]
+    return {"columns": [["label", _dim_title(dim)], ["people", "People"]], "chart": "people", "rows": rows,
+            "total": {"label": "Total", "people": len(active)}, "note": "People currently employed (not counting joiners who haven't started)."}
+
+
+def _movements(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    start, end = _period(k, spec["filters"])
+    months: dict[str, dict[str, int]] = {}
+    cursor = date.fromisoformat(start).replace(day=1)
+    while cursor.isoformat() <= end:
+        months[cursor.isoformat()[:7]] = {"joiners": 0, "leavers": 0}
+        cursor = (cursor + timedelta(days=32)).replace(day=1)
+    for p in people(k, user, spec["filters"]):
+        if p["joined"] and start <= p["joined"] <= end and p["status"] != "pre_joining":
+            months[p["joined"][:7]]["joiners"] += 1
+        if p["left"] and start <= p["left"] <= end:
+            months[p["left"][:7]]["leavers"] += 1
+    rows = [{"group": m, "label": _month_label(m), **v} for m, v in months.items()]
+    return {"columns": [["label", "Month"], ["joiners", "Joiners"], ["leavers", "Leavers"]], "chart": "joiners", "rows": rows,
+            "total": {"label": "Total", "joiners": sum(r["joiners"] for r in rows), "leavers": sum(r["leavers"] for r in rows)},
+            "note": f"From {start} to {end}."}
+
+
+def _attrition(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    dim = spec["group_by"]
+    start, end = _period(k, spec["filters"])
+    groups: dict[str, dict[str, int]] = defaultdict(lambda: {"at_start": 0, "leavers": 0})
+    for p in people(k, user, spec["filters"]):
+        if p["joined"] and p["joined"] <= start and (not p["left"] or p["left"] >= start):
+            groups[p[dim]]["at_start"] += 1
+        if p["left"] and start <= p["left"] <= end:
+            groups[p[dim]]["leavers"] += 1
+    rows = []
+    for g, v in sorted(groups.items(), key=lambda kv: str(kv[0])):
+        shown = _show_number(k, "attrition", max(v["at_start"], v["leavers"]))
+        pct = round(100 * v["leavers"] / v["at_start"], 1) if v["at_start"] else None
+        rows.append({"group": g, "label": _group_label(spec, g), "suppressed": not shown,
+                     "at_start": v["at_start"] if shown else TOO_FEW, "leavers": v["leavers"] if shown else TOO_FEW,
+                     "attrition_pct": pct if shown else TOO_FEW})
+    at_start = sum(v["at_start"] for v in groups.values())
+    leavers = sum(v["leavers"] for v in groups.values())
+    total_shown = _show_number(k, "attrition", max(at_start, leavers))
+    total = {"label": "All", "at_start": at_start if total_shown else TOO_FEW, "leavers": leavers if total_shown else TOO_FEW,
+             "attrition_pct": (round(100 * leavers / at_start, 1) if at_start else None) if total_shown else TOO_FEW}
+    return {"columns": [["label", _dim_title(dim)], ["at_start", f"People on {start}"], ["leavers", "Left since"],
+                        ["attrition_pct", "Attrition %"]],
+            "chart": "attrition_pct", "rows": rows, "total": total,
+            "note": f"Leavers between {start} and {end} as a share of the people employed on {start}. "
+                    "Groups smaller than the minimum show \"too few to show\" and can't be opened."}
+
+
+def _leave_bookings(k: Any) -> list[dict[str, Any]]:
+    runs = k.store.query("SELECT r.id, r.subject, r.inputs, s.finished_at FROM workflow_runs r JOIN step_runs s "
+                         "ON s.run_id=r.id AND s.step_id='book_leave' WHERE r.workflow='leave' AND s.status='done'")
+    out = []
+    for r in runs:
+        inputs = loads(r["inputs"], {})
+        out.append({"run_id": r["id"], "person_id": r["subject"], "leave_type": inputs.get("leave_type"),
+                    "days": float(inputs.get("days") or 0), "start_date": inputs.get("start_date")})
+    return out
+
+
+def _leave_usage(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    dim = spec["group_by"]
+    start, end = _period(k, spec["filters"], LEAVE_AHEAD_DAYS)
+    in_view = {p["person_id"]: p for p in people(k, user, spec["filters"]) if p["status"] != "pre_joining"}
+    group_people: dict[str, set] = defaultdict(set)
+    for p in in_view.values():
+        group_people[p[dim]].add(p["person_id"])
+    days: dict[str, float] = defaultdict(float)
+    takers: dict[str, set] = defaultdict(set)
+    for b in _leave_bookings(k):
+        p = in_view.get(b["person_id"])
+        if p and b["start_date"] and start <= b["start_date"] <= end:
+            days[p[dim]] += b["days"]
+            takers[p[dim]].add(p["person_id"])
+    rows = []
+    for g in sorted(group_people, key=str):
+        shown = _show_number(k, "leave_usage", len(group_people[g]))
+        rows.append({"group": g, "label": _group_label(spec, g), "suppressed": not shown,
+                     "people": len(group_people[g]),
+                     "days": round(days[g], 1) if shown else TOO_FEW,
+                     "days_per_person": round(days[g] / len(group_people[g]), 2) if shown else TOO_FEW})
+    n = sum(len(s) for s in group_people.values())
+    total_days = round(sum(days.values()), 1)
+    total_shown = _show_number(k, "leave_usage", n)
+    return {"columns": [["label", _dim_title(dim)], ["people", "People"], ["days", "Days of leave booked"],
+                        ["days_per_person", "Days per person"]],
+            "chart": "days", "rows": rows,
+            "total": {"label": "All", "people": n, "days": total_days if total_shown else TOO_FEW,
+                      "days_per_person": (round(total_days / n, 2) if n else 0) if total_shown else TOO_FEW},
+            "note": f"Leave booked through HR Autopilot starting between {start} and {end}."}
+
+
+def _exit_cases(k: Any) -> list[dict[str, Any]]:
+    from apps.api.routes import _exit_v2_service as exit_svc   # the exit module's own view of its cases
+
+    return exit_svc.list_cases(k)
+
+
+FNF_WORDS = {"on_time": "On time", "breached": "Late", "amber": "Due soon", "not_started": "Before last day", "ended": "Stopped"}
+
+
+def _fnf_outcome(c: dict[str, Any]) -> str:
+    if c["fnf_done"]:
+        return "signed_on_time" if c["fnf_status"] == "on_time" else "signed_late"
+    return {"breached": "open_late", "amber": "open_due_soon"}.get(c["fnf_status"], "open_not_due" if not c["ended"] else "stopped")
+
+
+FNF_OUTCOMES = {"signed_on_time": "Signed on time", "signed_late": "Signed late", "open_late": "Open and late",
+                "open_due_soon": "Open, due soon", "open_not_due": "Open, not due yet", "stopped": "Stopped"}
+
+
+def _fnf_rows(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    start, end = _period(k, spec["filters"])
+    in_view = {p["person_id"]: p for p in people(k, user, spec["filters"])}
+    out = []
+    for c in _exit_cases(k):
+        p = in_view.get(c["person_id"])
+        lwd = c.get("last_working_day")
+        if p is None or (lwd and not start <= lwd <= end):
+            continue
+        out.append({**c, "_person": p, "_outcome": _fnf_outcome(c)})
+    return out
+
+
+def _exit_fnf(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    cases = _fnf_rows(k, user, spec)
+    counts: dict[str, int] = defaultdict(int)
+    for c in cases:
+        counts[c["_outcome"]] += 1
+    rows = [{"group": key, "label": label, "cases": counts[key]} for key, label in FNF_OUTCOMES.items()]
+    signed = counts["signed_on_time"] + counts["signed_late"]
+    from apps.api.routes import _exit_v2_service as exit_svc
+    target = exit_svc.pack(k).tables["fnf_target_days"]["default"]
+    return {"columns": [["label", "F&F"], ["cases", "Exits"]], "chart": "cases", "rows": rows,
+            "total": {"label": "All exits", "cases": len(cases)},
+            "headline": {"on_time_pct": round(100 * counts["signed_on_time"] / signed) if signed else None, "signed": signed,
+                         "target_days": target},
+            "note": f"Final settlement is due {target} days after the last working day (from the exit clearance policy)."}
+
+
+def _onboarding_rows(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    start, end = _period(k, spec["filters"])
+    in_view = {p["person_id"]: p for p in people(k, user, spec["filters"])}
+    runs = k.store.query("SELECT r.id, r.subject, r.created_at, s.finished_at FROM workflow_runs r JOIN step_runs s "
+                         "ON s.run_id=r.id AND s.step_id='record_ready' WHERE r.workflow='onboarding' AND s.status='done'")
+    out = []
+    for r in runs:
+        p = in_view.get(r["subject"])
+        if p is None or not start <= r["finished_at"][:10] <= end:
+            continue
+        hours = (parse_ts(r["finished_at"]) - parse_ts(r["created_at"])).total_seconds() / 3600
+        out.append({"run_id": r["id"], "_person": p, "started": r["created_at"], "ready": r["finished_at"],
+                    "hours": round(hours, 1), "joining": p["joined"],
+                    "ready_before_joining": bool(p["joined"] and r["finished_at"][:10] <= p["joined"])})
+    return out
+
+
+def _onboarding_time(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    dim = spec["group_by"]
+    runs = _onboarding_rows(k, user, spec)
+    groups: dict[str, list] = defaultdict(list)
+    for r in runs:
+        groups[r["_person"][dim]].append(r)
+    rows = [{"group": g, "label": _group_label(spec, g), "joiners": len(rs),
+             "avg_hours": round(sum(r["hours"] for r in rs) / len(rs), 1),
+             "ready_before_joining": sum(1 for r in rs if r["ready_before_joining"])} for g, rs in sorted(groups.items(), key=lambda kv: str(kv[0]))]
+    return {"columns": [["label", _dim_title(dim)], ["joiners", "Joiners"], ["avg_hours", "Average hours to all systems ready"],
+                        ["ready_before_joining", "Ready before day one"]],
+            "chart": "avg_hours", "rows": rows,
+            "total": {"label": "All", "joiners": len(runs),
+                      "avg_hours": round(sum(r["hours"] for r in runs) / len(runs), 1) if runs else None,
+                      "ready_before_joining": sum(1 for r in runs if r["ready_before_joining"])},
+            "note": "From the start of onboarding to the step that marks every system ready (laptop, access, accounts, payroll)."}
+
+
+AGE_LABELS = {"under_a_day": "Under a day", "one_to_three_days": "1 to 3 days", "three_to_seven_days": "3 to 7 days",
+              "over_a_week": "Over a week"}
+
+
+def _approval_rows(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
+    now = k.clock.now()
+    rules = pack(k)
+    in_view = {p.get("id") for p in org.employees(k) if org.in_scope(p, user)}
+    out = []
+    for item in k.queue.list("open", limit=100000):
+        subject = None
+        if item.get("run_id"):
+            subject = k.store.one("SELECT subject FROM workflow_runs WHERE id=?", (item["run_id"],))
+            subject = subject and subject["subject"]
+        everyone = "*" in (user.get("org_units") or [])
+        if not everyone and subject not in in_view:      # a department head sees only their own people's items
+            continue
+        hours = (now - parse_ts(item["created_at"])).total_seconds() / 3600
+        bucket = rules.evaluate({"age_hours": hours}).outputs["age_bucket"]
+        out.append({"item": item, "hours": round(hours, 1), "bucket": bucket})
+    return out
+
+
+def _open_approvals(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    items = _approval_rows(k, user)
+    counts: dict[str, int] = defaultdict(int)
+    for i in items:
+        counts[i["bucket"]] += 1
+    rows = [{"group": b, "label": label, "waiting": counts[b]} for b, label in AGE_LABELS.items()]
+    return {"columns": [["label", "Waiting for"], ["waiting", "Open items"]], "chart": "waiting", "rows": rows,
+            "total": {"label": "All open", "waiting": len(items)},
+            "note": "Every decision or task waiting for a person, by how long it has waited."}
+
+
+def _automation_cost(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    wf = metrics.overview(k)["workflows"]
+    spent = {r["workflow"]: r["c"] for r in k.store.query("SELECT workflow, COALESCE(SUM(cost_inr),0) AS c FROM workflow_runs GROUP BY workflow")}
+    rows = []
+    for name, m in sorted(wf.items(), key=lambda kv: -kv[1]["runs"]):
+        if not m["runs"]:
+            continue
+        rows.append({"group": name, "label": name.replace("_", " ").capitalize(), "about": m["description"], "runs": m["runs"],
+                     "automation_pct": round(100 * m["automation_rate"], 1) if m["automation_rate"] is not None else None,
+                     "cost_per_run_inr": round(m["cost_mean"], 4) if m["cost_mean"] is not None else None,
+                     "total_cost_inr": round(spent.get(name, 0.0), 4)})
+    return {"columns": [["label", "Process"], ["runs", "Runs"], ["automation_pct", "Steps done without a person %"],
+                        ["cost_per_run_inr", "₹ per completed run"], ["total_cost_inr", "₹ spent"]],
+            "chart": "automation_pct", "rows": rows,
+            "total": {"label": "All", "runs": sum(r["runs"] for r in rows), "total_cost_inr": round(sum(r["total_cost_inr"] for r in rows), 4)},
+            "note": "Measured from workflow runs (the same numbers as the Overview page)."}
+
+
+REPORTS = {"headcount": _headcount, "movements": _movements, "attrition": _attrition, "leave_usage": _leave_usage,
+           "exit_fnf": _exit_fnf, "onboarding_time": _onboarding_time, "open_approvals": _open_approvals,
+           "automation_cost": _automation_cost}
+
+
+def _dim_title(dim: str | None) -> str:
+    return {"department": "Department", "location": "Location", "grade": "Grade"}.get(dim or "", "Group")
+
+
+def _month_label(month: str) -> str:
+    return date.fromisoformat(month + "-01").strftime("%b %Y")
+
+
+# ── drill down: the rows behind a number ────────────────────────────────────────
+
+def drill(k: Any, user: dict[str, Any], raw_spec: Any, group: str | None) -> dict[str, Any]:
+    """The rows behind one row of a report (or all rows when group is None). Names only for HR roles;
+    a suppressed group cannot be opened at all."""
+    report = run(k, user, raw_spec)
+    spec = report["spec"]
+    if group is not None:
+        match = next((r for r in report["rows"] if str(r["group"]) == group), None)
+        if match is None:
+            raise ReportError("That row isn't in this report.", 404)
+        if match.get("suppressed"):
+            raise ReportError("This group is too small to show who is in it (small-group rule RP-003 in "
+                              f"{report['policy']}).", 403, {"rule": "RP-003", "pack": report["policy"]})
+    elif any(r.get("suppressed") for r in report["rows"]):
+        raise ReportError("Some groups in this report are too small to list; open one group at a time.", 403,
+                          {"rule": "RP-003", "pack": report["policy"]})
+    columns, rows = DRILLS[spec["report"]](k, user, spec, group)
+    if not report["sees_names"]:
+        masked = set(pack(k).tables["masked_columns"]["columns"])
+        columns = [c for c in columns if c[0] not in masked]
+        rows = [{key: v for key, v in r.items() if key not in masked} for r in rows]
+    return {"spec": spec, "title": report["title"], "group": group,
+            "group_label": next((r["label"] for r in report["rows"] if str(r["group"]) == group), "All") if group else "All",
+            "columns": columns, "rows": rows, "names_hidden": not report["sees_names"], "policy": report["policy"]}
+
+
+PERSON_COLUMNS = [["name", "Name"], ["department", "Department"], ["location", "Location"], ["grade", "Grade"]]
+
+
+def _person_cells(p: dict[str, Any]) -> dict[str, Any]:
+    return {"name": p["name"], "department": org.label_of("department", p["department"]),
+            "location": org.label_of("location", p["location"]), "grade": p["grade"]}
+
+
+def _in_group(spec: dict[str, Any], p: dict[str, Any], group: str | None) -> bool:
+    return group is None or str(p[spec["group_by"]]) == group
+
+
+def _drill_headcount(k, user, spec, group):
+    rows = [{**_person_cells(p), "joined": p["joined"]} for p in people(k, user, spec["filters"])
+            if p["status"] == "active" and _in_group(spec, p, group)]
+    return PERSON_COLUMNS + [["joined", "Joined"]], sorted(rows, key=lambda r: (r["department"], r["name"]))
+
+
+def _drill_movements(k, user, spec, group):
+    start, end = _period(k, spec["filters"])
+    rows = []
+    for p in people(k, user, spec["filters"]):
+        if p["joined"] and start <= p["joined"] <= end and p["status"] != "pre_joining" and (group is None or p["joined"][:7] == group):
+            rows.append({**_person_cells(p), "event": "Joined", "date": p["joined"]})
+        if p["left"] and start <= p["left"] <= end and (group is None or p["left"][:7] == group):
+            rows.append({**_person_cells(p), "event": "Left", "date": p["left"]})
+    return PERSON_COLUMNS + [["event", "What happened"], ["date", "Date"]], sorted(rows, key=lambda r: r["date"])
+
+
+def _drill_attrition(k, user, spec, group):
+    start, end = _period(k, spec["filters"])
+    rows = [{**_person_cells(p), "joined": p["joined"], "left": p["left"]} for p in people(k, user, spec["filters"])
+            if p["left"] and start <= p["left"] <= end and _in_group(spec, p, group)]
+    return PERSON_COLUMNS + [["joined", "Joined"], ["left", "Left"]], sorted(rows, key=lambda r: r["left"])
+
+
+def _drill_leave(k, user, spec, group):
+    start, end = _period(k, spec["filters"], LEAVE_AHEAD_DAYS)
+    in_view = {p["person_id"]: p for p in people(k, user, spec["filters"])}
+    rows = []
+    for b in _leave_bookings(k):
+        p = in_view.get(b["person_id"])
+        if p and b["start_date"] and start <= b["start_date"] <= end and _in_group(spec, p, group):
+            rows.append({**_person_cells(p), "leave_type": (b["leave_type"] or "").capitalize(), "days": b["days"], "from": b["start_date"]})
+    return PERSON_COLUMNS + [["leave_type", "Leave"], ["days", "Days"], ["from", "From"]], sorted(rows, key=lambda r: r["from"])
+
+
+def _drill_fnf(k, user, spec, group):
+    rows = [{**_person_cells(c["_person"]), "outcome": FNF_OUTCOMES[c["_outcome"]], "last_working_day": c["last_working_day"],
+             "fnf_due_on": c["fnf_due_on"], "fnf_signed_on": c["fnf_signed_on"], "stage": c["stage"]}
+            for c in _fnf_rows(k, user, spec) if group is None or c["_outcome"] == group]
+    return PERSON_COLUMNS + [["outcome", "F&F"], ["last_working_day", "Last day"], ["fnf_due_on", "Due"],
+                             ["fnf_signed_on", "Signed"], ["stage", "Where it is"]], rows
+
+
+def _drill_onboarding(k, user, spec, group):
+    rows = [{**_person_cells(r["_person"]), "started": r["started"][:16].replace("T", " "), "ready": r["ready"][:16].replace("T", " "),
+             "hours": r["hours"], "joining": r["joining"]}
+            for r in _onboarding_rows(k, user, spec) if _in_group(spec, r["_person"], group)]
+    return PERSON_COLUMNS + [["started", "Started"], ["ready", "All systems ready"], ["hours", "Hours"], ["joining", "Joining date"]], rows
+
+
+def _drill_approvals(k, user, spec, group):
+    rows = [{"title": i["item"]["title"], "waiting_for": ", ".join(r.replace("_", " ") for r in i["item"]["approver_roles"]),
+             "since": i["item"]["created_at"][:16].replace("T", " "), "hours": i["hours"], "age": AGE_LABELS[i["bucket"]]}
+            for i in _approval_rows(k, user) if group is None or i["bucket"] == group]
+    return [["title", "What"], ["waiting_for", "Waiting for"], ["since", "Since"], ["hours", "Hours waiting"], ["age", "Age"]], \
+        sorted(rows, key=lambda r: -r["hours"])
+
+
+def _drill_automation(k, user, spec, group):
+    where, params = ("WHERE workflow=?", (group,)) if group else ("", ())
+    runs = k.store.query(f"SELECT id, workflow, status, cost_inr, created_at FROM workflow_runs {where} ORDER BY created_at DESC LIMIT 500", params)
+    human = {r["run_id"]: r["n"] for r in k.store.query("SELECT run_id, SUM(human_touch) AS n FROM step_runs GROUP BY run_id")}
+    rows = [{"process": r["workflow"], "status": r["status"], "started": r["created_at"][:16].replace("T", " "),
+             "steps_by_a_person": human.get(r["id"]) or 0, "cost_inr": round(r["cost_inr"], 5)} for r in runs]
+    return [["process", "Process"], ["status", "Status"], ["started", "Started"], ["steps_by_a_person", "Steps a person did"],
+            ["cost_inr", "₹"]], rows
+
+
+DRILLS = {"headcount": _drill_headcount, "movements": _drill_movements, "attrition": _drill_attrition, "leave_usage": _drill_leave,
+          "exit_fnf": _drill_fnf, "onboarding_time": _drill_onboarding, "open_approvals": _drill_approvals,
+          "automation_cost": _drill_automation}
+
+
+# ── CSV ─────────────────────────────────────────────────────────────────────────
+
+def to_csv(columns: list[list[str]], rows: list[dict[str, Any]], total: dict[str, Any] | None = None) -> str:
+    """The same columns and values as the screen. A cell never starts a spreadsheet formula."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([title for _, title in columns])
+    for r in rows + ([total] if total else []):
+        writer.writerow([_cell(r.get(key)) for key, _ in columns])
+    return buf.getvalue()
+
+
+def _cell(value: Any) -> str:
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+
+
+# ── saved reports (per user) ────────────────────────────────────────────────────
+
+def _ensure(k: Any) -> None:
+    with k.store.tx() as conn:
+        conn.execute(SCHEMA)
+
+
+def saved(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
+    _ensure(k)
+    rows = k.store.query("SELECT * FROM reports_saved WHERE user_id=? ORDER BY created_at, id", (user["id"],))
+    return [{**r, "spec": loads(r["spec"], {})} for r in rows]
+
+
+def save(k: Any, user: dict[str, Any], name: str, raw_spec: Any) -> dict[str, Any]:
+    require_view(k, user)
+    spec, problems = check_spec(raw_spec, allowed(k, user))
+    if spec is None:
+        raise ReportError("Can't save a spec that isn't allowed: " + "; ".join(problems), 422)
+    name = (name or "").strip()[:80] or pack(k).tables["reports"][spec["report"]]["title"]
+    _ensure(k)
+    existing = k.store.one("SELECT * FROM reports_saved WHERE user_id=? AND name=?", (user["id"], name))
+    if existing:                                                      # saving twice under one name updates it
+        with k.store.tx() as conn:
+            conn.execute("UPDATE reports_saved SET spec=? WHERE id=?", (dumps(spec), existing["id"]))
+        return {**existing, "spec": spec}
+    row = {"id": new_id("RPT"), "user_id": user["id"], "name": name, "spec": spec, "created_at": k.clock.now_iso()}
+    with k.store.tx() as conn:
+        conn.execute("INSERT INTO reports_saved (id, user_id, name, spec, created_at) VALUES (?,?,?,?,?)",
+                     (row["id"], row["user_id"], row["name"], dumps(spec), row["created_at"]))
+    return row
+
+
+def delete_saved(k: Any, user: dict[str, Any], saved_id: str) -> dict[str, Any]:
+    _ensure(k)
+    with k.store.tx() as conn:
+        n = conn.execute("DELETE FROM reports_saved WHERE id=? AND user_id=?", (saved_id, user["id"])).rowcount
+    return {"deleted": bool(n)}
+
+
+# ── ask a question ──────────────────────────────────────────────────────────────
+
+def ask(k: Any, user: dict[str, Any], question: str) -> dict[str, Any]:
+    """The small model proposes a spec (workflow report_query); code checks it; nothing runs yet."""
+    require_view(k, user)
+    question = (question or "").strip()[:300]
+    if not question:
+        raise ReportError("Type a question first.", 422)
+    allow = allowed(k, user)
+    run_id = k.orchestrator.start("report_query", subject_id=None, principal=k.principal(user["id"]),
+                                  inputs={"question": question, "allowed": allow})
+    run_row = k.orchestrator.run(run_id)
+    step = k.orchestrator.steps(run_id)["interpret"]
+    if step["status"] != "done":
+        reason = "Automatic answers are paused by a safety switch." if step["status"] == "paused" else \
+            "The AI couldn't turn that into a report."
+        return {"run_id": run_id, "accepted": False, "spec": None, "problems": [reason + " Pick the report and filters yourself below."],
+                "explanation": "", "cost_inr": run_row["cost_inr"], "tier": step["tier"]}
+    out = step["outputs"] or {}
+    # Checked again here, against the allow-list as it is now: the API never runs an unchecked spec.
+    spec, problems = check_spec(out.get("proposed"), allow)
+    return {"run_id": run_id, "question": question, "accepted": spec is not None, "spec": spec, "problems": problems,
+            "proposed": out.get("proposed"), "explanation": out.get("explanation"), "confidence": out.get("confidence"),
+            "cost_inr": run_row["cost_inr"], "tier": step["tier"]}
