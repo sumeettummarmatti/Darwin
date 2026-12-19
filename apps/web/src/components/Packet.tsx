@@ -77,9 +77,10 @@ export const KIND_LABEL: Record<string, string> = {
 };
 const role = (r: string) => humanize(r).toLowerCase().replace(/\bhr\b/g, "HR");
 
-/** For an item with an approval chain (policies/approval_chains): the named people of the next step, or any holder
- * of its role when it names nobody, and never the person the request is about. The kernel enforces the same rule. */
+/** For an item with an approval chain (policies/approval_chains): the API's answer when it gave one, else the named
+ * people of the next step, or any holder of its role when it names nobody, and never the person it is about. */
 export function chainCanDecide(item: any, user: { id: string; roles: string[] }): boolean {
+  if (typeof item.can_decide === "boolean") return item.can_decide;
   const chain = item.packet?.approver_chain;
   if (!chain) return false;
   if ((chain.excluded_users || []).includes(user.id)) return false;
@@ -103,7 +104,13 @@ export function Packet({ item, onDecided }: { item: any; onDecided?: (result: an
   const nextRole: string | null = approvals.length > 0 ? item.approver_roles[approvals.length] ?? null : null;
   const chain = p.approver_chain;
   const nextStep = chain ? chain.steps[approvals.length] : null;
-  const canDecide = chain ? chainCanDecide(item, user) : nextRole ? user.roles.includes(nextRole) : (item.approver_roles || []).some((r: string) => user.roles.includes(r));
+  // The API says who may decide (roles, approval chain, the person a task is addressed to, and
+  // policies/decision_options); the local guess is only a fallback for a list that was not personalised.
+  const canDecide = typeof item.can_decide === "boolean" ? item.can_decide
+    : chain ? chainCanDecide(item, user) : nextRole ? user.roles.includes(nextRole) : (item.approver_roles || []).some((r: string) => user.roles.includes(r));
+  // Which decisions this item offers comes from policies/decision_options via the API, never from this file.
+  const allowed: string[] | null = item.decision_options?.options ?? null;
+  const buttons = (OPTIONS[item.kind] || OPTIONS.reserved).filter((o) => !allowed || allowed.includes(o.decision));
   const whoDecides = chain
     ? chain.steps.map((s: any) => (s.names.length ? s.names.join(" or ") : `any ${role(s.role)}`)).join(", then ")
     : (item.approver_roles || []).map(role).join(sequential ? ", then " : " or ");
@@ -186,13 +193,20 @@ export function Packet({ item, onDecided }: { item: any; onDecided?: (result: an
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. checked with the manager" />
           </label>
           <div className="row">
-            {(OPTIONS[item.kind] || OPTIONS.reserved).map((o) => (
+            {buttons.map((o) => (
               <button key={o.decision} className={`btn ${o.kind || ""}`} disabled={busy || !canDecide} onClick={() => decide(o.decision)}>{o.label}</button>
             ))}
             <span className="spacer" />
             {item.kind === "reserved" && <button className="btn ghost small" onClick={agentTries}>Let the AI try to approve</button>}
           </div>
-          {!canDecide && <div className="small muted">{nextStep
+          {item.decision_options?.screen && (
+            <div className="small muted">
+              This is usually done on the <b>{item.decision_options.screen}</b> screen.
+              {item.decision_options.refusal ? ` ${item.decision_options.refusal}.` : ""}
+            </div>
+          )}
+          {!canDecide && item.decide_refusal && <div className="small muted">{item.decide_refusal}. Change "You are" at the top.</div>}
+          {!canDecide && !item.decide_refusal && <div className="small muted">{nextStep
             ? `This step is for ${nextStep.names.length ? nextStep.names.join(" or ") : `any ${role(nextStep.role)}`}${(chain.excluded_users || []).includes(user.id) ? ". Nobody approves their own request" : ""}.`
             : `Only the ${nextRole ? role(nextRole) : item.approver_roles.map(role).join(" or ")} can decide this.`} Change "You are" at the top.</div>}
           {p.clauses?.length > 0 && (

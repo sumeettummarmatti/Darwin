@@ -20,7 +20,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from apps.api import auth
-from core import config, intents, metrics
+from core import config, intents, metrics, org
+from core.approvals import step_check
+from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
 from core.db import loads
 from core.kernel import Kernel
@@ -222,8 +224,9 @@ def list_runs(workflow: str | None = None, status: str | None = None, limit: int
 
 
 @app.get("/api/runs/{run_id}")
-def get_run(run_id: str) -> dict[str, Any]:
+def get_run(run_id: str, request: Request) -> dict[str, Any]:
     k = K()
+    me = _me(request)
     run = k.orchestrator.run(run_id)
     wf = k.registry.workflow(run["workflow"], run["version"])
     steps = k.orchestrator.steps(run_id)
@@ -234,7 +237,7 @@ def get_run(run_id: str) -> dict[str, Any]:
         "subject": {"id": subject["id"], "display_name": subject["display_name"], **{x: subject["attrs"].get(x) for x in ("grade", "role_title", "org_unit", "location")}} if subject else None,
         "steps": [{**defs[sid], **s} for sid, s in steps.items()],
         "audit": k.audit.for_run(run_id),
-        "queue": [i for i in k.queue.list(None) if i["run_id"] == run_id],
+        "queue": [_annotate(k, i, me) for i in k.queue.list(None) if i["run_id"] == run_id],
         "model_calls": k.store.query("SELECT id, step_id, skill, tier, model, tokens_in, tokens_out, inr, escalation_reason, at FROM model_calls WHERE run_id=? ORDER BY at", (run_id,)),
         "objections": [{**o, "evidence": loads(o["evidence"], [])} for o in k.store.query("SELECT * FROM objections WHERE run_id=? ORDER BY at", (run_id,))],
         "workflow": {"ref": wf.ref, "budget_inr_per_run": wf.budget_inr_per_run},
@@ -258,6 +261,95 @@ def compensate(run_id: str, body: dict[str, Any] = Body(default={})) -> dict[str
 
 
 # ── human queue and receipts ──────────────────────────────────────────────────
+#
+# Who may decide a queue item, and which decisions the generic queue may record. The kernel
+# (core/queue.py) enforces roles, approval chains and `assignee_person`; this layer adds what
+# policies/decision_options says per reserved action, and tells the console the same answer the
+# decide route will give, so a screen only offers Decide to people the queue will accept.
+
+DECISION_OPTIONS = "decision_options"
+
+
+def _decision_options(k: Kernel, item: dict[str, Any]) -> dict[str, Any] | None:
+    """What policies/decision_options says about a reserved item; ``None`` for other kinds of item."""
+    if item["kind"] != "reserved" or not item.get("action"):
+        return None
+    pack = k.registry.pack(DECISION_OPTIONS, k.clock.today())
+    decision = pack.evaluate({"action": item["action"]})
+    return {**decision.outputs, "pack": pack.ref, "rule_ids": decision.rule_ids}
+
+
+def _next_step(k: Kernel, item: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """(roles that may take the next approval, people an approval chain names for it)."""
+    done = len(item["approvals"])
+    chain = item["packet"].get("approver_chain")
+    if chain:
+        step = chain["steps"][done]
+        return [step["role"]], step.get("users") or []
+    entry = k.queue.registry.entries.get(item.get("action") or "") if item["kind"] == "reserved" else None
+    if entry is not None and entry.mode == "sequential":
+        return [item["approver_roles"][done]], []
+    return item["approver_roles"], []
+
+
+def _manager_refusal(k: Kernel, item: dict[str, Any], options: dict[str, Any] | None, user_id: str) -> str | None:
+    """On the pack's `own_manager_role` step, "any manager" is not enough: it must be the employee's own.
+    People named by an approval chain are already the right ones, and the kernel holds the step to them."""
+    role = (options or {}).get("own_manager_role")
+    roles, named = _next_step(k, item)
+    if not role or role not in roles or named:
+        return None
+    subject = k.orchestrator.run(item["run_id"])["subject"] if item.get("run_id") else None
+    user = next(u for u in k.users() if u["id"] == user_id)
+    me = org.person_for_user(k, user)
+    if not subject or not me or org.manager_of(k, subject) != me:
+        return "Only this person's own reporting manager can decide this"
+    return None
+
+
+def _decide_refusal(k: Kernel, item: dict[str, Any], options: dict[str, Any] | None, user_id: str) -> str | None:
+    """Why this person may not decide this item; ``None`` when the queue will accept them.
+    Mirrors HumanQueue.decide (assignee, approval chain, roles), plus the decision_options pack."""
+    if item["status"] != "open":
+        return f"This is already {item['status']}"
+    who = k.principal(user_id)
+    assignee = item["packet"].get("assignee_person")
+    if assignee and who.person_id != assignee:
+        return "This task is addressed to another person"
+    chain = item["packet"].get("approver_chain")
+    if chain:
+        refusal = step_check(chain, len(item["approvals"]), who.id, who.roles)
+        if refusal:
+            return (refusal[0].upper() + refusal[1:]).replace("_", " ")
+    else:
+        roles, _ = _next_step(k, item)
+        if roles and not set(roles) & set(who.roles):
+            return f"Only the {' or '.join(roles)} can decide this".replace("_", " ").replace("hr ", "HR ")
+    return _manager_refusal(k, item, options, user_id)
+
+
+def _annotate(k: Kernel, item: dict[str, Any], user_id: str | None) -> dict[str, Any]:
+    """Add `decision_options` (from the pack) and, for a named viewer, `can_decide` and `decide_refusal`."""
+    options = _decision_options(k, item)
+    item["decision_options"] = options
+    if user_id:
+        refusal = _decide_refusal(k, item, options, user_id)
+        item["can_decide"] = refusal is None
+        item["decide_refusal"] = refusal
+    else:
+        item["can_decide"] = None
+    return item
+
+
+def _refuse(k: Kernel, item: dict[str, Any], options: dict[str, Any], user_id: str, decision: str, why: str,
+            status: int) -> None:
+    """Audit a refusal by the decision_options pack, then refuse. The browser is not the security boundary."""
+    k.audit.append(AuditEntry(actor=f"human:{user_id}", action=f"queue.decide.{item['action']}", kind="reserved",
+                              outcome="refused", run_id=item["run_id"], step_id=item["step_id"],
+                              policy_versions=[options["pack"]], rule_ids=options["rule_ids"],
+                              detail={"reason": why, "decision": decision, "status": status}))
+    raise QueueError(why, status)
+
 
 @app.get("/api/queue")
 def queue(request: Request, status: str | None = "open", user_id: str | None = None) -> list[dict[str, Any]]:
@@ -271,14 +363,24 @@ def queue(request: Request, status: str | None = "open", user_id: str | None = N
             # Route-only matters: only the named role may read the words.
             item["packet"]["matter_text"] = "«withheld — visible only to " + ", ".join(sorted(visible_to)) + "»"
             item["redacted"] = True
-        item["can_decide"] = bool(set(item["approver_roles"]) & viewer_roles) if user_id else None
+        _annotate(k, item, user_id)
     return items
 
 
 @app.post("/api/queue/{item_id}/decide")
 def decide(item_id: str, request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
-    return k.decide(item_id, _me(request), body["decision"], context_hash=body["context_hash"], note=body.get("note", ""),
+    me = _me(request)
+    item = k.queue.get(item_id)
+    options = _decision_options(k, item)
+    if options and item["status"] == "open":
+        if body["decision"] not in options["options"]:
+            why = options.get("refusal") if body["decision"] == "reject" else None
+            _refuse(k, item, options, me, body["decision"], why or "That decision isn't offered for this item", 409)
+        refusal = _manager_refusal(k, item, options, me)
+        if refusal:
+            _refuse(k, item, options, me, body["decision"], refusal, 403)
+    return k.decide(item_id, me, body["decision"], context_hash=body["context_hash"], note=body.get("note", ""),
                     values=body.get("values") or {}, channel=body.get("channel", "web"))
 
 
