@@ -27,15 +27,24 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - The red Approvals badge now counts only decisions this person can take.
 - Full tests, `hrx validate` and `hrx test` passed on 19 December.
 
+- **Attendance ("My time")**: check in and out, last 30 days, late, overtime and unpaid days by rule, holidays, the
+  manager's team today, and corrections decided by the person's own manager. Files: `policies/attendance.v1.yaml`,
+  `workflows/attendance_request.v1.yaml`, `apps/api/routes/attendance.py` and `_attendance_service.py`,
+  `apps/web/src/pages/Attendance.tsx`, `tests/workflows/test_attendance.py`. Copy this shape for the next modules.
+  Open: people without HR-record access (managers, IT, Finance) cannot check in, because that means widening
+  `role_domains` in the rbac pack, which is the user's call. Still to build: shift change, planned overtime, choosing an
+  optional holiday, the leave page, Teams cards.
+
 ## Waiting on the user
 - The user filled in the form for the Teams demo on 19 December and it was walked in full; notes are in
   `docs/SUITE_PARITY.md`. Each other demo may ask for its own form: the user fills it in, we never work around it.
   Once that was done, the attendance demo opened without a form too. Still to walk: the manager parts of attendance and
   leave, then the other 15 demos. The yellow panel's arrow button lists a demo's topics.
+  The user went to sleep on 19 December and asked us to carry on with everything without them.
   In a demo, the right arrow key moves to the next step. Use only Chrome on the user's own Mac.
 
 ## Next
-1. Attendance and leave, then expense and travel, payroll, compensation.
+1. The leave page (balances, calendar, half days, request), then expense and travel, payroll, compensation.
 2. The rest of the build order in `docs/SUITE_PARITY.md`.
 
 ## Good to know
