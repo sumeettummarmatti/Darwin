@@ -7,6 +7,7 @@ so it does not land in access logs.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends
@@ -17,6 +18,17 @@ from apps.api.routes import _grievance_service as svc
 from apps.api.routes import kernel
 
 router = APIRouter(prefix="/api/grievance", tags=["grievance"])
+
+
+class _KeepOutOfAccessLog(logging.Filter):
+    """The access log records IP address and time, which could point back to an anonymous sender.
+    Nothing that Speak up's employee side does is written there."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not any(f"/api/grievance/{path}" in str(record.args) for path in ("submit", "status"))
+
+
+logging.getLogger("uvicorn.access").addFilter(_KeepOutOfAccessLog())
 
 
 def _call(fn: Any, *args: Any, **kwargs: Any) -> Any:

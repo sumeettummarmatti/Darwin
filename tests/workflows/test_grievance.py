@@ -136,3 +136,18 @@ def test_ai_cannot_decide_a_route_only_matter(kernel):
     with pytest.raises(Exception):
         kernel.queue.decide(item["id"], agent, "approve", context_hash_seen=item["context_hash"])
     assert kernel.queue.get(item["id"])["status"] == "open"
+
+
+def test_speak_up_requests_stay_out_of_the_access_log():
+    import logging
+
+    import apps.api.routes.grievance  # noqa: F401 - importing the routes installs the filter
+
+    log = logging.getLogger("uvicorn.access")
+
+    def kept(path):
+        record = log.makeRecord(log.name, logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', ("10.0.0.1:1", "POST", path, "1.1", 200), None)
+        return bool(log.filter(record))
+
+    assert not kept("/api/grievance/submit") and not kept("/api/grievance/status")
+    assert kept("/api/intent")

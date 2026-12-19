@@ -66,10 +66,10 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 **Open**
 
 1. A "keep in process" outcome for a proposed candidate rejection.
-2. Open rows in `docs/CORE_REQUESTS.md`: a step that starts another workflow, a blocked state on queue items, pinning the chain version at run start, compensation for fan-out steps, a job hook for module sweeps, Teams token validation and outbound messages, and keeping the Speak up submit route out of access logs.
+2. Open rows in `docs/CORE_REQUESTS.md`: a step that starts another workflow, a blocked state on queue items, pinning the chain version at run start, compensation for fan-out steps, a job hook for module sweeps, and Teams token validation and outbound messages. The app now keeps Speak up requests out of its own access log; a proxy in front must do the same.
 3. Re-run the bench and fault corpus on Groq; `bench/results/groq.md` is still the old gate A.
 4. Add the Round 2 modules to `make bench`; they have no measured cost or automation rate.
-5. The seeded workforce plan is below today's headcount in every department (Engineering 16 planned, 38 here), so the screen never shows a gap to fill.
+5. Resolved: the workforce plan figures now match the larger demo company, so most departments show a gap to fill.
 6. `docs/evidence/` is still the Round 1 capture (96 tests).
 
 ---
@@ -82,7 +82,7 @@ Shrujanna owns modules built as workflow + rules + skill + screen. Engine change
 | **Next gate** | Real model provider + TBO's mock contracts; then re-run `make bench` and the fault corpus |
 | **Blocking unknowns** | Round deadlines · TBO volumes · TBO mock API contracts · real model provider for calibration |
 | **Kernel decision** | Own durable state machine on SQLite (D14); workflow format unchanged |
-| **Tests** | 255 test functions (`def test_`). Last full run on 2026-12-19 passed. Two earlier runs that day each hit one intermittent seeding error: `UNIQUE constraint failed: records.id` in `mocks/tbo.py` while `tools/seed_modules/recruitment.py` books meetings. It passes on re-run. Cause not found; a demo **Reset** runs the same seed, so fix this before a live demo |
+| **Tests** | 256 test functions (`def test_`). Last full run on 2026-12-19 passed. Two earlier runs that day each hit one intermittent seeding error: `UNIQUE constraint failed: records.id` in `mocks/tbo.py` while `tools/seed_modules/recruitment.py` books meetings. It passes on re-run. Cause not found; a demo **Reset** runs the same seed, so fix this before a live demo |
 
 ### Gate status
 

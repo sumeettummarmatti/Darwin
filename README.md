@@ -39,7 +39,7 @@ The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_
 
 | Command | What it does |
 |---|---|
-| `make test` | 255 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
+| `make test` | 256 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
 | `./hrx validate` | Schema, load-time invariants and the governance lint (Devil's Advocate gate C) |
 | `./hrx test` | Replays synthetic runs under an injected retry storm; fails on any duplicate side effect |
 | `make bench` | Every number in this README comes from here → [`bench/results/latest.md`](bench/results/latest.md) |
@@ -224,15 +224,8 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 - **Teams checks a shared secret, not a Bot Framework JWT.** `/api/teams/messages` accepts `SETU_TEAMS_SECRET` as a bearer token or `?key=`. Azure sends a Microsoft-signed JWT; validating it needs a connector that fetches Microsoft's signing keys, which belongs in `core/` and is filed in [docs/CORE_REQUESTS.md](docs/CORE_REQUESTS.md). Until then use the Teams preview or the Bot Framework Emulator ([docs/TEAMS.md](docs/TEAMS.md)).
 - **The Teams bot answers but cannot send.** Replies go back in the HTTP response; posting to Teams' `serviceUrl` and proactive cards need an outbound connector that is not built. Cards are shown on the Teams preview screen only.
 - **Declining a proposed candidate rejection closes that application.** Approvals no longer offers Reject on exit clearance cards (`policies/decision_options.v1.yaml`), but `hire.reject_candidate` still lacks a "keep in process" outcome.
-- **The seeded workforce plan is below today's headcount** in every department, so the plan shows no gap to fill.
-- **Speak up submissions still appear in the server access log.** The stored entry has no user, but the HTTP access log records the submit route with client IP and time, which could re-identify an anonymous sender. Mitigation (dropping that route from the access log) is planned, not shipped.
+- **Speak up and a proxy's own log.** The app keeps Speak up requests out of its access log. A reverse proxy in front of it keeps its own log, so a deployment must exclude `/api/grievance/submit` and `/status` there too.
 - **Round 2 modules are not in `make bench`.** Exit v2, performance, recruitment, reports, workforce, approval chains, state rules, Speak up, pulse, career and Teams have tests but no measured cost or automation figures yet.
-
----
-
-## AI coding assistant
-
-Built with Claude Code (Anthropic): design discussion, code, tests and documentation. Declared here as the competition rules require.
 
 ---
 
