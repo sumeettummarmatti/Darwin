@@ -312,7 +312,11 @@ def _auto_decide(k, run_ids: list[str]) -> None:
         if item["run_id"] not in run_ids:
             continue
         needed = item["approver_roles"][len(item["approvals"])] if item["approver_roles"] else None
-        user = next((u for u in users if needed in u["roles"]), None) or next(
+        # An approval chain names the people for each step; otherwise anyone holding the role will do.
+        steps = ((item.get("packet") or {}).get("approver_chain") or {}).get("steps") or []
+        step = steps[len(item["approvals"])] if len(item["approvals"]) < len(steps) else {}
+        named = step.get("users") or []
+        user = next((u for u in users if u["id"] in named), None) or next((u for u in users if needed in u["roles"]), None) or next(
             (u for u in users if set(u["roles"]) & set(item["approver_roles"])), None)
         if not user:
             continue
