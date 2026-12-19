@@ -1,0 +1,73 @@
+# "I'm interested": an employee asks to move to the next role on their path or to an internal opening.
+#
+# Readiness is computed by rule (career pack) and shown to the manager; it does not block the request, because the
+# manager decides (career.approve_move, reserved: the reporting manager). On approval exactly one keyed
+# `career.move_approved` event is recorded and HR operations is asked to process the move (title, grade, letter).
+# The request number is the key, so a retried click, a retried step or a second approval can never record two moves.
+workflow: career_move
+version: 1
+service_line: career
+description: Employee interest in a move → rule-computed readiness → manager decides → one recorded move → HR processes.
+principal: agent:career_move
+inputs:
+  request_id: { type: string }
+  person_id: { type: string }
+  current_title: { type: string }
+  target_step: { type: string }
+  target_title: { type: string }
+  opening_id: { type: string, default: "" }
+  months_in_role: { type: integer }
+  missing_skills: { type: integer }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.50
+
+steps:
+  - id: readiness
+    title: Work out readiness by rule
+    skill: policy.compute
+    deterministic: true
+    args:
+      pack: career
+      facts:
+        current_title: "{{inputs.current_title}}"
+        months_in_role: "{{inputs.months_in_role}}"
+        missing_skills: "{{inputs.missing_skills}}"
+
+  - id: approve
+    title: The manager decides on the move
+    reserved: true
+    action: career.approve_move
+    needs: [readiness]
+    question: "Support {{subject.display_name}}'s move from {{inputs.current_title}} to {{inputs.target_title}}? By the career rules they are '{{steps.readiness.readiness}}' ({{inputs.missing_skills}} skill(s) still to confirm, {{steps.readiness.months_short}} month(s) short)."
+    packet_from: [readiness]
+
+  - id: record_move
+    title: Record the approved move
+    connector: hr.record
+    action: record_event
+    needs: [approve]
+    args:
+      person_id: "{{subject.id}}"
+      event: career.move_approved
+      payload:
+        request_id: "{{inputs.request_id}}"
+        from_title: "{{inputs.current_title}}"
+        to_title: "{{inputs.target_title}}"
+        opening_id: "{{inputs.opening_id}}"
+        run: "{{run.id}}"
+        approved_by: "{{steps.approve.decided_by}}"
+    idempotency_key: "career:{{inputs.request_id}}:move_approved:v1"
+
+  - id: hr_process
+    title: HR operations processes the move
+    skill: perf.ask_person
+    deterministic: true
+    needs: [record_move]
+    escalate_to_roles: [hr_ops]
+    args:
+      task: career_move
+      title: "Process an approved career move"
+      question: "Update {{subject.display_name}}'s title to {{inputs.target_title}} (grade and letter as per the band), then mark this done."
+      summary: "Approved by the manager. The move is recorded on the employee's history; nothing else has been changed yet."
+      fields: { note: text }

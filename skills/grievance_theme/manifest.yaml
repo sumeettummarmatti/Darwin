@@ -1,0 +1,16 @@
+skill: grievance.theme
+version: 1
+kind: model
+description: >
+  Puts each anonymous feedback text (or pulse survey comment) into one theme from an allow-list and says
+  whether it reads negative, neutral or positive. The texts arrive already stripped of names and contact
+  details, numbered 1..n: no receipt code, no department, no date, nothing about who wrote them. It never
+  decides anything: code checks every theme against the grievance pack and anything else becomes "other".
+inputs:                       # the PII proxy strips everything else
+  - args.items                # [{n, text}]: PII-stripped text and a running number, nothing more
+  - args.themes               # theme codes and labels from policies/grievance.v1.yaml
+outputs: { results: array, confidence: number }
+model_tier: 1                 # no escalation: an unsure theme is counted as "Something else" by rule GR-008
+capabilities: [prepare]
+prompt_version: 1
+policy_tags: [grievance, pulse, anonymous, no_identity_to_model]

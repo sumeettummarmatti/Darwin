@@ -1,0 +1,30 @@
+# Explain a career verdict the rules already reached ("1 skill away from Senior Engineer") in friendly words,
+# with one learning suggestion. The verdict comes from policies/career.v1.yaml before this runs; the model cannot
+# change it, and this workflow changes nothing. The answer is cached per verdict, so a page view is not a model call.
+workflow: career_explain
+version: 1
+service_line: career
+description: Friendly explanation and a learning suggestion for a rule-decided career readiness.
+principal: agent:career_explain
+inputs:
+  current_title: { type: string }
+  target_title: { type: string }
+  readiness: { type: string }
+  months_short: { type: integer, default: 0 }
+  missing_skills: { type: array, default: [] }
+  confirmed_skills: { type: array, default: [] }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 1.0
+
+steps:
+  - id: explain
+    title: Explain where they stand
+    skill: career.explain
+    args:
+      current_title: "{{inputs.current_title}}"
+      target_title: "{{inputs.target_title}}"
+      readiness: "{{inputs.readiness}}"
+      months_short: "{{inputs.months_short}}"
+      missing_skills: "{{inputs.missing_skills}}"
+      confirmed_skills: "{{inputs.confirmed_skills}}"

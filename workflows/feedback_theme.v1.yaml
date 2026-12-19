@@ -1,0 +1,23 @@
+# Group a batch of anonymous texts into themes: Speak up feedback, or the open comments of a pulse survey.
+#
+# The batch runs when HR opens Feedback insights (or a survey's results), not when someone submits, so neither the
+# run nor the history log links a text to the moment, or the session, it came from. The run's principal is the HR
+# person who opened the page; the texts carry no person, receipt code, department or date, only a running number.
+# The workflow changes nothing outside the module: the caller stores the theme the grievance pack accepts (GR-008).
+workflow: feedback_theme
+version: 1
+service_line: grievance
+description: Group PII-stripped anonymous texts into themes from the grievance pack's allow-list.
+principal: agent:feedback_theme
+inputs:
+  items: { type: array }
+  themes: { type: object }
+metrics:
+  budget_inr_per_run: 0.20
+  target_automation_rate: 1.0
+
+steps:
+  - id: classify
+    title: Group the texts into themes
+    skill: grievance.theme
+    args: { items: "{{inputs.items}}", themes: "{{inputs.themes}}" }

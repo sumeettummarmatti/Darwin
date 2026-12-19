@@ -1,0 +1,19 @@
+skill: career.explain
+version: 1
+kind: model
+description: >
+  Writes a short, friendly explanation of where someone stands on their career path and one learning
+  suggestion. The verdict ("nearly ready", "1 skill away") is decided by the career pack before this runs and
+  arrives as an input; the model explains it and cannot change it. No name, no employee number, no manager.
+inputs:                       # the PII proxy strips everything else
+  - args.current_title
+  - args.target_title
+  - args.readiness            # decided by rule CR-006: ready | nearly | building
+  - args.months_short         # decided by rule CR-005
+  - args.missing_skills       # skill labels still to be confirmed
+  - args.confirmed_skills     # skill labels a manager has confirmed
+outputs: { explanation: string, learning_suggestion: string, confidence: number }
+model_tier: 1
+capabilities: [draft]         # no 'approve', no 'decide': a move is career.approve_move, a manager's decision
+prompt_version: 1
+policy_tags: [career, explain_only]
