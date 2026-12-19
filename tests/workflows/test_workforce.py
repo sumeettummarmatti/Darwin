@@ -33,6 +33,7 @@ def _requisitions(kernel, req_id):
 # ── happy path ────────────────────────────────────────────────────────────────
 
 def test_request_is_costed_by_rule_approved_by_people_and_hands_over_one_requisition(kernel):
+    receipts_before = kernel.store.one("SELECT COUNT(*) AS n FROM receipts WHERE action='headcount.approve'")["n"]  # recruitment demo data has some
     req = _request(kernel)
     assert req["cost_inr_per_year"] == 3 * 2600000 and req["state"] == "waiting" and req["task"]["next_role"] == "dept_head"
     with pytest.raises(svc.WorkforceError) as exc:          # finance cannot go first: the order is the department head, then finance
@@ -47,8 +48,8 @@ def test_request_is_costed_by_rule_approved_by_people_and_hands_over_one_requisi
     view = next(r for r in svc.list_requests(kernel, _user(kernel, "USR-103")) if r["id"] == req["id"])
     assert view["state"] == "approved"
     assert [r["request_id"] for r in svc.requisitions(kernel)].count(req["id"]) == 1
-    receipts = kernel.store.query("SELECT * FROM receipts WHERE action='headcount.approve'")
-    assert len(receipts) == 2
+    receipts = kernel.store.one("SELECT COUNT(*) AS n FROM receipts WHERE action='headcount.approve'")["n"]
+    assert receipts - receipts_before == 2
 
 
 def test_gap_counts_pending_exits_and_approved_requisitions(kernel):
