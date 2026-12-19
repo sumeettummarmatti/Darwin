@@ -14,6 +14,7 @@ A skill is a directory under ``skills/`` with:
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -94,6 +95,38 @@ def _load_module(path: Path, name: str) -> ModuleType:
     return module
 
 
+# What a skill's code may import: pure computation only. An allow-list, so a new way to reach the network,
+# the disk or the database is refused without anyone having to think of it first.
+SAFE_IMPORTS = {"__future__", "collections", "dataclasses", "datetime", "decimal", "difflib", "enum", "fractions",
+                "functools", "itertools", "json", "math", "re", "statistics", "string", "textwrap", "typing", "unicodedata"}
+UNSAFE_NAMES = {"__import__", "__builtins__", "__loader__", "__spec__", "eval", "exec", "compile", "open", "globals", "breakpoint"}
+
+
+def check_skill_code(directory: Path) -> list[str]:
+    """Invariant 1: a skill proposes, the kernel acts. Read every Python file of the skill, without running it,
+    and list anything that could act on the outside world by itself. This is a check on the source, not a sandbox."""
+    problems = []
+    for path in sorted(directory.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(), filename=str(path))):
+            at = f"{directory.name}/{path.relative_to(directory)}:{getattr(node, 'lineno', 0)}"
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                modules = [node.module or ""] if not node.level else [""]
+            else:
+                modules = []
+                if isinstance(node, ast.Name) and node.id in UNSAFE_NAMES:
+                    problems.append(f"{at} uses '{node.id}'")
+                elif isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr != "__name__":
+                    problems.append(f"{at} reaches into '{node.attr}'")
+            for module in modules:
+                # Another skill's code is fine: it passes this same check when that skill loads.
+                other_skill = module.startswith("skills.") and (directory.parent / module.split(".")[1] / "manifest.yaml").exists()
+                if module not in SAFE_IMPORTS and module != "collections.abc" and not other_skill:
+                    problems.append(f"{at} imports '{module or 'a relative module'}'")
+    return problems
+
+
 def load_skill(directory: Path, *, may_never: list[str], prohibited: list[str]) -> SkillSpec:
     manifest_path = directory / "manifest.yaml"
     raw = yaml.safe_load(manifest_path.read_text())
@@ -116,6 +149,11 @@ def load_skill(directory: Path, *, may_never: list[str], prohibited: list[str]) 
     kind = raw.get("kind", "model" if raw.get("model_tier") else "deterministic")
     if kind == "deterministic" and raw.get("model_tier"):
         raise SkillLoadError(f"{where}: a deterministic skill cannot declare a model_tier")
+
+    unsafe = check_skill_code(directory)        # before any of its code runs
+    if unsafe:
+        raise SkillLoadError(f"{where}: {'; '.join(unsafe)} — a skill has no network, file or database access; "
+                             "it returns a proposed action and the kernel carries it out")
 
     handler = _load_module(directory / "handler.py", f"setu_skill_{directory.name}")
     if not hasattr(handler, "run"):
