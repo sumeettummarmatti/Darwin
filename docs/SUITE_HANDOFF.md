@@ -66,6 +66,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   Nothing about the friend is stored before that, and the hiring team is not told.
 - **Succession** (`Succession.tsx`, `_succession_service.py`, `succession.v1`): people name people with a reason. The holder and
   the person named cannot see it. No AI.
+- **Letters** (`Letters.tsx`, `_letter_service.py`, `letters.v1`): proof of employment, salary or address from the record with
+  fixed wording, printable, with a code that confirms a letter is real without showing it.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
@@ -81,7 +83,7 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
 
 ## Next
 1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
-2. Left in Wave 3: HR letters, storyboards, form builder, interface language. See
+2. Left in Wave 3: storyboards, form builder, interface language. See
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
 ## Good to know

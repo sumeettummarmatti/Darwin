@@ -33,8 +33,8 @@ before any AI call, cost per process, notice-first sourcing, and statutory check
 Built as Pip. It matches against the page list in code and never asks a model.
 
 ## Also missing (strategist review, 19 December)
-Leave screen with team calendar and holidays, HR letters, policy acknowledgement, asset register, stand-in approver,
-notifications, mandatory training records, compliance calendar, phone layout.
+Policy acknowledgement, asset register, stand-in approver,
+notifications, mandatory training records, compliance calendar. Done since: leave screen, HR letters, phone menu.
 
 ## Build order
 0. Repair: settlement follows the state rules (`settlement@v3`, `exit@v3`); four new reserved decisions. **Done.**
