@@ -27,6 +27,7 @@ STAFF_ROLES = {"talent_acquisition_lead", "hiring_manager", "dept_head", "financ
 RAISE_ROLES = {"hiring_manager", "talent_acquisition_lead", "hr_head", "hr_business_partner"}
 SYNTHETIC_EMAIL_DOMAINS = ("example.net", "example.com", "example.org", ".example")
 ENDED = ("closed", "cancelled", "compensated", "failed")
+HEADCOUNT_EVENT = "requisition.requested"      # recorded once per approved request by workforce planning
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS recruitment_requisitions (
@@ -44,6 +45,9 @@ CREATE TABLE IF NOT EXISTS recruitment_feedback (
 CREATE TABLE IF NOT EXISTS recruitment_reschedules (
     application_id TEXT NOT NULL, attempt INTEGER NOT NULL, run_id TEXT NOT NULL, reason TEXT, by_user TEXT NOT NULL,
     at TEXT NOT NULL, PRIMARY KEY (application_id, attempt)
+);
+CREATE TABLE IF NOT EXISTS recruitment_headcount_links (  -- one requisition per approved headcount request, ever
+    request_id TEXT PRIMARY KEY, requisition_id TEXT NOT NULL UNIQUE, at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS recruitment_handoffs (       -- one onboarding per accepted offer, ever
     application_id TEXT PRIMARY KEY, employee_id TEXT NOT NULL, onboarding_run_id TEXT, at TEXT NOT NULL
@@ -122,11 +126,50 @@ def require_staff(user: dict[str, Any]) -> None:
 
 # ── requisitions and jobs ───────────────────────────────────────────────────────
 
+def _headcount_event(k: Any, request_id: str) -> dict[str, Any] | None:
+    row = k.store.one("SELECT * FROM lifecycle_events WHERE person_id=? AND event=? ORDER BY seq LIMIT 1",
+                      (request_id, HEADCOUNT_EVENT))
+    if row:
+        row["payload"] = loads(row["payload"], {})
+    return row
+
+
+def approved_headcount(k: Any) -> list[dict[str, Any]]:
+    """Headcount approved in workforce planning that has no requisition yet, prefilled for the form."""
+    linked = {r["request_id"] for r in k.store.query("SELECT request_id FROM recruitment_headcount_links")}
+    roles = pack(k).tables["roles"]
+    out = []
+    for e in k.store.query("SELECT * FROM lifecycle_events WHERE event=? ORDER BY seq", (HEADCOUNT_EVENT,)):
+        if e["person_id"] in linked:
+            continue
+        p = loads(e["payload"], {})
+        suggested = next((r for r, v in roles.items() if v["org_unit"] == p.get("department")), None)
+        out.append({"request_id": e["person_id"], "department": p.get("department"), "grade": p.get("grade"),
+                    "headcount": int(p.get("headcount") or 1), "reason": p.get("reason") or "", "quarter": p.get("quarter"),
+                    "approved_at": e["at"], "role": suggested})
+    return out
+
+
 def raise_requisition(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Raise a requisition. With `headcount_request`, the headcount was already approved in workforce planning:
+    grade and headcount come from that approval, headcount.approve is not asked again, and one approved request
+    opens at most one requisition (asking twice returns the first)."""
     if not RAISE_ROLES & set(user["roles"]):
         raise RecruitmentError("only a hiring manager, talent acquisition or HR can raise a requisition", 403)
     role, grade = str(body.get("role") or ""), str(body.get("grade") or "")
     headcount = int(body.get("headcount") or 1)
+    request_id = str(body.get("headcount_request") or "")
+    if request_id:
+        existing = k.store.one("SELECT requisition_id FROM recruitment_headcount_links WHERE request_id=?", (request_id,))
+        if existing:
+            row = _requisition_row(k, req_id=existing["requisition_id"])
+            return {"requisition_id": row["id"], "job_id": row["job_id"], "run_id": row["run_id"], "duplicate": True}
+        event = _headcount_event(k, request_id)
+        if event is None:
+            raise RecruitmentError("no approved headcount request with that number", 404)
+        grade, headcount = str(event["payload"].get("grade")), int(event["payload"].get("headcount") or 1)
+        if not body.get("reason"):
+            body = {**body, "reason": event["payload"].get("reason") or ""}
     check = k.pdp.evaluate(PACK, {"check": "requisition", "role": role, "grade": grade, "headcount": headcount},
                            actor=f"human:{user['id']}")
     if not check.ok:
@@ -139,14 +182,26 @@ def raise_requisition(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dic
     hiring_manager = str(body.get("hiring_manager") or user["id"])
     req_id = _next_id(k, "REQ", "recruitment_requisitions")
     job_id = "JOB-" + req_id.split("-")[1]
-    run_id = k.orchestrator.start(REQ_WORKFLOW, subject_id=None, principal=k.principal(user["id"]),
-                                  inputs={"requisition_id": req_id, "job_id": job_id, "role": role, "grade": grade,
-                                          "headcount": headcount, "reason": str(body.get("reason") or ""),
-                                          "hiring_manager": hiring_manager, "panel": panel})
+    if request_id:
+        with k.store.tx() as conn:
+            claimed = conn.execute("INSERT OR IGNORE INTO recruitment_headcount_links VALUES (?,?,?)",
+                                   (request_id, req_id, k.clock.now_iso())).rowcount == 1
+        if not claimed:     # a concurrent request opened it first
+            return raise_requisition(k, user, body)
+    try:
+        run_id = k.orchestrator.start(REQ_WORKFLOW, subject_id=None, principal=k.principal(user["id"]),
+                                      inputs={"requisition_id": req_id, "job_id": job_id, "role": role, "grade": grade,
+                                              "headcount": headcount, "reason": str(body.get("reason") or ""),
+                                              "hiring_manager": hiring_manager, "panel": panel, "headcount_request": request_id})
+    except Exception:
+        if request_id:
+            with k.store.tx() as conn:
+                conn.execute("DELETE FROM recruitment_headcount_links WHERE request_id=?", (request_id,))
+        raise
     with k.store.tx() as conn:
         conn.execute("INSERT INTO recruitment_requisitions VALUES (?,?,?,?,?,?,?,?,?,?)",
                      (req_id, job_id, run_id, role, grade, headcount, hiring_manager, dumps(panel), user["id"], k.clock.now_iso()))
-    return {"requisition_id": req_id, "job_id": job_id, "run_id": run_id}
+    return {"requisition_id": req_id, "job_id": job_id, "run_id": run_id, "duplicate": False}
 
 
 def _requisition_row(k: Any, *, job_id: str | None = None, req_id: str | None = None) -> dict[str, Any]:
@@ -164,7 +219,14 @@ def requisition_view(k: Any, row: dict[str, Any]) -> dict[str, Any]:
     profile = pack(k).tables["roles"][row["role"]]
     published = _out(steps, "publish_post")
     draft = _out(steps, "draft_post")
-    if steps["publish_post"]["status"] == "done":
+    request_id = run["inputs"].get("headcount_request") or ""
+    linked = k.store.one("SELECT 1 AS x FROM recruitment_headcount_links WHERE request_id=? AND requisition_id=?",
+                         (request_id, row["id"]))
+    # Headcount is verified by this run's own approval, or by a recorded workforce approval linked to this requisition.
+    verified = steps["approve_headcount"]["status"] == "done" or bool(request_id and linked and _headcount_event(k, request_id))
+    if not verified and steps["approve_headcount"]["status"] == "skipped":
+        stage = "Headcount not verified"
+    elif steps["publish_post"]["status"] == "done":
         stage = "Published"
     elif run["status"] in ENDED:
         stage = "Headcount not approved" if steps["approve_headcount"]["status"] == "rejected" else "Stopped"
@@ -178,7 +240,8 @@ def requisition_view(k: Any, row: dict[str, Any]) -> dict[str, Any]:
         "hiring_manager": {"id": row["hiring_manager"], "name": _user_name(k, row["hiring_manager"])},
         "raised_by": _user_name(k, row["raised_by"]), "raised_at": row["created_at"],
         "panel": {r: [{"id": p, "name": _user_name(k, p)} for p in people] for r, people in row["panel"].items()},
-        "stage": stage, "published": stage == "Published", "status": run["status"],
+        "stage": stage, "published": stage == "Published" and verified, "status": run["status"],
+        "headcount_request": request_id or None,
         "draft": draft or None, "post": published or None,
         "questions": _out(steps, "screen_questions").get("questions") or [],
         "questions_dropped": _out(steps, "screen_questions").get("dropped") or [],
@@ -746,7 +809,7 @@ def overview(k: Any, user: dict[str, Any]) -> dict[str, Any]:
                                         (r["job_id"],))["n"]
         reqs.append(v)
     p = pack(k)
-    return {"requisitions": reqs, "today": k.clock.today(), "policy": {
+    return {"requisitions": reqs, "approved_headcount": approved_headcount(k), "today": k.clock.today(), "policy": {
         "ref": p.ref, "roles": {r: {"title": v["title"], "location": v["location_name"]} for r, v in p.tables["roles"].items()},
         "grades": list(p.tables["pay_bands"].keys()), "pay_bands": p.tables["pay_bands"], "stages": p.tables["stages"],
         "interview_rounds": p.tables["interview_rounds"]},

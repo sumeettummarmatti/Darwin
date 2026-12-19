@@ -82,7 +82,7 @@ function Stamps({ decisions }: { decisions: any[] }) {
 function Requisitions() {
   const { go, user } = useApp();
   const [data, reload] = usePoll<any>("/api/recruitment", 4000);
-  const [raising, setRaising] = useState(false);
+  const [raising, setRaising] = useState<false | { approved?: any }>(false);
   if (!data) return <div className="panel empty">Loading the hiring pipeline…</div>;
   return (
     <>
@@ -95,9 +95,24 @@ function Requisitions() {
         <button className="btn small" onClick={() => go("talent")}><Search size={14} /> Sourcing (FairHire)</button>
         <button className="btn small" onClick={() => go("careers")}><ExternalLink size={14} /> Careers page</button>
         <span className="spacer" />
-        {data.can_raise && <button className="btn primary" onClick={() => setRaising(!raising)}><Plus size={15} /> Raise a requisition</button>}
+        {data.can_raise && <button className="btn primary" onClick={() => setRaising(raising ? false : {})}><Plus size={15} /> Raise a requisition</button>}
       </section>
-      {raising && <RaiseForm data={data} onDone={() => { setRaising(false); reload(); }} />}
+      {data.approved_headcount?.length > 0 && data.can_raise && (
+        <section className="panel panel-pad stack" style={{ gap: 8, marginBottom: 16 }}>
+          <h2 style={{ margin: 0 }}>Approved headcount — open a requisition</h2>
+          <div className="small muted">Approved in workforce planning by the department head and Finance. Opening one does not ask for that approval again.</div>
+          {data.approved_headcount.map((a: any) => (
+            <div key={a.request_id} className="row small" style={{ flexWrap: "wrap" }}>
+              <span className="tag ok">Approved</span>
+              <span><b>{a.headcount} × {a.grade}</b> in {a.department}{a.quarter ? ` for ${a.quarter}` : ""} · {a.reason}</span>
+              <span className="spacer" />
+              <button className="btn small primary" onClick={() => setRaising({ approved: a })}>Open a requisition</button>
+            </div>
+          ))}
+        </section>
+      )}
+      {raising && <RaiseForm key={raising.approved?.request_id || "new"} data={data} approved={raising.approved}
+        onDone={() => { setRaising(false); reload(); }} />}
       {data.requisitions.length === 0 && <div className="panel empty">No requisitions yet. A hiring manager raises one with "Raise a requisition".</div>}
       <div className="stack" style={{ gap: 12 }}>
         {data.requisitions.map((r: any) => <RequisitionCard key={r.requisition_id} r={r} roles={user.roles} reload={reload} />)}
@@ -106,20 +121,20 @@ function Requisitions() {
   );
 }
 
-function RaiseForm({ data, onDone }: { data: any; onDone: () => void }) {
+function RaiseForm({ data, approved, onDone }: { data: any; approved?: any; onDone: () => void }) {
   const { toast } = useApp();
   const roles = Object.keys(data.policy.roles);
-  const [role, setRole] = useState(roles[0]);
-  const [grade, setGrade] = useState("L4");
-  const [headcount, setHeadcount] = useState(1);
-  const [reason, setReason] = useState("");
+  const [role, setRole] = useState(approved?.role || roles[0]);
+  const [grade, setGrade] = useState(approved?.grade || "L4");
+  const [headcount, setHeadcount] = useState(approved?.headcount || 1);
+  const [reason, setReason] = useState(approved?.reason || "");
   const rounds: any[] = data.policy.interview_rounds[role] || [];
   const [panel, setPanel] = useState<Record<string, string>>({});
   async function submit() {
     try {
-      const body = { role, grade, headcount, reason, panel: Object.fromEntries(rounds.map((r) => [r.round, panel[r.round] ? [panel[r.round]] : []])) };
+      const body = { role, grade, headcount, reason, headcount_request: approved?.request_id, panel: Object.fromEntries(rounds.map((r) => [r.round, panel[r.round] ? [panel[r.round]] : []])) };
       await api.post("/api/recruitment/requisitions", body);
-      toast("Requisition raised. It goes to the department head, then Finance.");
+      toast(approved ? "Requisition opened from the approved headcount. The AI is drafting the job post." : "Requisition raised. It goes to the department head, then Finance.");
       onDone();
     } catch (e: any) {
       toast(e.message);
@@ -128,6 +143,7 @@ function RaiseForm({ data, onDone }: { data: any; onDone: () => void }) {
   return (
     <section className="panel panel-pad stack" style={{ marginBottom: 16 }}>
       <h2 style={{ margin: 0 }}>New requisition</h2>
+      {approved && <div className="notice small">Headcount already approved ({approved.request_id}): grade and number of people come from that approval.</div>}
       <div className="grid g3">
         <label className="field">Role
           <select style={inputStyle} value={role} onChange={(e) => setRole(e.target.value)}>
@@ -135,12 +151,12 @@ function RaiseForm({ data, onDone }: { data: any; onDone: () => void }) {
           </select>
         </label>
         <label className="field">Grade
-          <select style={inputStyle} value={grade} onChange={(e) => setGrade(e.target.value)}>
+          <select style={inputStyle} value={grade} disabled={!!approved} onChange={(e) => setGrade(e.target.value)}>
             {data.policy.grades.map((g: string) => <option key={g} value={g}>{g} · {inr(data.policy.pay_bands[g].min)}–{inr(data.policy.pay_bands[g].max)}</option>)}
           </select>
         </label>
         <label className="field">How many people
-          <input style={inputStyle} type="number" min={1} value={headcount} onChange={(e) => setHeadcount(Number(e.target.value))} />
+          <input style={inputStyle} type="number" min={1} disabled={!!approved} value={headcount} onChange={(e) => setHeadcount(Number(e.target.value))} />
         </label>
       </div>
       <label className="field">Why this hire is needed<textarea style={area} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
@@ -155,7 +171,7 @@ function RaiseForm({ data, onDone }: { data: any; onDone: () => void }) {
           </label>
         ))}
       </div>
-      <div className="row"><span className="spacer" /><button className="btn primary" onClick={submit}>Send for approval</button></div>
+      <div className="row"><span className="spacer" /><button className="btn primary" onClick={submit}>{approved ? "Open the requisition" : "Send for approval"}</button></div>
     </section>
   );
 }

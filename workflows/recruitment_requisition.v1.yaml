@@ -16,6 +16,10 @@ inputs:
   reason: { type: string, default: "" }
   hiring_manager: { type: string }
   panel: { type: object, default: {} }
+  # Set only when the headcount was already approved in workforce planning (headcount.approve there, recorded
+  # as one keyed `requisition.requested` event). The recruitment API checks the event exists before starting,
+  # and a job whose request has no matching event is never shown on the careers page.
+  headcount_request: { type: string, default: "" }
 metrics:
   budget_inr_per_run: 0.20
   target_automation_rate: 0.60
@@ -31,6 +35,7 @@ steps:
     title: Approve the headcount
     reserved: true
     action: headcount.approve
+    when: "inputs.headcount_request == ''"
     needs: [check_requisition]
     question: "Approve {{inputs.headcount}} new {{get(steps.check_requisition.role_profile, 'title')}} position(s) at grade {{inputs.grade}}? Reason given: {{inputs.reason}}"
     packet_from: [check_requisition]

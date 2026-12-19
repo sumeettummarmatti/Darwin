@@ -328,6 +328,51 @@ def test_an_offer_outside_the_band_needs_an_exception_note(kernel):
     assert approve["packet"]["computed"]["check_offer"]["needs_band_exception"] is True
 
 
+# ── approved headcount from workforce planning ────────────────────────────────
+
+def test_approved_headcount_opens_one_requisition_without_asking_again(kernel):
+    svc.ensure_tables(kernel)
+    # Workforce planning records this once per approved request (key headcount:<request>:requisition:v1).
+    kernel.sor.event("HCP-0901", "requisition.requested", {"request_id": "HCP-0901", "department": "ENG", "grade": "L4",
+                                                           "headcount": 2, "reason": "B2B checkout squad", "quarter": "2027-Q1"},
+                     "agent:workforce_request")
+    waiting = [a for a in svc.approved_headcount(kernel) if a["request_id"] == "HCP-0901"]
+    assert waiting and waiting[0]["role"] == "backend_engineer" and waiting[0]["grade"] == "L4"
+
+    body = {"role": "backend_engineer", "grade": "L2", "headcount": 5, "headcount_request": "HCP-0901",
+            "panel": PANELS["backend_engineer"]}
+    results = [svc.raise_requisition(kernel, user(kernel, "USR-110"), body) for _ in range(5)]
+    assert len({r["requisition_id"] for r in results}) == 1 and [r["duplicate"] for r in results] == [False] + [True] * 4
+    run_id = results[0]["run_id"]
+    assert kernel.orchestrator.steps(run_id)["approve_headcount"]["status"] == "skipped"
+    assert not [i for i in kernel.queue.list("open", limit=2000) if i["run_id"] == run_id and i["action"] == "headcount.approve"]
+    run = kernel.orchestrator.run(run_id)
+    assert run["inputs"]["grade"] == "L4" and run["inputs"]["headcount"] == 2       # from the approval, not the form
+    assert item_for(kernel, run_id, task="publish_job_post")
+    assert not [a for a in svc.approved_headcount(kernel) if a["request_id"] == "HCP-0901"]
+
+    with pytest.raises(svc.RecruitmentError) as exc:                                   # no approval, no shortcut
+        svc.raise_requisition(kernel, user(kernel, "USR-110"), {**body, "headcount_request": "HCP-9999"})
+    assert exc.value.status == 404
+
+
+def test_a_requisition_started_with_a_made_up_approval_never_reaches_the_careers_page(kernel):
+    svc.ensure_tables(kernel)
+    run_id = kernel.orchestrator.start("recruitment_requisition", subject_id=None, principal=kernel.principal("USR-110"),
+                                       inputs={"requisition_id": "REQ-0950", "job_id": "JOB-0950", "role": "data_analyst",
+                                               "grade": "L3", "hiring_manager": "USR-102", "panel": PANELS["data_analyst"],
+                                               "headcount_request": "HCP-FAKE"})
+    with kernel.store.tx() as conn:
+        conn.execute("INSERT INTO recruitment_requisitions VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     ("REQ-0950", "JOB-0950", run_id, "data_analyst", "L3", 1, "USR-102", '{}', "USR-110", kernel.clock.now_iso()))
+    item = item_for(kernel, run_id, task="publish_job_post")
+    kernel.decide(item["id"], "USR-110", "submit", context_hash=item["context_hash"], values={"title": "x", "body": "y" * 50})
+    settle(kernel)
+    view = svc.job(kernel, "JOB-0950")
+    assert view["published"] is False and view["stage"] == "Headcount not verified"
+    assert "JOB-0950" not in {j["job_id"] for j in svc.published_jobs(kernel)}
+
+
 # ── API ───────────────────────────────────────────────────────────────────────
 
 def _login(client, user_id):
