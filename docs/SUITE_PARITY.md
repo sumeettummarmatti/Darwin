@@ -17,7 +17,7 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Talent | skills, development plans, succession | career, skills, learning suggestions | development plans, succession |
 | Recruitment | requisition, jobs, screening, offers, insights | yes | referrals, hiring insights |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow | new-joiner portal, bulk start |
-| Journeys | templates of timed tasks for life events | none | **new module** |
+| Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
 | Engagement | company feed, groups, recognition, events | none | **new module** |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |

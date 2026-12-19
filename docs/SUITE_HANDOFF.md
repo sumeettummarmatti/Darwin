@@ -48,6 +48,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 
 - **Helpdesk tickets** (`Tickets.tsx`, `_ticket_service.py`, `tickets.v1`): topic, team and time target by rule, replies, closing,
   a score, opening again. Private wording is refused and sent to Speak up, and is never stored.
+- **Journeys** (`Journeys.tsx`, `_journey_service.py`, `journeys.v1`): dated tasks for the person, their manager and HR. Becoming
+  a parent and coming back after a break are private: only the person can start them, and their manager cannot see them.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
@@ -63,7 +65,7 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
 
 ## Next
 1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
-2. Wave 2 next: journeys, new-joiner portal and bulk start, company feed and recognition. Then Wave 3 and the helper bot
+2. Wave 2 next: new-joiner portal and bulk start, company feed and recognition. Then Wave 3 and the helper bot
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
 ## Good to know
