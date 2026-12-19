@@ -74,7 +74,7 @@ function Balance({ t, state, yearEnd }: { t: any; state: string; yearEnd: any })
           <i style={{ width: `${(100 * Math.max(t.available - t.waiting, 0)) / total}%` }} /><i className="waiting" style={{ width: `${(100 * Math.min(t.waiting, t.available)) / total}%` }} /></div>
         <p className="small muted">{t.yearly != null && `${t.yearly} a year in ${state || "your office"}. `}{t.booked > 0 && `${n(t.booked)} booked. `}{t.waiting > 0 && `${n(t.waiting)} waiting. `}
           {t.lapses > 0 ? `${n(t.lapses)} will lapse after ${end}.` : `All of it carries past ${end}.`}</p>
-        <details className="small"><summary>Which rules</summary>{t.rule_ids.join(", ")} in {t.packs.join(" and ")}</details></div>
+        <details className="small leave-terms"><summary>Rules for this leave</summary><dl>{t.terms.map((x: any) => <div key={x.ask}><dt>{x.ask}</dt><dd>{x.answer}</dd></div>)}</dl><span className="muted">From {t.rule_ids.join(", ")} in {t.packs.join(" and ")}.</span></details></div>
     </div>
   );
 }

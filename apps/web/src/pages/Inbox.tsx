@@ -13,7 +13,10 @@ export default function Inbox() {
   const [selId, setSelId] = useState<string | null>(null);
   // An item with an approval chain is "mine" only when its next step names me (or my role, when it names nobody).
   const mine = (i: any) => (i.packet?.approver_chain ? chainCanDecide(i, user) : i.can_decide);
-  const list = (items || []).filter((i) => tab === "all" || mine(i));
+  const [area, setArea] = useState<string | null>(null);
+  const waiting = (items || []).filter((i) => tab === "all" || mine(i));
+  const areas = Object.entries(waiting.reduce<Record<string, number>>((n, i) => ({ ...n, [i.area]: (n[i.area] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
+  const list = waiting.filter((i) => !areas.some(([a]) => a === area) || i.area === area);
   const sel = list.find((i) => i.id === selId) || list[0];
 
   return (
@@ -29,7 +32,11 @@ export default function Inbox() {
       </div>
 
       {tab === "receipts" ? <Receipts rows={receipts || []} /> : (
-        <div className="split">
+        <div className="split task-box">
+          <nav className="task-areas" aria-label="Kinds of request">
+            <button className={areas.some(([a]) => a === area) ? "" : "on"} onClick={() => setArea(null)}>All requests<span>{waiting.length}</span></button>
+            {areas.map(([a, count]) => <button key={a} className={a === area ? "on" : ""} onClick={() => setArea(a)}>{humanize(a)}<span>{count}</span></button>)}
+          </nav>
           <section className="panel">
             <table className="t">
               <tbody>

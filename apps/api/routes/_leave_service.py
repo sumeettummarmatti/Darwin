@@ -53,6 +53,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
                       "booked": sum(b["days"] for b in mine if b["state"] == "booked"),
                       "waiting": sum(b["days"] for b in mine if b["state"].startswith("waiting")),
                       "carries_over": year.outputs["carries_over"], "lapses": year.outputs["lapses"],
+                      "terms": terms(k, person_id, leave_type, state.outputs.get("yearly_entitlement"), rules),
                       "rule_ids": state.rule_ids[-1:] + year.rule_ids, "packs": [state.pack_ref, rules.ref]})
     for b in bookings:
         b["can_cancel"] = b["state"] == "booked" and bool(b["dates"]) and _can_cancel(k, b)
@@ -66,6 +67,27 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
 
 def _state_days(k: Any, person_id: str, leave_type: str) -> Any:
     return _pack(k, "state_rules").evaluate({"state": org.state_of(k, person_id), "leave_type": leave_type})
+
+
+def terms(k: Any, person_id: str, leave_type: str, yearly: Any, page_rules: Any) -> list[dict[str, str]]:
+    """The rules of one leave type in plain words. Each line is found by asking the policy, so it changes when the policy does."""
+    policy, longest = _pack(k, "leave"), int(yearly or 30)
+    ask_for = lambda days, notice=1: policy.evaluate({"leave_type": leave_type, "days_requested": days, "balance": 366, "advance_days": notice}).outputs   # noqa: E731
+    by_length = {n: ask_for(n) for n in range(1, longest + 1)}
+    booked = [n for n, out in by_length.items() if out.get("auto_book")]
+    paper = [n for n, out in by_length.items() if out.get("certificate_required")]
+    year = page_rules.evaluate({"leave_type": leave_type, "balance": 366}).outputs
+    words = lambda n: "1 day" if n == 1 else f"{n} days"   # noqa: E731
+    lines = [{"ask": "How much do I get in a year?", "answer": f"{yearly:g} days, under the rules of your state." if yearly is not None else "Your state's rules do not set a number. Your balance is what you have."}]
+    if not booked:
+        lines.append({"ask": "Who decides?", "answer": "Your manager decides every request."})
+    else:
+        rest = "Any length you have the balance for is booked straight away." if max(booked) == longest else f"Up to {words(max(booked))} is booked straight away. Longer goes to your manager."
+        lines.append({"ask": "Who decides?", "answer": rest})
+        lines.append({"ask": "Can I take it today?", "answer": "Yes, with no notice." if ask_for(1, 0).get("auto_book") else "Your manager decides when there is no notice."})
+    lines.append({"ask": "Do I need a certificate?", "answer": f"Yes, for {words(min(paper))} or more." if paper else "No."})
+    lines.append({"ask": "What happens at the end of the year?", "answer": f"Up to {words(int(year['carries_over']))} carry over. The rest lapses." if year["carries_over"] else "Nothing carries over, so use it in the year."})
+    return lines
 
 
 def _can_cancel(k: Any, booking: dict[str, Any]) -> bool:

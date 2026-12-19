@@ -288,7 +288,9 @@ def compensate(run_id: str, body: dict[str, Any] = Body(default={})) -> dict[str
 def queue(request: Request, status: str | None = "open", user_id: str | None = None) -> list[dict[str, Any]]:
     # `user_id` is accepted for older callers; the guard refuses one that is not the signed-in person.
     viewer = _viewer(request)
-    return [viewer.annotate(viewer.withhold(i)) for i in viewer.queue_items(status or None)]
+    items = [viewer.annotate(viewer.withhold(i)) for i in viewer.queue_items(status or None)]
+    areas = {r["id"]: r["workflow"] for r in K().store.query("SELECT id, workflow FROM workflow_runs")}
+    return [{**i, "area": areas.get(i["run_id"], "other")} for i in items]
 
 
 @app.post("/api/queue/{item_id}/decide")

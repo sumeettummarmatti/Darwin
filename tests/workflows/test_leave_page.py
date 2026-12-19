@@ -99,3 +99,14 @@ def test_two_optional_holidays_at_most(kernel, monkeypatch):
         svc.choose_holiday(kernel, _user(kernel), d["day"])
     with pytest.raises(svc.LeaveError, match="already chosen two"):
         svc.choose_holiday(kernel, _user(kernel), days[2]["day"])
+
+
+def test_the_rules_shown_for_a_leave_type_match_what_the_policy_does(kernel):
+    from apps.api.routes import _leave_service
+    shown = {t["id"]: {x["ask"]: x["answer"] for x in t["terms"]} for t in _leave_service.page(kernel, _user(kernel))["types"]}
+    policy = kernel.registry.pack("leave", kernel.clock.today())
+    books = lambda days: policy.evaluate({"leave_type": "casual", "days_requested": days, "balance": 99, "advance_days": 1}).outputs["auto_book"]   # noqa: E731
+    assert "Up to 3 days" in shown["casual"]["Who decides?"] and books(3) and not books(4)
+    assert shown["casual"]["Can I take it today?"].startswith("Your manager") and shown["sick"]["Can I take it today?"].startswith("Yes")
+    assert "3 days or more" in shown["sick"]["Do I need a certificate?"] and shown["casual"]["Do I need a certificate?"] == "No."
+    assert shown["casual"]["What happens at the end of the year?"].startswith("Nothing")

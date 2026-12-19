@@ -523,3 +523,12 @@ table.t th.num { text-align: right; }
 
 /* Offer preview */
 .offer-preview { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); } .offer-preview p { margin: 8px 0; max-width: 65ch; line-height: 1.5; }
+
+/* Approvals grouped by kind of request; the rules of a leave type */
+.split.task-box { grid-template-columns: 190px minmax(240px, 1fr) minmax(0, 1.5fr); align-items: start; }
+.task-areas { display: flex; flex-direction: column; gap: 2px; }
+.task-areas button { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.task-areas button:hover, .task-areas button.on { background: var(--line-2); } .task-areas button.on { font-weight: 600; }
+.task-areas span { font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .split.task-box { grid-template-columns: 1fr; } .task-areas { flex-direction: row; flex-wrap: wrap; } }
+.leave-terms dl { margin: 8px 0; } .leave-terms dt { font-weight: 600; margin-top: 8px; } .leave-terms dd { margin: 0; }
