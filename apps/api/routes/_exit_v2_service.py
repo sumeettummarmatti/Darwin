@@ -26,6 +26,8 @@ from core.clock import parse_ts
 from core.db import loads
 from core.types import ProposedAction
 
+from apps.api.routes import _state_rules_service as state_rules
+
 PACK = "exit_clearance"
 WORKFLOW = "exit"
 FNF_STEP = "payroll_sign_off"          # the F&F sign-off step in workflows/exit.v2.yaml
@@ -246,9 +248,13 @@ def case_view(k: Any, case: dict[str, Any]) -> dict[str, Any]:
     fnf = steps.get(FNF_STEP) or {}
     signed_on = fnf.get("finished_at", "")[:10] if fnf.get("status") == "done" else None
     rules = pack(k)
+    # The F&F target comes from the employee's state (policies/state_rules, the version in force on the last
+    # working day); without a known state, the company default in exit_clearance applies.
+    fnf_rule = state_rules.fnf_rule_for(k, case["person_id"], lwd)
     decision = rules.evaluate({"last_working_day": lwd, "today": k.clock.today(), "fnf_signed_on": signed_on,
                                "exit_type": case["exit_type"], "reason": case["reason"],
-                               "evidence_note_chars": len(run["inputs"].get("evidence_note") or "")})
+                               "evidence_note_chars": len(run["inputs"].get("evidence_note") or ""),
+                               "fnf_days": fnf_rule["days"] if fnf_rule else None})
     out = decision.outputs
     tasks = [_task_state(k, case, run, steps, s) for s in task_steps(k)]
     ended = run["status"] in ENDED
@@ -262,6 +268,7 @@ def case_view(k: Any, case: dict[str, Any]) -> dict[str, Any]:
         "started_by": _user_name(k, case["created_by"]), "started_at": case["created_at"],
         "last_working_day": lwd, "clearance_opens_on": out.get("clearance_opens_on"),
         "fnf_due_on": out.get("fnf_due_on"), "fnf_signed_on": signed_on, "fnf_done": bool(signed_on),
+        "fnf_target_days": out.get("fnf_target_days"), "fnf_rule": fnf_rule,
         "fnf_status": fnf_status, "days_after_last_day": out.get("days_after_last_day"),
         "send_reminder": bool(out.get("send_reminder")) and not ended, "escalate": bool(out.get("escalate")) and not ended,
         "run_status": run["status"], "ended": ended, "open": not signed_on and not ended,
@@ -378,7 +385,7 @@ def dashboard(k: Any) -> dict[str, Any]:
 def _row(c: dict[str, Any]) -> dict[str, Any]:
     return {key: c[key] for key in ("id", "employee", "role_title", "exit_type", "reason_label", "last_working_day",
                                     "fnf_due_on", "fnf_signed_on", "fnf_done", "fnf_status", "days_after_last_day",
-                                    "stage", "why", "delay_reasons", "open", "ended")} | \
+                                    "fnf_target_days", "fnf_rule", "stage", "why", "delay_reasons", "open", "ended")} | \
         {"tasks": {t["task"]: t["state"] for t in c["tasks"]}}
 
 

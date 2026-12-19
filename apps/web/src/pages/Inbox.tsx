@@ -2,7 +2,7 @@ import { useState } from "react";
 import { fmtTime } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
-import { KIND_LABEL, Packet } from "../components/Packet";
+import { KIND_LABEL, Packet, chainCanDecide } from "../components/Packet";
 import { humanize, plainAction } from "../components/Pretty";
 
 export default function Inbox() {
@@ -11,7 +11,9 @@ export default function Inbox() {
   const [items, reload] = usePoll<any[]>(`/api/queue?status=open&user_id=${user.id}`, 2500);
   const [receipts] = usePoll<any[]>(tab === "receipts" ? "/api/receipts" : null, 4000);
   const [selId, setSelId] = useState<string | null>(null);
-  const list = (items || []).filter((i) => tab === "all" || i.can_decide);
+  // An item with an approval chain is "mine" only when its next step names me (or my role, when it names nobody).
+  const mine = (i: any) => (i.packet?.approver_chain ? chainCanDecide(i, user) : i.can_decide);
+  const list = (items || []).filter((i) => tab === "all" || mine(i));
   const sel = list.find((i) => i.id === selId) || list[0];
 
   return (

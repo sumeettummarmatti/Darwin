@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
+from core.approvals import step_check
 from core.audit import AuditChain, AuditEntry
 from core.clock import Clock, new_id
 from core.db import Store, dumps, loads
@@ -121,7 +122,19 @@ class HumanQueue:
             entry = self.registry.entries.get(item["action"])
             if entry:
                 mode = entry.mode
-        if roles_required:
+        # An approval chain (core/approvals.py) names the people for each step, in order. It was resolved
+        # when the item was created and is part of the packet, so it is covered by the context hash.
+        chain = (item.get("packet") or {}).get("approver_chain")
+        if chain:
+            mode = "sequential"
+            refusal = step_check(chain, len(item["approvals"]), approver.id, approver.roles)
+            if refusal:
+                self.audit.append(AuditEntry(actor=approver.label, action=f"queue.decide.{item.get('action') or item['kind']}",
+                                             kind="reserved", outcome="refused", run_id=item["run_id"], step_id=item["step_id"],
+                                             policy_versions=[chain.get("pack")], rule_ids=[chain.get("rule_id")],
+                                             detail={"reason": refusal, "status": 403}))
+                raise QueueError(refusal, 403)
+        elif roles_required:
             if mode == "sequential":
                 needed = roles_required[len(item["approvals"])]
                 if needed not in approver.roles:

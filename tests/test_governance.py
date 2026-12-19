@@ -29,7 +29,8 @@ def test_wrong_role_and_sequential_order_are_enforced(kernel):
     run_id = kernel.orchestrator.start("exit", subject_id="EMP-3310", inputs={"person_id": "EMP-3310"}, principal=kernel.principal("USR-101"))
     item = next(i for i in kernel.queue.list() if i["run_id"] == run_id and i["kind"] == "reserved")
     # Sequential: the reporting manager must approve before the HRBP.
-    with pytest.raises(QueueError, match="reporting_manager"):
+    # With an approval chain the step names the manager (Rohan Das); without one, the role.
+    with pytest.raises(QueueError, match="reporting_manager|Rohan Das"):
         kernel.decide(item["id"], "USR-101", "approve", context_hash=item["context_hash"])
     with pytest.raises(QueueError):
         kernel.decide(item["id"], "USR-104", "approve", context_hash=item["context_hash"])  # finance has no role here

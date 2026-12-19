@@ -20,6 +20,7 @@ import threading
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from core import approvals, org
 from core.audit import AuditEntry
 from core.clock import new_id, parse_ts
 from core.connectors_sdk import TransportError
@@ -354,6 +355,9 @@ class Orchestrator:
     def _scope(self, run: dict[str, Any]) -> dict[str, Any]:
         steps = self.steps(run["id"])
         subject = self.k.sor.subject_view(run["subject"]) if run["subject"] else {}
+        if subject and not subject.get("missing"):
+            # The state whose labour rules apply (the branch's state), so packs keyed by state can be used.
+            subject["work_state"] = org.state_of(self.k, run["subject"])
         return {
             "inputs": run["inputs"],
             "subject": subject,
@@ -637,8 +641,16 @@ class Orchestrator:
         entry = self.k.registry.reserved.entries[step.reserved_action]
         packet = self.build_packet(run, wf, step, scope)
         question = render(step.question, scope) if step.question else f"Approve {step.reserved_action}?"
+        roles = list(entry.approver_role)
+        # An approval chain names the people (and may add steps); the registry's roles stay the minimum,
+        # which the chain pack was checked against when it loaded. No chain: exactly the registry's roles.
+        chain = approvals.chain_for_run(self.k, run, step.reserved_action)
+        if chain:
+            packet["approver_chain"] = chain
+            packet["clauses"] = packet["clauses"] + [{"pack": chain["pack"], "rule_ids": [chain["rule_id"]]}]
+            roles = [s["role"] for s in chain["steps"]]
         self._to_human(run, step, kind="reserved", title=step.title or step.reserved_action, question=question,
-                       packet=packet, roles=entry.approver_role, action=step.reserved_action)
+                       packet=packet, roles=roles, action=step.reserved_action)
 
     def _run_route_only(self, run: dict[str, Any], wf: WorkflowDef, step: StepDef, sr: dict[str, Any], scope: dict[str, Any]) -> None:
         role = self.k.registry.reserved.route_only[step.reserved_action]

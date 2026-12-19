@@ -30,7 +30,7 @@ export default function ExitCases({ arg }: { arg: string | null }) {
     <>
       <div className="page-head">
         <h1>Exit cases</h1>
-        <p>Every exit, from resignation or termination to the final settlement (F&F). F&F is due {dash.targets.fnf_target_days} days after the last working day and turns amber on day {dash.targets.fnf_amber_day}.</p>
+        <p>Every exit, from resignation or termination to the final settlement (F&F). F&F is due {dash.targets.fnf_target_days} days after the last working day (or as the employee's state rule says) and turns amber on day {dash.targets.fnf_amber_day}.</p>
       </div>
 
       <div className="grid g3" style={{ marginBottom: 16 }}>
@@ -64,7 +64,8 @@ export default function ExitCases({ arg }: { arg: string | null }) {
                     <td><b>{r.employee}</b><div className="small muted">{r.exit_type === "involuntary" ? `Involuntary · ${r.reason_label}` : "Resignation"}</div></td>
                     <td>{r.last_working_day || "not set"}</td>
                     <td><span className={`tag ${tone}`}>{r.fnf_done ? `Signed${label === "Late" ? " late" : ""}` : label}</span>
-                      {r.days_after_last_day > 0 && <div className="small muted">day {r.days_after_last_day}</div>}</td>
+                      {r.days_after_last_day > 0 && <div className="small muted">day {r.days_after_last_day}</div>}
+                      {r.fnf_due_on && !r.fnf_done && <div className="small muted">due {r.fnf_due_on}{r.fnf_rule ? ` · ${r.fnf_rule.state} rule, ${r.fnf_rule.days} days` : ""}</div>}</td>
                     <td>{r.stage}{r.why && r.why !== r.stage && <div className="small" style={{ color: r.fnf_status === "breached" ? "var(--seal)" : "var(--ink-2)" }}>{r.why}</div>}</td>
                     <td className="small">{["clearance_it", "clearance_admin", "clearance_hr_ops", "payroll_sign_off"].map((t) => TASK_WORD[r.tasks[t]] || r.tasks[t]).join(" · ")}</td>
                   </tr>

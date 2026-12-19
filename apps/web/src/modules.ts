@@ -10,7 +10,9 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { BarChart3, Briefcase, ClipboardCheck, DoorOpen, KanbanSquare, Network, TrendingUp, Upload, Users } from "lucide-react";
+import { BarChart3, Briefcase, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Network, TrendingUp, Upload, Users } from "lucide-react";
+import ApprovalChains from "./pages/ApprovalChains";
+import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
 import ExitCases from "./pages/ExitCases";
 import ExitTasks from "./pages/ExitTasks";
@@ -48,4 +50,8 @@ export const MODULES: ModulePage[] = [
   { id: "hiring-pipeline", label: "Hiring pipeline", icon: KanbanSquare, group: "Work", component: Recruitment,
     roles: ["talent_acquisition_lead", "hiring_manager", "dept_head", "finance_controller", "hr_head", "hr_business_partner", "reporting_manager"] },
   { id: "careers", label: "Careers", icon: Briefcase, group: "Work", component: Careers },
+  { id: "approvals", label: "Approval chains", icon: GitBranch as ModulePage["icon"], group: "Organisation", component: ApprovalChains,
+    roles: ["hr_head", "hr_business_partner"] },
+  { id: "state_rules", label: "State rules", icon: Map as ModulePage["icon"], group: "Organisation", component: StateRules,
+    roles: ["hr_head", "hr_business_partner"] },
 ];

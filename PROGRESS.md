@@ -159,6 +159,12 @@ Only the ones that could change what we do this week. Full list in `DESIGN.md` �
 
 ## Session log
 
+### 2026-12-19 — Approval chains and state rules (Round 2)
+
+- **Shipped:** `approval_chains.v1` (who approves, by department / entity / office / state / grade / amount; the reserved registry stays the minimum, enforced at load), named approvers enforced by `HumanQueue.decide`, nobody approves their own request; `state_rules.v1` (leave, PF, gratuity, F&F per state + UAE, statutory limits as guards); exit v2 F&F target and leave v2 read the state; two HR screens with check → make live.
+- **Decided:** a state rule applies by the version in force on the last working day, and versions start today or later, so a running F&F clock is pinned while cases still serving notice pick up a change. Chains are pinned in the approval packet when the step is reached.
+- **Open:** `/api/queue` `can_decide` is role-only and a chain is pinned at the step, not at run start (both in CORE_REQUESTS); state limits are synthetic, counsel to confirm. Seen on main before this work: `test_chat_intents::test_greeting…` expects an empty queue, but module seeds create items.
+
 ### 2026-11-20 (late) — Recorded evidence of every feature
 
 - `docs/evidence/record_demo.mjs` drives the real console in Chrome and records one video per scenario (10 scenarios, 46 on-screen checks, all passing on Groq; FairHire on the simulator). `docs/EVIDENCE.md` maps every objective, guardrail and edge case to its video and tests; logs of the 96 tests, `hrx validate`, `hrx test` and `make bench` are in `docs/evidence/`.
