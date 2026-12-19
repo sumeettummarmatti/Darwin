@@ -58,6 +58,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   of tickets; use it on any new page where people type freely.
 - **Pip, the helper bot** (`components/Pip.tsx`, `askFeatures` in `features.ts`): finds pages from a plain sentence and gives a
   short tour. No AI. To teach it a word, add the word to that page's `words` in `features.ts`.
+- **Chat and Teams** (`chat_answers_daily.py`, `intents.v5`, `teams.v2`): answers for the new pages, never with pay figures.
+  Complaint wording is now checked before "resign", so "I was harassed and want to resign" goes to a person, privately.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
@@ -73,7 +75,7 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
 
 ## Next
 1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
-2. Teams cards next, then Wave 3
+2. Wave 3 next
    (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
 
 ## Good to know

@@ -22,7 +22,7 @@ been walked yet, so screen-level behaviour below is unverified. "Ours" is judged
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
 | Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions | storyboards, scheduled reports |
-| Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat and waiting cards | guided cards for each new module |
+| Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat answers for pay, claims, tickets, journeys, time and thanks; waiting cards | booking by card; decisions stay in the web app on purpose |
 | Studio / agents | build apps and agents without code | workflow blocks, rules editor | form builder |
 | Localisation | country rules, languages | state rules for leave, gratuity, PF and the settlement date; UAE | interface language choice |
 
