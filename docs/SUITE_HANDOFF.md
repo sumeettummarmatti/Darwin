@@ -75,6 +75,12 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   last three with `_kernel_record.py`). Tickets, the feed, joiner answers, one-to-ones and referrals write their own tables directly, with a history entry. Say so if asked.
 - **Data requests**: a new table with personal data needs a line in `_own_records.py`.
 
+- **Tax proofs** (`_tax_proofs_service.py`, `TaxProofs.tsx`, `tax_proofs.v1`, `reserved_decisions.v8`): HR operations checks each
+  paper; from January only accepted amounts lower tax. Files are kept by `_files.py`: reuse it for feed photos.
+- **Goals** (`_goal_progress_service.py`, `GoalPlan.tsx`, `goals.v1`): progress, activities, work handed to a team. Never read by ratings.
+- **Side panel** (`components/SectionPanel.tsx`): the menu beside each page. A new page needs its id added to `SECTIONS`.
+- `intents.v6` recognises "keeps harassing me" and similar, which v5 missed.
+
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
 Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll, attendance).
@@ -88,7 +94,6 @@ Each module has a test file in `tests/workflows/` (leave_page, expenses, payroll
   In a demo, the right arrow key moves to the next step. Use only Chrome on the user's own Mac.
 
 ## Next
-1. Wave 1 leftovers: shift change, planned overtime, Teams cards for the new modules.
 **User's instruction, 19 December: every feature in the interactive demos must be there, and the layout should feel like
 that kind of suite.** Walk the unopened demos (core HR, performance, recruitment, onboarding, analytics, talent, employee
 experience, Studio), then build the gaps in `docs/SUITE_PARITY.md`. Layout: slim icon sidebar, home with tasks and quick
@@ -102,10 +107,12 @@ Studio (3 parts: API management, connector library, automation hub): an automati
 tell when it fails, and a starting point (by hand, on a schedule, on an event, web call, email). Ours is YAML only: to build,
 a page that makes one, checked by the same validator. Employee experience: surveys, engagement index, journeys, feed,
 assistant, helpdesk, rewards. Rewards show badges and values received and recent activity.
-**Build next, in order:** (done: Awards, Shifts and hours, the top bar, the form builder)
-(done: bonus, arrears, loans in `payroll.v2`; open: a loan still owed at exit is not yet in the final settlement) tax proofs; feed groups and photos; scheduled reports; language.
-2. Left in Wave 3: storyboards, form builder, interface language. See
-   (`docs/SUITE_PARITY.md`). The helpdesk and journeys demos open without a form; click their start button first.
+Demos walked on 20 December: onboarding to the end; performance (goals, start of 360 feedback, calibration); recruitment as a
+recruiter. Not seen: self review, recruitment head and candidate, role access in core HR, and the later steps of the
+demos listed as "in part" in `docs/SUITE_PARITY.md`.
+**Build next, in order:** feed photos and groups; naming who gives feedback; policy sign-off and sections for new joiners;
+scheduled reports and custom dashboards; automations made by clicking, with a connector page; my interviews and an offer
+preview; a loan still owed at exit in the final settlement; interface language; dotted-line managers.
 
 ## Good to know
 - Full tests take about 5 minutes: `.venv/bin/python -m pytest -p no:hypothesispytest -q`, then `hrx validate` and `hrx test`.

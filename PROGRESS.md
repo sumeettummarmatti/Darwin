@@ -224,6 +224,12 @@ Only the ones that could change what we do this week. Full list in `DESIGN.md` �
 
 ## Session log
 
+### 2026-12-20 — Suite build on `feature/suite-parity` (not merged, not live)
+
+- **Shipped:** slim sidebar, top bar, home, all apps and a side panel for each area; org chart; talent review; stories; awards; shifts and hours; form builder; bonuses, arrears and loans (`payroll.v2`); tax proofs (`tax_proofs.v1`); goal progress (`goals.v1`). `core/` unchanged. What is left is in `docs/SUITE_HANDOFF.md`.
+- **Found by a test:** "my manager keeps harassing me" was not routed as private; `intents.v6` fixes it.
+- **Open:** a loan still owed at exit is not taken from the final settlement. The proof cut-off in January is illustrative; Finance to confirm.
+
 ### 2026-12-19 — Approval chains and state rules (Round 2)
 
 - **Shipped:** `approval_chains.v1` (who approves, by department / entity / office / state / grade / amount; the reserved registry stays the minimum, enforced at load), named approvers enforced by `HumanQueue.decide`, nobody approves their own request; `state_rules.v1` (leave, PF, gratuity, F&F per state + UAE, statutory limits as guards); exit v2 F&F target and leave v2 read the state; two HR screens with check → make live.

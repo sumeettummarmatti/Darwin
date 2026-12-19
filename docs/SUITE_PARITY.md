@@ -14,7 +14,7 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, tax choice (illustrative) | cost dashboard (loans, bonuses, arrears and tax proofs are built) |
 | Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget | variable pay, pay equity, total rewards |
-| Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | goal progress, handing a goal down, choosing who gives feedback |
+| Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | choosing who gives feedback (goal progress and handing work down are built) |
 | Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI | dotted-line managers |
 | Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | forms in sections, policy sign-off, more documents |
@@ -93,7 +93,7 @@ Seen: performance goals, the start of 360 feedback and calibration (not self rev
 recruitment head or candidate); onboarding as a new joiner and as an administrator, to the end.
 | Flow | What it does | Ours |
 |---|---|---|
-| Goals | Weighted goals with progress, smaller activities under each, hand a goal down to the team with targets, team and company views | Weighted goals with checks. To build: progress, handing down, team view |
+| Goals | Weighted goals with progress, smaller activities under each, hand a goal down to the team with targets, team and company views | Weighted goals with checks. Built: progress, activities, handing down, team and department views |
 | 360 feedback | HR opens a round; the employee names peers, reports and outsiders; the manager approves; reminders and status | Feedback comments with an AI draft summary. To build: naming who gives feedback |
 | Calibration | A list of rounds, ratings changed in a table, a history for each person, publish to manager or employee | Built, with a guideline that is never enforced |
 | Recruiter | Section menu, tasks, my interviews, openings, requisitions, candidates by stage with a match score, offer with template, preview and approval | Built, except a personal interview list and an offer preview |
