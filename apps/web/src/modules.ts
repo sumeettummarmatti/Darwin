@@ -10,10 +10,12 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { ClipboardCheck, DoorOpen, TrendingUp } from "lucide-react";
+import { BarChart3, ClipboardCheck, DoorOpen, TrendingUp, Users } from "lucide-react";
 import ExitCases from "./pages/ExitCases";
 import ExitTasks from "./pages/ExitTasks";
 import Performance from "./pages/Performance";
+import Reports from "./pages/Reports";
+import Workforce from "./pages/Workforce";
 
 export type ModulePage = {
   id: string;
@@ -30,4 +32,8 @@ export const MODULES: ModulePage[] = [
     roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller"] },
   { id: "exit-cases", label: "Exit cases", icon: DoorOpen as ModulePage["icon"], group: "Work", component: ExitCases,
     roles: ["hr_business_partner", "hr_head", "hr_ops", "finance_controller", "legal"] },
+  { id: "reports", label: "Reports", icon: BarChart3 as ModulePage["icon"], group: "Work", component: Reports,
+    roles: ["hr_head", "hr_business_partner", "hr_ops", "finance_controller", "dept_head", "legal"] },
+  { id: "workforce", label: "Workforce plan", icon: Users as ModulePage["icon"], group: "Work", component: Workforce,
+    roles: ["dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
 ];
