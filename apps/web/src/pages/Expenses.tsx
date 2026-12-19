@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Paperclip, Plane, Trash2 } from "lucide-react";
 import { api } from "../api";
+import { readFile } from "../files";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
 
@@ -78,9 +79,7 @@ function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
   const approved = data.trips.filter((t: any) => t.state === "approved");
   const attempt = async (work: () => Promise<void>) => { setBusy(true); setError(""); try { await work(); } catch (e: any) { setError(e.message); } setBusy(false); };
   const attach = (file?: File) => file && attempt(async () => {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    let text = ""; bytes.forEach((b) => { text += String.fromCharCode(b); });
-    const kept = await api.post<any>("/api/expenses/receipts", { name: file.name, kind: file.type, data: btoa(text) });
+    const kept = await api.post<any>("/api/expenses/receipts", await readFile(file));
     setLine({ ...line, receipt_id: kept.id, receipt_name: kept.name });
   });
   const add = () => attempt(async () => { const ok = await api.post<any>("/api/expenses/lines/check", { ...line, others: lines }); setLines([...lines, { ...ok, label: kind.label }]); setLine({ ...empty, day: line.day }); });

@@ -1,0 +1,31 @@
+# One proof behind a tax choice. HR operations opens the paper and decides (payroll.proof_check, reserved). The amount and
+# the paper stay on the Pay page: the run and the history log name only the request.
+workflow: tax_proof
+version: 1
+service_line: payroll
+description: Send a tax proof; HR operations checks the paper; payroll counts it once accepted.
+principal: agent:tax_proof
+inputs:
+  proof_id: { type: string }
+  label: { type: string }
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.50
+
+steps:
+  - id: check
+    title: HR operations checks the paper
+    reserved: true
+    action: payroll.proof_check
+    question: "Does {{subject.display_name}}'s paper show the amount they gave for {{inputs.label}} ({{inputs.proof_id}})? Open it on the Pay page, under My tax."
+
+  - id: record
+    title: Record the accepted proof, so payroll can count it
+    connector: hr.self
+    action: record_event
+    needs: [check]
+    args:
+      person_id: "{{subject.id}}"
+      event: tax.proof_accepted
+      payload: { proof_id: "{{inputs.proof_id}}", approved_by: "{{steps.check.decided_by}}" }
+    idempotency_key: "tax_proof:{{inputs.proof_id}}:accepted:v1"

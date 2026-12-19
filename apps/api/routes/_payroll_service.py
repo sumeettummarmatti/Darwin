@@ -73,7 +73,8 @@ def declaration(k: Any, person_id: str) -> dict[str, Any]:
 def _tax_facts(k: Any, person_id: str, day: str) -> dict[str, Any]:
     state = org.state_of(k, person_id)
     law = k.registry.pack("state_rules", k.clock.today()).evaluate({"state": state}).outputs
-    said = declaration(k, person_id)
+    from apps.api.routes import _tax_proofs_service as proofs     # it reads declarations from this module
+    said = proofs.counted(k, person_id, declaration(k, person_id), day)
     return {"basic": basic_on(k, person_id, day), "state": state or "default", "jurisdiction": law["jurisdiction"], "pf_applies": law["pf_applies"],
             "regime": said["regime"], **{f: said[f] for f in DECLARED}}
 

@@ -8,20 +8,19 @@
 from __future__ import annotations
 
 import base64
-import binascii
 import hashlib
 import threading
 from datetime import date
 from typing import Any
 
+from apps.api.routes import _files as files
 from core import org
 from core.approvals import step_check
 from core.db import dumps, loads
 from core.types import Principal, ProposedAction
 
 CLAIM, TRIP = "expense_claim", "travel_request"
-RECEIPT_KINDS = {"image/png": b"\x89PNG", "image/jpeg": b"\xff\xd8\xff", "application/pdf": b"%PDF"}
-MAX_RECEIPT_BYTES, MAX_LINES = 1_500_000, 30
+MAX_LINES = 30
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS expense_claims (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, person_id TEXT NOT NULL,
        title TEXT NOT NULL, trip_id TEXT, lines TEXT NOT NULL, amount REAL NOT NULL, advance REAL NOT NULL, run_id TEXT, created_at TEXT NOT NULL)""",
@@ -146,21 +145,14 @@ def _may_decide(item: dict[str, Any], user: dict[str, Any]) -> bool:
 # ── receipts ──────────────────────────────────────────────────────────────────
 
 def add_receipt(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    person_id, kind = _person(k, user), str(body.get("kind") or "")
-    if kind not in RECEIPT_KINDS:
-        raise ExpenseError("A receipt is a PNG or JPEG picture, or a PDF.", 422)
+    person_id = _person(k, user)
     try:
-        raw = base64.b64decode(str(body.get("data") or ""), validate=True)
-    except (binascii.Error, ValueError):
-        raise ExpenseError("That file did not arrive in one piece. Choose it again.", 422) from None
-    if not raw.startswith(RECEIPT_KINDS[kind]):
-        raise ExpenseError("That file is not what its name says it is.", 422)
-    if len(raw) > MAX_RECEIPT_BYTES:
-        raise ExpenseError("Keep receipts under 1.5 MB.", 413)
+        name, kind, raw = files.read(body, "receipt")
+    except files.FileRefused as exc:
+        raise ExpenseError(str(exc), exc.status) from None
     _ready(k)
     sha = hashlib.sha256(raw).hexdigest()
     receipt_id = "RCT-" + hashlib.sha256(f"{person_id}:{sha}".encode()).hexdigest()[:12].upper()
-    name = "".join(ch for ch in str(body.get("name") or "receipt") if ch.isalnum() or ch in " ._-")[:80] or "receipt"
     with k.store.tx() as conn:
         conn.execute("INSERT OR IGNORE INTO expense_receipts VALUES (?,?,?,?,?,?,?)",
                      (receipt_id, person_id, name, kind, sha, base64.b64encode(raw).decode(), k.clock.now_iso()))

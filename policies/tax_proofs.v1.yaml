@@ -1,0 +1,50 @@
+# Proofs behind a tax choice. Until the cut-off month payroll trusts what a person declares. From then to the end of the
+# financial year only amounts with an accepted proof lower the tax. ILLUSTRATIVE: Finance confirms the real cut-off.
+pack: tax_proofs
+version: 1
+effective_from: 2026-01-01
+owner: finance_controller
+description: What a tax proof is for, when proofs are due, and how much of a declared amount counts.
+
+defaults:
+  kind: null
+  amount: null
+  has_file: false
+  year: 2026
+  month: 4
+  savings: 0
+  health: 0
+  rent: 0
+  proven_savings: 0
+  proven_health: 0
+  proven_rent: 0
+
+tables:
+  kinds: { savings: "Savings and investments", health: "Health insurance", rent: "Rent" }
+  checkers: { roles: [hr_ops, hr_head] }
+  # Month numbers. The financial year starts in April; proofs are due before January's pay.
+  calendar: { year_starts: 4, proofs_due: 1 }
+  limits: { most_for_one_proof: 5000000 }
+
+derive:
+  - { id: TP-001, name: tax_year_from, expr: "year if month >= lookup('calendar', 'year_starts') else year - 1" }
+  - { id: TP-002, name: proofs_needed, expr: "month >= lookup('calendar', 'proofs_due') and month < lookup('calendar', 'year_starts')" }
+  - { id: TP-003, name: counted_savings, expr: "min(savings, proven_savings) if proofs_needed else savings" }
+  - { id: TP-004, name: counted_health, expr: "min(health, proven_health) if proofs_needed else health" }
+  - { id: TP-005, name: counted_rent, expr: "min(rent, proven_rent) if proofs_needed else rent" }
+
+guards:
+  - { id: TP-G1, assert: "kind == None or in_table('kinds', kind)", error: "choose savings, health insurance or rent" }
+  - { id: TP-G2, when: "kind != None", assert: "amount != None and amount > 0", error: "give the amount the paper shows for the year" }
+  - { id: TP-G3, when: "kind != None and amount != None", assert: "amount <= lookup('limits', 'most_for_one_proof')", error: "that amount is too large for one proof" }
+  - { id: TP-G4, when: "kind != None", assert: "has_file == True", error: "attach the paper" }
+
+tests:
+  - { name: "in December the declared amount counts", given: { year: 2026, month: 12, savings: 150000 }, expect: { counted_savings: 150000, proofs_needed: false, tax_year_from: 2026 } }
+  - { name: "from January only proven amounts count", given: { year: 2027, month: 1, savings: 150000, proven_savings: 60000, health: 20000 }, expect: { counted_savings: 60000, counted_health: 0, proofs_needed: true, tax_year_from: 2026 } }
+  - { name: "a proof above the declared amount adds nothing", given: { year: 2027, month: 3, rent: 100000, proven_rent: 180000 }, expect: { counted_rent: 100000 } }
+  - { name: "in April a new year starts", given: { year: 2027, month: 4, savings: 150000 }, expect: { counted_savings: 150000, tax_year_from: 2027 } }
+  - { name: "a proof with its paper", given: { kind: rent, amount: 120000, has_file: true }, expect: {} }
+  - { name: "a proof without a paper", given: { kind: rent, amount: 120000 }, expect_error: "attach the paper" }
+  - { name: "a proof of nothing", given: { kind: rent, amount: 0, has_file: true }, expect_error: "give the amount" }
+  - { name: "some other kind", given: { kind: car, amount: 10, has_file: true }, expect_error: "choose savings" }

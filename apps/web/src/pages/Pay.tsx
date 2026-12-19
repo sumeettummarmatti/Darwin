@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
 import PayExtras from "./PayExtras";
+import TaxProofs from "./TaxProofs";
 
 // Pay: your own payslips and tax choice, and (for HR operations and Finance) the month's pay run.
 // No figure is worked out here: all of them come from the payroll rules on the server.
@@ -51,10 +52,10 @@ function Slips({ me }: { me: any }) {
 }
 
 function Tax({ me, reload }: { me: any; reload: () => void }) {
-  const { toast } = useApp();
+  const { toast, go } = useApp();
   const [form, setForm] = useState<any>(me.declared);
   const [error, setError] = useState("");
-  if (!me.taxed) return <div className="empty">Your office is outside India, so Indian income tax and Provident Fund do not apply to you.</div>;
+  if (!me.taxed) return <div className="stack"><div className="empty">Your office is outside India, so Indian income tax and Provident Fund do not apply to you.</div>{me.sees_run && <TaxProofs go={go} />}</div>;
   const save = async () => { try { await api.post("/api/payroll/declaration", form); setError(""); reload(); toast("Saved. It counts from the next pay run."); } catch (e: any) { setError(e.message); } };
   const field = (f: string, label: string) => <label>{label}<input inputMode="numeric" value={form[f]} onChange={(e) => setForm({ ...form, [f]: e.target.value })} /><span className="small muted">Counts up to {inr(me.caps[f])}</span></label>;
   const [a, b] = [me.compare.new?.tax_year, me.compare.old?.tax_year];
@@ -67,6 +68,7 @@ function Tax({ me, reload }: { me: any; reload: () => void }) {
       <section className="panel panel-pad stack"><h2 style={{ margin: 0 }}>Side by side, for a year</h2>
         {Object.entries(me.regimes).map(([id, l]) => <div key={id} className="row"><div>{l as string}<div className="small muted">taxed on <span className="amt">{inr(me.compare[id]?.taxable)}</span></div></div><span className="spacer" /><b className="amt">{inr(me.compare[id]?.tax_year)}</b></div>)}
         <p className="small muted" style={{ margin: 0 }}>{a === b ? "Both come to the same tax on what you have saved here." : `On what you have saved here, the ${a < b ? "new" : "old"} rules come to less tax.`} This is arithmetic from the rules, not advice.</p></section>
+      <TaxProofs go={go} />
     </div>
   );
 }
