@@ -3,7 +3,7 @@
 # Visibility levels:
 #   full    shown
 #   masked  on file but hidden; the viewer may reveal it by stating a purpose and a reason.
-#           The vault then checks the purpose against the field's DPDP tags (policies/dpdp.v1.yaml)
+#           The vault then checks the purpose against the field's DPDP tags (policies/dpdp.v2.yaml)
 #           and the reveal is written to the history log and the person's own record.
 #   hidden  not shown at all
 #

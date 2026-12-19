@@ -54,7 +54,7 @@ Four scopes — global, one workflow, one skill, one connector — each a row in
 
 | Requirement | Mechanism |
 |---|---|
-| Purpose limitation | Every PII field is a row with purpose tags (`policies/dpdp.v1.yaml`). A read or a connector payload for another purpose is refused and audited (Personal data → *Attempt the cross-purpose read*). |
+| Purpose limitation | Every PII field is a row with purpose tags (`policies/dpdp.v2.yaml`). A read or a connector payload for another purpose is refused and audited (Personal data → *Attempt the cross-purpose read*). |
 | Minimisation before any model call | The PII proxy strips undeclared fields and prohibited criteria, replaces names with placeholders and PAN/bank/Aadhaar with vault placeholders, and scrubs identifiers from free text. The payload viewer shows the exact outbound payload next to what the kernel held. |
 | Retention | Clocks start at the exit event; fields whose purpose has ended are deleted by the sweep; statutory fields are held back with the holding rule cited. |
 | Access and correction | `GET /api/dpdp/access/{person}` returns everything held, every run and decision about the person, and every model call (tokenised). Corrections write to the record and the audit chain. Erasure is refused, with the rule, for held fields. |

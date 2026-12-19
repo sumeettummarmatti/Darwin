@@ -333,7 +333,7 @@ Placing someone where they already sit writes nothing.
 
 **Masking (DPDP).** No raw personal identifier is ever in a profile response. Managers don't see PAN, UAN, DOB, bank or personal
 contact at all; HR sees them masked. Revealing a masked field needs a purpose and a reason: the vault refuses a purpose the field
-isn't tagged for in `dpdp.v1.yaml`, and every reveal or refusal is an `org.reveal_field` audit entry plus a `pii.revealed` event on
+isn't tagged for in `dpdp.v2.yaml`, and every reveal or refusal is an `org.reveal_field` audit entry plus a `pii.revealed` event on
 the person's own record.
 
 **Importer.** CSV only: `openpyxl` and `python-multipart` are not installed, so the browser reads the file and posts its text;
