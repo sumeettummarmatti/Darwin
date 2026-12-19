@@ -510,3 +510,7 @@ table.t th.num { text-align: right; }
 
 /* Feedback for reviews */
 .fb-ask { padding: 10px 0; border-bottom: 1px solid var(--line-2); } .fb-words { margin: 8px 0 0; padding: 10px 14px; background: var(--paper); border-radius: var(--r-md); line-height: 1.5; max-width: 75ch; white-space: pre-wrap; }
+
+/* New joiner form in sections */
+.joiner-progress { display: flex; align-items: center; gap: 12px; } .joiner-progress > div { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .joiner-progress i { display: block; height: 100%; background: var(--ok); transition: width .3s; }
+.joiner-section { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line-2); } .joiner-section:first-of-type { margin-top: 12px; } .joiner-fields { max-width: 460px; } .joiner-answers { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; } .joiner-answers dt { font-size: 12.5px; color: var(--muted); } .joiner-answers dd { margin: 0; font-size: 14px; }

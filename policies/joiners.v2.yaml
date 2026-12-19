@@ -1,0 +1,96 @@
+# New joiners: who may start onboarding, how many at once, how early, and what a joiner does before day one.
+# What onboarding itself gives a person (laptop, access, payroll) stays in workflows/onboarding and its packs.
+# v2 adds the form in sections, HR's check of each section, and reminders.
+pack: joiners
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: Bulk start of onboarding, and the list a new joiner finishes before their first day.
+
+defaults:
+  chosen: null
+  days_to_joining: null
+  already_started: false
+  intro_length: null
+  missing: null
+  phone_digits: null
+  year: null
+  this_year: null
+  days_since_reminder: null
+  left_to_do: null
+  reason_length: null
+
+tables:
+  starters: { roles: [hr_head, hr_ops, hr_business_partner] }
+  # answer: none = a tick, text = a few words, choice = one of the options
+  before_day_one:
+    - { id: details, title: "Check your name, role and joining date", note: "Tell HR through the Helpdesk if anything is wrong.", answer: none }
+    - { id: conduct, title: "Read how we work together", note: "Respect, safety, and how to speak up in private.", answer: none }
+    - { id: data, title: "Read what data we keep about you and why", note: "You can ask for a copy or a correction at any time.", answer: none }
+    - { id: shirt, title: "Choose a T-shirt size", note: "It will be on your desk.", answer: choice, options: [XS, S, M, L, XL, XXL] }
+    - { id: hello, title: "Say hello in a few words", note: "Your manager and HR see this. Leave out anything private.", answer: text }
+  # Seen by the joiner and HR only, never by the manager. kind: text, phone, year, choice or file.
+  # A section with `skip` can be answered with that sentence instead.
+  sections:
+    - id: emergency
+      title: "Who to call in an emergency"
+      why: "Used only if something happens to you at work."
+      fields:
+        - { id: name, label: "Name", kind: text }
+        - { id: relation, label: "Relation", kind: choice, options: [Parent, Partner, "Brother or sister", Friend, Other] }
+        - { id: phone, label: "Phone number", kind: phone }
+    - id: education
+      title: "Education"
+      why: "Kept on your record. It plays no part in pay or ratings."
+      fields:
+        - { id: level, label: "Highest level finished", kind: choice, options: [School, Diploma, "Bachelor's degree", "Master's degree", Doctorate] }
+        - { id: place, label: "Where", kind: text }
+        - { id: year, label: "Year finished", kind: year }
+    - id: last_job
+      title: "Last job"
+      why: "So that HR can write to them for your leaving letter."
+      skip: "This is my first job"
+      fields:
+        - { id: company, label: "Company", kind: text }
+        - { id: role, label: "Role there", kind: text }
+        - { id: year, label: "Year of leaving", kind: year }
+    - id: identity
+      title: "One identity document"
+      why: "HR checks your name against it."
+      fields:
+        - { id: which, label: "Which document", kind: choice, options: ["Driving licence", "Voter card", Passport] }
+        - { id: file, label: "A picture or PDF of it", kind: file }
+  limits: { most_at_once: 25, earliest_days: 45, longest_hello: 300, longest_field: 120, phone_digits: 10, oldest_year: 1950, days_between_reminders: 3 }
+
+derive:
+  - { id: NJ-001, name: soon, when: "days_to_joining != None", expr: "days_to_joining <= 3" }
+
+guards:
+  - { id: NJ-G1, assert: "chosen == None or (chosen >= 1 and chosen <= lookup('limits', 'most_at_once'))", error: "choose between one and twenty-five people" }
+  - { id: NJ-G2, assert: "already_started == False", error: "onboarding has already started" }
+  - { id: NJ-G3, assert: "days_to_joining == None or days_to_joining >= 0", error: "the joining date has passed, so check the record first" }
+  - { id: NJ-G4, assert: "days_to_joining == None or days_to_joining <= lookup('limits', 'earliest_days')", error: "it is too early; start within forty-five days of joining" }
+  - { id: NJ-G5, assert: "intro_length == None or intro_length <= lookup('limits', 'longest_hello')", error: "keep it under three hundred characters" }
+  - { id: NJ-G6, assert: "missing == None or missing == 0", error: "fill in every box in this section" }
+  - { id: NJ-G7, assert: "phone_digits == None or phone_digits == lookup('limits', 'phone_digits')", error: "a phone number has ten digits" }
+  - { id: NJ-G8, assert: "year == None or (year >= lookup('limits', 'oldest_year') and year <= this_year)", error: "check the year" }
+  - { id: NJ-G9, assert: "days_since_reminder == None or days_since_reminder >= lookup('limits', 'days_between_reminders')", error: "they were reminded in the last three days" }
+  - { id: NJ-G10, assert: "left_to_do == None or left_to_do > 0", error: "they have finished everything" }
+  - { id: NJ-G11, assert: "reason_length == None or reason_length >= 5", error: "say what needs to change" }
+
+tests:
+  - { name: "a box left empty", given: { missing: 1 }, expect_error: "every box" }
+  - { name: "a full section", given: { missing: 0, phone_digits: 10 }, expect: {} }
+  - { name: "a short phone number", given: { missing: 0, phone_digits: 8 }, expect_error: "ten digits" }
+  - { name: "a year still to come", given: { missing: 0, year: 2031, this_year: 2026 }, expect_error: "check the year" }
+  - { name: "a second reminder the next day", given: { days_since_reminder: 1, left_to_do: 2 }, expect_error: "last three days" }
+  - { name: "a reminder with nothing left", given: { left_to_do: 0 }, expect_error: "finished everything" }
+  - { name: "sent back without a reason", given: { reason_length: 0 }, expect_error: "what needs to change" }
+  - { name: "joining next week", given: { chosen: 3, days_to_joining: 7 }, expect: { soon: false } }
+  - { name: "joining in two days is marked", given: { days_to_joining: 2 }, expect: { soon: true } }
+  - { name: "nobody chosen", given: { chosen: 0 }, expect_error: "between one" }
+  - { name: "too many", given: { chosen: 26 }, expect_error: "between one" }
+  - { name: "twice", given: { already_started: true }, expect_error: "already started" }
+  - { name: "a date in the past", given: { days_to_joining: -1 }, expect_error: "has passed" }
+  - { name: "half a year early", given: { days_to_joining: 180 }, expect_error: "too early" }
+  - { name: "a long story", given: { intro_length: 900 }, expect_error: "three hundred" }

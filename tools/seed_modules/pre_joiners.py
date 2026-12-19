@@ -10,4 +10,5 @@ def seed(kernel: Any) -> dict[str, Any]:
     meera = next(u for u in kernel.users() if u["id"] == "USR-4821")
     svc.answer(kernel, meera, "details", "")
     svc.answer(kernel, meera, "hello", "I enjoy maps, long train rides and tidy data.")
-    return {"answers": 2}
+    svc.save_section(kernel, meera, "emergency", {"answers": {"name": "Asha Iyer", "relation": "Parent", "phone": "90000 00001"}})
+    return {"answers": 2, "sections": 1}
