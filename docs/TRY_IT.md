@@ -596,3 +596,21 @@ Open **Performance** in the menu.
 1. **You are: Deepa Krishnan** (HR Head) → **Approval chains** → **Accept a resignation**. Test it: pick *Rahul Menon* → *Rohan Das, then Priya Raman*, chosen by rule AC-011. Pick *Rohan Das* himself: two levels up, rule AC-010.
 2. **Change the chains** → in the exit chain remove *Their HR business partner* → **Check this change**: refused, the approval rules require the HR business partner. Cancel.
 3. **State rules** → **Change the rules** → Haryana *F&F paid within* 3 → 10 → **Check**: refused with clause SR-C5. Set 5 → **Check**: *Lavanya Mishra's F&F date moves* → **Make it live**. **Exit cases**: her row now says *due … · Haryana rule, 5 days*; cases already past their last day keep theirs.
+## Module: Speak up and Feedback insights (30 seconds)
+
+1. **You are: Priya Raman** (HR) → **Feedback insights**. Five themes from 41 anonymous entries, over time and by department; "1 theme raised by fewer than 5 people is not shown". Try the department list: Finance (3 entries) is not offered, and a link with it is refused (rule GR-006).
+2. **You are: Rahul Menon** → **Speak up** → *Workplace feedback (anonymous)* → type *Team morale is low and nobody gets recognition.* → **Send**. Note the receipt code and the stored text.
+3. Back as **Priya** → **Feedback insights**: **Team culture** now appears (5 entries). Post a **You said, we did** for it.
+4. As **Rahul** → **Check with your receipt code**: enter `FE9M-LKC7-VY53` (a seeded entry): HR's reply and the workload "You said, we did".
+5. Pick *Sexual harassment (POSH)* instead: the screen says it goes privately to the POSH committee and no AI reads it. Typing "I was harassed" under anonymous feedback is refused and points you there.
+
+## Module: Pulse surveys (30 seconds)
+
+1. **You are: Rahul Menon** → **Pulse surveys** → *Engineering December pulse*: answer 1–5 and send. Send again: "already answered".
+2. **You are: Priya Raman** → **Pulse surveys** → **All surveys**: the open one shows "2 more needed before results show"; the closed Bengaluru survey shows averages, distributions and AI comment themes (counts only, no quotes).
+
+## Module: My career (30 seconds)
+
+1. **You are: Rahul Menon** → **My career**: "1 skill away from Senior Engineer" (rule CR-006), the AI's explanation and a learning tip for *Mentoring others* (waiting for his manager). Press **I'm interested in Senior Engineer**.
+2. **You are: Rohan Das** (his manager) → **My career** → **My team**: **Ask the AI to approve** is refused and logged. **Confirm** Mentoring: Rahul is now "Ready for Senior Engineer". **Support the move**.
+3. **You are: Pooja Nair** (HR Ops) → **Inbox**: "Process an approved career move" waits for her.

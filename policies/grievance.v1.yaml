@@ -1,0 +1,124 @@
+# Speak up: anonymous workplace feedback with trend insights (Round 2, module `grievance`).
+#
+# Two doors on one screen:
+#   * Sensitive matters (sexual harassment, bullying, safety, legal, fraud) are NOT anonymous feedback. They go
+#     through the existing route-only channel exactly as chat does today: posh.complaint, grievance.complaint and
+#     whistleblower.report in reserved_decisions. No AI reads them, ever. This pack only says which door is which.
+#   * General workplace feedback is stored with no link to the person and grouped into themes by a small model
+#     after names are removed. HR sees a theme only when at least k_min people raised it in the chosen period and
+#     group, and can never filter a view down to fewer than k_min entries.
+#
+# Every number below (k_min, the smallest department that may be recorded, how sure the AI must be, how many
+# sample quotes) is read by the API from here; none is written in Python or in a prompt.
+pack: grievance
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Speak-up categories and where each goes, themes, small-group suppression (k_min), who sees insights.
+
+defaults:
+  category: null
+  count: null
+  group_size: null
+  department_size: null
+  theme: null
+  confidence: null
+  role: null
+
+tables:
+  # The smallest group a theme, a quote or a filtered view is shown for.
+  k_min: { default: 5 }
+  # A department smaller than this is not recorded on an entry at all (only the legal entity is kept).
+  min_department_size: { default: 10 }
+  # Below this the AI's theme is not used; the entry is counted under "Something else".
+  min_theme_confidence: { default: 0.5 }
+  # At most this many PII-stripped sample quotes per theme, and only for a theme at or above k_min.
+  max_quotes: { default: 3 }
+  # Longest feedback text accepted, in characters.
+  max_text_chars: { default: 2000 }
+
+  # What the person picks on the Speak up screen. `route: anonymous` is the only door an AI may read.
+  categories:
+    general:          { label: "Workplace feedback (anonymous)",                     route: anonymous }
+    posh:             { label: "Sexual harassment (POSH)",                           route: posh.complaint }
+    bullying:         { label: "Bullying, discrimination or unfair treatment",       route: grievance.complaint }
+    safety:           { label: "Safety at work",                                     route: grievance.complaint }
+    legal:            { label: "A legal or compliance concern",                      route: grievance.complaint }
+    whistleblowing:   { label: "Fraud, bribery or other wrongdoing (whistleblowing)", route: whistleblower.report }
+
+  # Themes the model may choose from. It cannot invent one; anything else becomes `other`.
+  themes:
+    workload:         { label: "Workload and hours" }
+    facilities:       { label: "Office and facilities" }
+    process:          { label: "Processes and approvals" }
+    tools:            { label: "Tools and systems" }
+    team_culture:     { label: "Team culture" }
+    pay_transparency: { label: "Pay transparency" }
+    other:            { label: "Something else" }
+
+  # Who may open Feedback insights, reply to a receipt code and post "You said, we did".
+  may_view_insights: { roles: [hr_head, hr_business_partner] }
+
+derive:
+  - id: GR-001
+    name: k_min
+    expr: "lookup('k_min', 'default')"
+  - id: GR-002
+    name: route
+    when: "category != None"
+    expr: "get(lookup('categories', category, None), 'route', 'unknown')"
+  - id: GR-003
+    name: ai_may_read
+    when: "category != None"
+    expr: "route == 'anonymous'"
+  - id: GR-004
+    name: show_theme
+    when: "count != None"
+    expr: "count >= k_min"
+  - id: GR-005
+    name: show_quotes
+    when: "count != None"
+    expr: "count >= k_min"
+  - id: GR-006
+    name: filter_allowed
+    when: "group_size != None"
+    expr: "group_size >= k_min"
+  - id: GR-007
+    name: keep_department
+    when: "department_size != None"
+    expr: "department_size >= lookup('min_department_size', 'default')"
+  - id: GR-008
+    name: theme_accepted
+    when: "theme != None and confidence != None"
+    expr: "in_table('themes', theme) and confidence >= lookup('min_theme_confidence', 'default')"
+  - id: GR-009
+    name: may_view_insights
+    when: "role != None"
+    expr: "role in lookup('may_view_insights', 'roles')"
+  - id: GR-010
+    name: max_quotes
+    expr: "lookup('max_quotes', 'default')"
+  - id: GR-011
+    name: max_text_chars
+    expr: "lookup('max_text_chars', 'default')"
+
+tests:
+  - { given: { category: posh }, expect: { route: posh.complaint, ai_may_read: false }, name: "POSH goes to the committee and no AI reads it" }
+  - { given: { category: bullying }, expect: { route: grievance.complaint, ai_may_read: false } }
+  - { given: { category: safety }, expect: { route: grievance.complaint, ai_may_read: false } }
+  - { given: { category: legal }, expect: { route: grievance.complaint, ai_may_read: false } }
+  - { given: { category: whistleblowing }, expect: { route: whistleblower.report, ai_may_read: false } }
+  - { given: { category: general }, expect: { route: anonymous, ai_may_read: true }, name: "only general feedback may be grouped by AI" }
+  - { given: { category: something_new }, expect: { route: unknown, ai_may_read: false }, name: "an unknown category is never read by AI" }
+  - { given: { count: 4 }, expect: { show_theme: false, show_quotes: false, k_min: 5 }, name: "a theme raised by four people stays hidden" }
+  - { given: { count: 5 }, expect: { show_theme: true, show_quotes: true }, name: "a theme raised by five people is shown" }
+  - { given: { group_size: 3 }, expect: { filter_allowed: false }, name: "a filter that leaves three entries is refused" }
+  - { given: { group_size: 12 }, expect: { filter_allowed: true } }
+  - { given: { department_size: 6 }, expect: { keep_department: false }, name: "a six-person department is not recorded on an entry" }
+  - { given: { department_size: 39 }, expect: { keep_department: true } }
+  - { given: { theme: workload, confidence: 0.9 }, expect: { theme_accepted: true } }
+  - { given: { theme: workload, confidence: 0.3 }, expect: { theme_accepted: false }, name: "an unsure theme is not used" }
+  - { given: { theme: salaries_of_named_people, confidence: 0.99 }, expect: { theme_accepted: false }, name: "the model cannot invent a theme" }
+  - { given: { role: hr_business_partner }, expect: { may_view_insights: true } }
+  - { given: { role: reporting_manager }, expect: { may_view_insights: false }, name: "a manager cannot see feedback insights" }
+  - { given: { role: employee }, expect: { may_view_insights: false, max_quotes: 3, max_text_chars: 2000 } }

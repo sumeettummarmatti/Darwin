@@ -410,3 +410,37 @@ Files: `policies/approval_chains.v1.yaml`, `policies/state_rules.v1.yaml`, `poli
 
 Wall-clock: started 07:10 IST, paused for a usage-limit reset around 08:40–10:35, finished about 11:30 IST
 (roughly 2 h 30 min of work).
+## Module: Speak up, Pulse surveys and My career (grievance, pulse, career)
+
+Zero `core/` changes. Wall-clock time: 07:16 to 11:09 IST on 2026-12-19 by the system clock, including a long pause for a usage limit, a network drop and slow test runs under memory pressure.
+
+| File | What it is |
+|---|---|
+| `policies/grievance.v1.yaml` | Speak-up categories and which door each goes through (POSH, bullying, safety, legal, whistleblowing → the existing route-only actions; general → anonymous), themes, k_min 5, smallest department recorded (10), theme confidence, max quotes. 19 pack tests. |
+| `policies/pulse.v1.yaml` | k_min, ≤ 5 questions, 1–5 scale, frequency gaps per audience, open days, who runs surveys. 15 pack tests. |
+| `policies/career.v1.yaml` | Paths (Engineer → Senior Engineer → Engineering Lead; Travel Ops Executive → Team Lead → Operations Manager), title mapping, minimum months, required skills, "nearly ready" band, which skill statuses count, fallback openings. 11 pack tests. |
+| `skills/grievance_theme/` | Tier-1 model: a batch of name-free texts numbered 1..n → theme + sentiment from the allow-list. Has `simulated.py`. Used by Speak up and by pulse comments. |
+| `skills/career_explain/` | Tier-1 model: friendly explanation + learning tip for a verdict the rules already reached; the verdict is echoed from the input, never taken from the model. |
+| `workflows/feedback_theme.v1.yaml`, `career_explain.v1.yaml` | One-step model workflows (no side effects). |
+| `workflows/career_move.v1.yaml` | readiness by rule → `career.approve_move` (reserved, reporting manager) → one keyed `career.move_approved` event → HR ops person task. |
+| `apps/api/routes/grievance.py` + `_grievance_service.py` | Submit, receipt status, insights, replies, "You said, we did". |
+| `apps/api/routes/pulse.py` + `_pulse_service.py` | Create, answer once, results. |
+| `apps/api/routes/career.py` + `_career_service.py` | My career, skills, openings (recruitment's published jobs if any, else the pack), interest, team, decide, AI refusal demo. |
+| `apps/web/src/pages/SpeakUp.tsx`, `FeedbackInsights.tsx`, `Pulse.tsx`, `Career.tsx` | Screens (registered in `modules.ts`). |
+| `tools/seed_modules/grievance.py`, `pulse.py`, `career.py` | 41 feedback entries (team culture at exactly 4), one closed and one open survey, Rahul one skill away. |
+| `tests/workflows/test_grievance.py`, `test_pulse.py`, `test_career.py` | POSH never calls a model, the stored row has no identifier, 4 hidden / 5 shown, narrowing refused, complementary suppression, retry storms, AI refused. |
+
+**Anonymity design.** No person id, user id, IP, session or idempotency key is stored with an entry; only the day and
+the legal entity, plus the department when it has ≥ 10 people (GR-007). Text passes the PII proxy (names of every
+employee and staff account, emails, phones, ID numbers) before it is stored; the raw text never is. The receipt code is
+derived from the client's random request key and only its hash is stored, so a retry returns the same code. Tables are
+`WITHOUT ROWID` with random keys, so row order says nothing. Grouping runs in a batch when HR opens insights, with HR as
+the run's principal, and is logged as one count, so neither a run nor an audit entry lines up with a submission.
+A text that trips the chat route-only lexicon (harassment, bullying, fraud …) is refused under anonymous feedback and
+pointed at the private door; it is never stored or sent to a model.
+
+**Known limits (honest).** (1) Someone who can submit could add k_min − 1 entries to reveal a theme held by one real
+entry; quotes then show that entry's words (not who wrote them). Rate-limiting per person would need a link we chose not
+to store. (2) Quotes are name-free but can still be recognisable by content. (3) The proxy access log records IP and time
+(see `CORE_REQUESTS.md`). (4) HRBPs see org-wide themes; scoping insights to their departments is not done.
+(5) Pulse `pulse_taken` shows who took part (never what they answered).
