@@ -41,7 +41,7 @@ def seed(kernel: Any) -> dict[str, Any]:
     booked = 0
     for p in people[:10]:
         start = today + timedelta(days=rng.randint(5, 40))
-        kernel.orchestrator.start("leave", subject_id=p["id"], principal=kernel.principal("USR-101"),
+        kernel.orchestrator.start("leave", subject_id=p["id"], principal=kernel.principal("USR-103"),
                                   inputs={"person_id": p["id"], "leave_type": "casual", "days": 1, "start_date": start.isoformat()})
         booked += 1
     return {"leavers": len(LEAVERS), "leave_runs": booked}

@@ -8,7 +8,7 @@ description: >
 inputs:                       # the PII proxy strips everything else
   - args.question             # what the person typed
   - args.allowed              # report names, dimensions and filter codes: no people, no numbers
-outputs: { spec: object, explanation: string, confidence: number }
+outputs: { spec: any, explanation: string, confidence: number }   # spec is checked by code (spec_check.py), not by type
 model_tier: 1                 # no escalation: the person who asked confirms the spec on screen before it runs
 capabilities: [prepare]
 prompt_version: 1
