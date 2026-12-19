@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from apps.api import access, org_import
 from apps.api.auth import AccessRefused, current_user
 from apps.api.routes import kernel
+from apps.api.routes import _second_manager_service as second
 from core import org
 from core.audit import AuditEntry
 from core.pii import PurposeViolation
@@ -176,6 +177,8 @@ def profile(person_id: str, user: dict = Depends(current_user)) -> dict[str, Any
                 "entity": (ent or {}).get("name"), "entity_id": (ent or {}).get("id"),
                 "date_of_joining": a.get("date_of_joining"), "employment_type": a.get("employment_type"), "work_email": a.get("email")},
         "manager": _brief(k, place.get("manager_id")),
+        "second_managers": [_brief(k, p) for p in second.managers(k, person_id)], "guides": [_brief(k, p) for p in second.people(k, person_id)],
+        "may_set_second": second.may_set(k, user),
         "chain": [_brief(k, p) for p in org.chain_up(k, person_id)],
         "reports": [_brief(k, p) for p in org.reports_of(k, person_id)],
         "personal": personal, "personal_hidden": hidden_count,

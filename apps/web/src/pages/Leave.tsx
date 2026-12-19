@@ -151,7 +151,7 @@ function Team({ team }: { team: any }) {
       <p className="small muted" style={{ margin: "4px 0 10px" }}>{peak ? `At most ${peak} away on the same day.` : "Nobody has booked leave in this time."} You see dates only, never the reason.</p>
       <div className="leave-team" style={{ gridTemplateColumns: `minmax(110px, 1.6fr) repeat(${team.days.length}, 1fr)` }}>
         <span />{team.days.map((d: string) => <span key={d} className="leave-dow">{+d.slice(8)}</span>)}
-        {team.people.map((p: any) => [<span key={p.person_id} className="small">{p.name}</span>, ...p.days.map((s: string, i: number) => <i key={p.person_id + i} className={s} title={`${p.name}: ${WORD[s]} on ${nice(team.days[i])}`} />)])}
+        {team.people.map((p: any) => [<span key={p.person_id} className="small">{p.name}{p.second && <span className="muted"> (you guide)</span>}</span>, ...p.days.map((s: string, i: number) => <i key={p.person_id + i} className={s} title={`${p.name}: ${WORD[s]} on ${nice(team.days[i])}`} />)])}
       </div></section>
   );
 }

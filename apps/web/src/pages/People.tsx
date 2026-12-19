@@ -98,6 +98,18 @@ function Hidden({ s, what }: { s: any; what: string }) {
   return <p className="small muted">You can't see {what} for this person. {s?.rule}.</p>;
 }
 
+// Somebody who guides this person's work next to their manager. They see days away and can be asked for feedback; they approve nothing.
+function SecondManagers({ p, reload }: { p: any; reload: () => void }) {
+  const { toast } = useApp();
+  const [staff, setStaff] = useState<any[] | null>(null);
+  const [error, setError] = useState("");
+  const change = async (url: string, body: object, done: string) => { setError(""); try { await api.post(url, body); toast(done); setStaff(null); reload(); } catch (e: any) { setError(e.message); } };
+  return <div>{p.second_managers.map((m: any) => <div key={m.id} className="row"><Person p={m} />{p.may_set_second && <button className="btn small ghost" onClick={() => change(`/api/second-managers/${p.id}/${m.id}/remove`, {}, "Removed.")}>Remove</button>}</div>)}
+    {p.may_set_second && p.second_managers.length < 2 && !staff && <button className="btn small ghost" onClick={() => api.get("/api/org/people").then((r) => setStaff(r.people || r))}>Add a second manager</button>}
+    {staff && <select aria-label="Second manager" defaultValue="" onChange={(e) => change(`/api/second-managers/${p.id}`, { manager_id: e.target.value }, "Added. They can see days away, and approve nothing.")}><option value="" disabled>Choose a person</option>{staff.filter((s) => s.id !== p.id && s.id !== p.manager?.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+    {error && <div className="refusal small">{error}</div>}</div>;
+}
+
 function Profile({ id }: { id: string }) {
   const { users, toast } = useApp();
   const [p, setP] = useState<any>(null);
@@ -134,6 +146,8 @@ function Profile({ id }: { id: string }) {
           <div className="k">Joined</div><div>{j.date_of_joining || "—"}</div>
           <div className="k">Work email</div><div>{j.work_email || "—"}</div>
           <div className="k">Manager</div><div><Person p={p.manager} /></div>
+          {(p.second_managers.length > 0 || p.may_set_second) && <><div className="k">Second managers</div><SecondManagers p={p} reload={load} /></>}
+          {p.guides.length > 0 && <><div className="k">Also guides</div><div>{p.guides.map((g: any, i: number) => <span key={g.id}>{i > 0 && ", "}<Person p={g} /></span>)}</div></>}
           <div className="k">Reporting line</div><div>{p.chain.length ? p.chain.map((c: any, i: number) => <span key={c.id}>{i > 0 && " → "}<Person p={c} /></span>) : "Top of the company"}</div>
         </div>
       </div>

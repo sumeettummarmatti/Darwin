@@ -1,0 +1,43 @@
+# Second managers (dotted lines): somebody who guides a person's work, next to their own manager.
+# A second manager sees when the person is away and is offered first when feedback givers are chosen. They approve
+# nothing, see no pay and place no ratings: every decision stays with the person's own manager.
+pack: second_managers
+version: 1
+effective_from: 2026-12-01
+owner: hr_head
+description: Who may add a second manager, and which choices are refused.
+
+defaults:
+  may_set: false
+  is_self: false
+  is_manager: false
+  works_for_them: false
+  already: false
+  active: true
+  count: 0
+
+tables:
+  setters: { roles: [hr_head, hr_business_partner, hr_ops] }
+  limits: { most: 2 }
+
+derive:
+  - { id: SM-001, name: places_left, expr: "lookup('limits', 'most') - count" }
+
+guards:
+  - { id: SM-G1, assert: "may_set == True", error: "only HR can change second managers" }
+  - { id: SM-G2, assert: "is_self == False", error: "a person can't be their own second manager" }
+  - { id: SM-G3, assert: "is_manager == False", error: "that is already their manager" }
+  - { id: SM-G4, assert: "works_for_them == False", error: "that person works for them, so the line would go in a circle" }
+  - { id: SM-G5, assert: "already == False", error: "that is already a second manager" }
+  - { id: SM-G6, assert: "count < lookup('limits', 'most')", error: "a person can have two second managers at most" }
+  - { id: SM-G7, assert: "active == True", error: "choose someone who works here now" }
+
+tests:
+  - { name: "HR adds the first", given: { may_set: true }, expect: { places_left: 2 } }
+  - { name: "a manager tries", given: {}, expect_error: "only HR" }
+  - { name: "themselves", given: { may_set: true, is_self: true }, expect_error: "their own" }
+  - { name: "their manager again", given: { may_set: true, is_manager: true }, expect_error: "already their manager" }
+  - { name: "someone in their team", given: { may_set: true, works_for_them: true }, expect_error: "in a circle" }
+  - { name: "the same person twice", given: { may_set: true, already: true }, expect_error: "already a second" }
+  - { name: "a third", given: { may_set: true, count: 2 }, expect_error: "two second managers" }
+  - { name: "someone who left", given: { may_set: true, active: false }, expect_error: "works here now" }

@@ -13,6 +13,7 @@ from typing import Any
 
 from apps.api.routes._kernel_record import NotRecorded, record_own
 from apps.api.routes._private_words import sounds_private
+from apps.api.routes import _second_manager_service as second
 from core import org
 
 # state: named (waits for the manager), agreed (the colleague is asked), given, cannot (they have nothing to say),
@@ -92,11 +93,12 @@ def _line(k: Any, ask: dict[str, Any], words: bool) -> dict[str, Any]:
 
 
 def _people(k: Any, about_id: str, taken: set[str]) -> list[dict[str, Any]]:
-    """Who can still be named. People with the same manager come first."""
+    """Who can still be named. Second managers come first, then people with the same manager."""
     out = {*taken, about_id, _attrs(k, about_id).get("manager_id")}
+    guides = second.managers(k, about_id)
     staff = [p for p in k.sor.people("employee") if p["attrs"].get("status") == "active" and p["id"] not in out]
     return [{"id": p["id"], "name": p["display_name"], "title": p["attrs"].get("role_title")}
-            for p in sorted(staff, key=lambda p: (_relation(k, about_id, p["id"]) == "other", p["display_name"]))]
+            for p in sorted(staff, key=lambda p: (p["id"] not in guides, _relation(k, about_id, p["id"]) == "other", p["display_name"]))]
 
 
 def _sheet(k: Any, person_id: str, words: bool) -> dict[str, Any] | None:

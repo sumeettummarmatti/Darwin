@@ -67,7 +67,7 @@ export default function Inbox() {
           </nav>
           <section className="panel">
             {joinable.length > 1 && <div className="together-bar">
-              <label><input type="checkbox" checked={chosen.length === joinable.length} onChange={(e) => setPicked(e.target.checked ? joinable.map((i) => i.id) : [])} />{chosen.length ? `${chosen.length} chosen` : "Choose all everyday requests"}</label>
+              <label><input type="checkbox" checked={chosen.length === joinable.length} onChange={(e) => setPicked(e.target.checked ? joinable.map((i) => i.id) : [])} />{chosen.length ? `${chosen.length} chosen` : "Choose all"}</label>
               {!chosen.length && <><button className="btn small ghost" onClick={() => saveSheet(joinable)}>Download</button>
                 <label className="btn small ghost">Import<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { fromSheet(e.target.files?.[0]); e.target.value = ""; }} /></label></>}
               {!!chosen.length && <><input aria-label="Reason" placeholder="Reason, needed to turn down" value={reason} onChange={(e) => setReason(e.target.value)} />

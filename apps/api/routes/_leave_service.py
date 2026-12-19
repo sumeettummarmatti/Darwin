@@ -10,6 +10,7 @@ import threading
 from datetime import date, timedelta
 from typing import Any
 
+from apps.api.routes import _second_manager_service as second
 from apps.api.routes._kernel_record import acting
 from apps.api.routes._work_calendar import holidays, holidays_off, is_working, leave_bookings
 from core import org
@@ -193,15 +194,17 @@ def _self_write(k: Any, user: dict[str, Any], person_id: str, operation: str, ke
 
 
 def team(k: Any, person_id: str) -> dict[str, Any]:
-    """The next three weeks for this person's own reports: who is away on which day, and what is still undecided."""
+    """The next three weeks for this person's own reports: who is away on which day, and what is still undecided.
+    People they guide as a second manager are listed too, dates only."""
     today = date.fromisoformat(k.clock.today())
     days = [today + timedelta(days=n) for n in range(TEAM_DAYS)]
     people = []
-    for report in org.reports_of(k, person_id):
+    own = org.reports_of(k, person_id)
+    for report in own + [p for p in second.people(k, person_id) if p not in own]:
         off, marks = holidays_off(k, report), {}
         for b in leave_bookings(k, report):
             if b["state"] in OPEN:
                 marks.update({d: "away" if b["state"] == "booked" else "asked" for d in b["dates"]})
-        people.append({"person_id": report, "name": k.sor.person(report)["display_name"],
+        people.append({"person_id": report, "name": k.sor.person(report)["display_name"], "second": report not in own,
                        "days": [marks.get(d.isoformat()) or ("in" if is_working(k, d, off) else "off") for d in days]})
     return {"days": [d.isoformat() for d in days], "people": people}
