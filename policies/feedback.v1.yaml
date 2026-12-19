@@ -1,0 +1,45 @@
+# Who gives feedback on whom. SYNTHETIC. The feedback itself informs a manager; it is never a score.
+pack: feedback
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: How many colleagues can be asked for feedback, who agrees the names, and what a useful answer needs.
+
+defaults:
+  asked: null
+  open: true
+  about_self: false
+  is_manager_of_them: false
+  already_asked: false
+  can_agree: true
+  length: null
+  waiting_days: null
+
+tables:
+  relations: { peer: "Works for the same manager", report: "Reports to them", other: "Works with them" }
+  limits: { most_people: 6, enough_people: 2, shortest: 20, longest: 1500, days_to_answer: 7 }
+
+derive:
+  - { id: FB-001, name: late, when: "waiting_days != None", expr: "waiting_days > lookup('limits', 'days_to_answer')" }
+  - { id: FB-002, name: enough, when: "asked != None", expr: "asked >= lookup('limits', 'enough_people')" }
+
+guards:
+  - { id: FB-G1, assert: "open == True", error: "feedback for this review is closed" }
+  - { id: FB-G2, assert: "about_self == False", error: "nobody gives feedback on themselves; write your self review instead" }
+  - { id: FB-G3, assert: "is_manager_of_them == False", error: "their manager already writes in the review, so choose somebody else" }
+  - { id: FB-G4, assert: "already_asked == False", error: "that person has already been named" }
+  - { id: FB-G5, assert: "asked == None or asked <= lookup('limits', 'most_people')", error: "six people is the most that can be asked" }
+  - { id: FB-G6, assert: "can_agree == True", error: "only their manager agrees who is asked" }
+  - { id: FB-G7, assert: "length == None or (length >= lookup('limits', 'shortest') and length <= lookup('limits', 'longest'))", error: "write a sentence or two, with an example" }
+
+tests:
+  - { name: "two people", given: { asked: 2 }, expect: { enough: true } }
+  - { name: "one person", given: { asked: 1 }, expect: { enough: false } }
+  - { name: "a seventh person", given: { asked: 7 }, expect_error: "six people" }
+  - { name: "naming yourself", given: { asked: 1, about_self: true }, expect_error: "themselves" }
+  - { name: "naming the manager", given: { asked: 1, is_manager_of_them: true }, expect_error: "already writes" }
+  - { name: "the same person twice", given: { asked: 2, already_asked: true }, expect_error: "already been named" }
+  - { name: "a colleague agreeing the names", given: { can_agree: false }, expect_error: "only their manager" }
+  - { name: "one word", given: { length: 4 }, expect_error: "a sentence or two" }
+  - { name: "a closed review", given: { open: false, length: 60 }, expect_error: "closed" }
+  - { name: "ten days waiting", given: { waiting_days: 10 }, expect: { late: true } }

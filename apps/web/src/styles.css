@@ -507,3 +507,6 @@ table.t th.num { text-align: right; }
 
 /* Company policies */
 .split.handbook { grid-template-columns: 280px minmax(0, 1fr); align-items: start; } .handbook nav { display: grid; padding: 8px; gap: 2px; } .handbook nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 0; border-radius: var(--r-sm); background: none; font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .handbook nav button.active { background: #e4e6ee; font-weight: 600; } .handbook-text { white-space: pre-wrap; line-height: 1.6; max-width: 70ch; max-height: 420px; overflow-y: auto; } @media (max-width: 1080px) { .split.handbook { grid-template-columns: minmax(0, 1fr); } }
+
+/* Feedback for reviews */
+.fb-ask { padding: 10px 0; border-bottom: 1px solid var(--line-2); } .fb-words { margin: 8px 0 0; padding: 10px 14px; background: var(--paper); border-radius: var(--r-md); line-height: 1.5; max-width: 75ch; white-space: pre-wrap; }

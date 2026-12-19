@@ -3,6 +3,7 @@ import { Bot, CalendarCheck, Plus, Trash2 } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
+import Feedback from "./Feedback";
 import GoalPlan from "./GoalPlan";
 
 // Performance: the review cycle and improvement plans. The AI drafts a feedback summary;
@@ -40,7 +41,7 @@ export default function Performance() {
   const isHr = roles.some((r) => ["hr_business_partner", "hr_head", "dept_head"].includes(r));
   const isManager = roles.includes("reporting_manager");
   const tabs = [
-    ...(user.person_id ? [["me", "My review"], ["goals", "Goals"]] : []),
+    ...(user.person_id ? [["me", "My review"], ["goals", "Goals"], ["feedback", "Feedback"]] : []),
     ...(isManager ? [["team", "My team"]] : []),
     ...(isHr ? [["calibration", "Calibration"]] : []),
     ["pips", "Improvement plans"],
@@ -64,6 +65,7 @@ export default function Performance() {
       </div>
       {tab === "me" && <EmployeeView data={data} reload={reload} />}
       {tab === "goals" && <GoalPlan />}
+      {tab === "feedback" && <Feedback />}
       {tab === "team" && <TeamView data={data} reload={reload} />}
       {tab === "calibration" && <CalibrationView data={data} reload={reload} />}
       {tab === "pips" && <PipsView data={data} reload={reload} />}
@@ -298,7 +300,7 @@ function TeamMember({ review, policy, reload }: { review: Review; policy: any; r
         )}
       </section>
 
-      {task?.task === "feedback" && (mayAct(task) ? <CommentsEditor task={task} act={act} busy={busy} /> : <section className="panel panel-pad"><WaitingFor task={task} /></section>)}
+      {task?.task === "feedback" && (mayAct(task) ? <CommentsEditor personId={review.person_id} task={task} act={act} busy={busy} /> : <section className="panel panel-pad"><WaitingFor task={task} /></section>)}
       {task?.task === "self_review" && <div className="notice">Waiting for {review.name.split(" ")[0]}'s self review.</div>}
 
       {review.summary && <SummaryPanel summary={review.summary} recency={review.recency} />}
@@ -387,15 +389,20 @@ function SummaryPanel({ summary, recency }: { summary: any; recency: any }) {
   );
 }
 
-function CommentsEditor({ task, act, busy }: { task: Task; act: (t: Task, v: any, d: string, m: string) => void; busy: boolean }) {
+function CommentsEditor({ personId, task, act, busy }: { personId: string; task: Task; act: (t: Task, v: any, d: string, m: string) => void; busy: boolean }) {
   const today = new Date().toISOString().slice(0, 10);
   const [rows, setRows] = useState([{ author: "", date: today, text: "" }]);
+  // What colleagues wrote on the Feedback tab comes in by itself. The manager still reads it and sends it.
+  useEffect(() => { api.get<any>("/api/feedback").then((f) => {
+    const given = (f.team.find((t: any) => t.person_id === personId)?.asks || []).filter((a: any) => a.state === "given");
+    if (given.length) setRows((rs) => [...given.map((a: any) => ({ author: a.name.split(" ")[0], date: a.date, text: a.text })), ...rs]);
+  }).catch(() => {}); }, [personId]);
   const set = (i: number, k: string, v: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   const ready = rows.filter((r) => r.author.trim() && r.text.trim() && r.date);
   return (
     <section className="panel panel-pad">
       <h2>Add feedback comments</h2>
-      <p className="sub">Your own comments and the peer comments you collected, each with its date. The AI sees first names only, and no dates.</p>
+      <p className="sub">What colleagues wrote is already here. Add your own comments, each with its date. The AI sees first names only, and no dates.</p>
       <div className="stack">
         {rows.map((r, i) => (
           <div key={i} className="stack" style={{ gap: 6, borderBottom: "1px solid var(--line-2)", paddingBottom: 8 }}>
