@@ -155,17 +155,17 @@ export default function App() {
     <Ctx.Provider value={ctx}>
       <div className="shell">
         <nav className={`nav ${menuOpen ? "menu-open" : ""}`} aria-label="Main">
-          <div className="brand"><span className="wordmark">HR <span>Autopilot</span></span>
+          <div className="brand"><span className="wordmark">HR <span className="nav-label">Autopilot</span></span>
             <button className="menu-button" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "Close" : "Menu"}</button></div>
           <div className="nav-group nav-items">
             {rail.map((p) => (
               <button key={p.id} className={page === p.id ? "active" : ""} onClick={() => go(p.id)} aria-current={page === p.id ? "page" : undefined}>
-                <p.icon size={21} /><span>{p.label}</span>
+                <p.icon size={21} aria-hidden /><span className="nav-label">{p.label}</span>
                 {p.id === "inbox" && mine > 0 && <span className="count">{mine}</span>}
               </button>
             ))}
           </div>
-          <div className="foot">
+          <div className="foot nav-label">
             Demo data only.<br />AI: <b style={{ color: "#fff" }}>{boot.profile === "groq" ? "Groq" : "built-in simulator"}</b>
           </div>
         </nav>
