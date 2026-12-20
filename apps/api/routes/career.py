@@ -29,7 +29,7 @@ def mine(user: dict = Depends(current_user)) -> Any:
 
 @router.post("/skills")
 def declare(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
-    return _call(svc.declare_skill, kernel(), user, str(body.get("skill") or ""))
+    return _call(svc.declare_skill, kernel(), user, str(body.get("skill") or ""), body.get("level"), str(body.get("learned") or ""))
 
 
 @router.post("/interested")
@@ -44,8 +44,8 @@ def team(user: dict = Depends(current_user)) -> Any:
 
 
 @router.post("/team/{person_id}/skills/{skill}/confirm")
-def confirm(person_id: str, skill: str, user: dict = Depends(current_user)) -> Any:
-    return _call(svc.confirm_skill, kernel(), user, person_id, skill)
+def confirm(person_id: str, skill: str, body: dict[str, Any] = Body(default={}), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.confirm_skill, kernel(), user, person_id, skill, body.get("level"))
 
 
 @router.post("/requests/{request_id}/decide")

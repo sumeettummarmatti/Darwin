@@ -29,6 +29,9 @@ SCHEMA = [
         person_id TEXT NOT NULL, skill TEXT NOT NULL, status TEXT NOT NULL, declared_at TEXT NOT NULL,
         confirmed_by TEXT, confirmed_at TEXT, PRIMARY KEY (person_id, skill)
     )""",
+    """CREATE TABLE IF NOT EXISTS career_skill_levels (
+        person_id TEXT NOT NULL, skill TEXT NOT NULL, level INTEGER NOT NULL, learned TEXT NOT NULL, PRIMARY KEY (person_id, skill)
+    )""",
     """CREATE TABLE IF NOT EXISTS career_requests (
         id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, run_id TEXT, person_id TEXT NOT NULL, target_step TEXT NOT NULL,
         target_title TEXT NOT NULL, opening_id TEXT NOT NULL, created_at TEXT NOT NULL
@@ -76,7 +79,9 @@ def _months_between(start: str, today: str) -> int:
 def skills_of(k: Any, person_id: str) -> list[dict[str, Any]]:
     _ensure(k)
     rows = k.store.query("SELECT * FROM career_skills WHERE person_id=? ORDER BY skill", (person_id,))
-    return [{**r, "label": _skill_label(k, r["skill"]),
+    said = {r["skill"]: r for r in k.store.query("SELECT * FROM career_skill_levels WHERE person_id=?", (person_id,))}
+    none = {"level": pack(k).tables["level_if_none"]["default"], "learned": ""}
+    return [{**r, "label": _skill_label(k, r["skill"]), **{f: said.get(r["skill"], none)[f] for f in ("level", "learned")},
              "counts": bool(pack(k).evaluate({"skill_status": r["status"]}).outputs.get("skill_counts"))} for r in rows]
 
 
@@ -93,7 +98,8 @@ def standing(k: Any, person_id: str, actor: str, target_step: str | None = None)
     base = p.evaluate({"current_title": title}).outputs
     target = target_step or base.get("next_step")
     skills = skills_of(k, person_id)
-    counted = {s["skill"] for s in skills if s["counts"]}
+    enough = {s["skill"]: p.evaluate({"skill_status": s["status"], "skill_level": s["level"], "target_step": target}).outputs["enough"] for s in skills} if target else {}
+    counted = {s for s, yes in enough.items() if yes}
     if not target:
         return {"title": title, "on_a_path": base.get("on_a_path"), "next": None, "skills": skills, "months_in_role": months,
                 "label": "You are at the top of this path." if base.get("on_a_path") else
@@ -114,7 +120,9 @@ def standing(k: Any, person_id: str, actor: str, target_step: str | None = None)
         label = f"{len(missing)} skill{'s' if len(missing) != 1 else ''} away from {target_title}"
     return {"title": title, "on_a_path": True, "months_in_role": months, "skills": skills,
             "next": {"step": target, "title": target_title, "min_months": out.get("min_months"),
-                     "required": [{"skill": s, "label": _skill_label(k, s), "have": s in counted} for s in required]},
+                     "required": [{"skill": s, "label": _skill_label(k, s), "have": s in counted,
+                                  "level": next((h["level"] for h in skills if h["skill"] == s and h["counts"]), 0)} for s in required],
+                     "level_needed": p.evaluate({"target_step": target}).outputs["level_needed"]},
             "readiness": out.get("readiness"), "eligible": out.get("eligible"), "months_short": out.get("months_short"),
             "missing": [_skill_label(k, s) for s in missing], "label": label,
             "rule": {"pack": d.pack_ref, "rule_ids": d.rule_ids}}
@@ -165,17 +173,26 @@ def my_career(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     s = standing(k, person, f"human:{user['id']}")
     return {"standing": s, "ai": explain(k, user["id"], s), "openings": openings(k), "requests": requests_of(k, person),
             "skill_choices": [{"skill": c, "label": v["label"]} for c, v in pack(k).tables["skills"].items()],
-            "policy": pack(k).ref}
+            "levels": pack(k).tables["levels"], "policy": pack(k).ref}
 
 
-def declare_skill(k: Any, user: dict[str, Any], skill: str) -> dict[str, Any]:
+def _level(k: Any, level: Any) -> int:
+    ruled = pack(k).evaluate({"skill_level": level if isinstance(level, int) else 0})
+    if not ruled.ok:
+        raise CareerError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
+    return level
+
+
+def declare_skill(k: Any, user: dict[str, Any], skill: str, level: Any = None, learned: str = "") -> dict[str, Any]:
     person = _me(k, user)
     if skill not in pack(k).tables["skills"]:
         raise CareerError("Choose a skill from the list.", 422)
     _ensure(k)
+    level = _level(k, level if level is not None else pack(k).tables["level_if_none"]["default"])
     with k.store.tx() as conn:            # declaring twice changes nothing; a confirmed skill stays confirmed
         conn.execute("INSERT OR IGNORE INTO career_skills (person_id, skill, status, declared_at) VALUES (?,?,?,?)",
                      (person, skill, "declared", k.clock.now_iso()))
+        conn.execute("INSERT OR IGNORE INTO career_skill_levels VALUES (?,?,?,?)", (person, skill, level, learned.strip()[:120]))
     k.audit.append(AuditEntry(actor=f"human:{user['id']}", action="career.skill.declared", kind="human", outcome="ok",
                               inputs={"person": person, "skill": skill}, policy_versions=[pack(k).ref]))
     return {"skills": skills_of(k, person)}
@@ -187,18 +204,20 @@ def _require_manager(k: Any, user: dict[str, Any], person_id: str) -> None:
         raise CareerError("Only this person's reporting manager can do that.", 403)
 
 
-def confirm_skill(k: Any, user: dict[str, Any], person_id: str, skill: str) -> dict[str, Any]:
+def confirm_skill(k: Any, user: dict[str, Any], person_id: str, skill: str, level: Any = None) -> dict[str, Any]:
     _require_manager(k, user, person_id)
     _ensure(k)
-    row = k.store.one("SELECT status FROM career_skills WHERE person_id=? AND skill=?", (person_id, skill))
+    row = next((s for s in skills_of(k, person_id) if s["skill"] == skill), None)
     if not row:
         raise CareerError("They have not added that skill yet.", 404)
-    if row["status"] != "confirmed":
+    level = _level(k, level if level is not None else row["level"])
+    if row["status"] != "confirmed" or level != row["level"]:
         with k.store.tx() as conn:
+            conn.execute("INSERT OR REPLACE INTO career_skill_levels VALUES (?,?,?,?)", (person_id, skill, level, row["learned"]))
             conn.execute("UPDATE career_skills SET status='confirmed', confirmed_by=?, confirmed_at=? WHERE person_id=? AND skill=?",
                          (user["name"], k.clock.now_iso(), person_id, skill))
         k.audit.append(AuditEntry(actor=f"human:{user['id']}", action="career.skill.confirmed", kind="human", outcome="ok",
-                                  inputs={"person": person_id, "skill": skill}, policy_versions=[pack(k).ref], rule_ids=["CR-008"]))
+                                  inputs={"person": person_id, "skill": skill, "level": level}, policy_versions=[pack(k).ref], rule_ids=["CR-008"]))
     return {"skills": skills_of(k, person_id)}
 
 
@@ -285,7 +304,7 @@ def team(k: Any, user: dict[str, Any]) -> dict[str, Any]:
         s = standing(k, pid, f"human:{user['id']}")
         people.append({"person_id": pid, "name": person.get("display_name"), "title": s["title"], "label": s["label"],
                        "skills": s["skills"], "requests": requests_of(k, pid)})
-    return {"people": people}
+    return {"people": people, "levels": pack(k).tables["levels"]}
 
 
 def decide(k: Any, user: dict[str, Any], request_id: str, decision: str, context_hash: str, note: str = "") -> dict[str, Any]:

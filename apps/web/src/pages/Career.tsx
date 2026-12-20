@@ -22,7 +22,7 @@ export default function Career() {
       </div>
       {error && <section className="panel panel-pad small muted">{error}</section>}
       {data && <Mine data={data} onChange={refresh} />}
-      {team && team.people.length > 0 && <Team people={team.people} onChange={refresh} />}
+      {team && team.people.length > 0 && <Team levels={team.levels} people={team.people} onChange={refresh} />}
     </>
   );
 }
@@ -37,7 +37,9 @@ function Mine({ data, onChange }: { data: any; onChange: () => void }) {
       setMsg(`Sent to your manager: ${r.state_label}.`); onChange();
     } catch (e: any) { setMsg(e.message); }
   }
-  async function add() { await api.post("/api/career/skills", { skill }); setSkill(""); onChange(); }
+  const [level, setLevel] = useState(3);
+  const [learned, setLearned] = useState("");
+  async function add() { await api.post("/api/career/skills", { skill, level, learned }); setSkill(""); setLearned(""); onChange(); }
   return (
     <div className="split main-first">
       <div className="stack" style={{ gap: 16 }}>
@@ -50,7 +52,7 @@ function Mine({ data, onChange }: { data: any; onChange: () => void }) {
             <div className="stack small" style={{ gap: 4 }}>
               <b>What {s.next.title} needs</b>
               <span>{s.next.min_months} months in your current role {s.months_short ? `(${s.months_short} to go)` : "✓"}</span>
-              {s.next.required.map((r: any) => <span key={r.skill}>{r.have ? "✓" : "○"} {r.label}</span>)}
+              {s.next.required.map((r: any) => <span key={r.skill} className="skill-gap"><span>{r.have ? "✓" : "○"} {r.label}</span><Level now={r.level} need={s.next.level_needed} levels={data.levels} /></span>)}
             </div>
           )}
           {data.ai && (
@@ -63,13 +65,15 @@ function Mine({ data, onChange }: { data: any; onChange: () => void }) {
         <section className="panel panel-pad stack" style={{ gap: 6 }}>
           <h2 style={{ margin: 0 }}>My skills</h2>
           <span className="small muted">Only skills your manager has confirmed count towards your next step.</span>
-          {s.skills.map((k: any) => <span key={k.skill} className="small">{k.label} · {k.status === "confirmed" ? <b>confirmed by {k.confirmed_by}</b> : <span className="muted">waiting for your manager</span>}</span>)}
+          {s.skills.map((k: any) => <span key={k.skill} className="small">{k.label}, {data.levels[k.level].toLowerCase()}{k.learned && ` (${k.learned})`} · {k.status === "confirmed" ? <b>confirmed by {k.confirmed_by}</b> : <span className="muted">waiting for your manager</span>}</span>)}
           {!s.skills.length && <span className="small muted">No skills yet. Add what you are good at below.</span>}
           <div className="row" style={{ gap: 6 }}>
             <select style={input} value={skill} onChange={(e) => setSkill(e.target.value)}>
               <option value="">Choose a skill…</option>
               {data.skill_choices.map((c: any) => <option key={c.skill} value={c.skill}>{c.label}</option>)}
             </select>
+            <select style={input} aria-label="How well you know it" value={level} onChange={(e) => setLevel(+e.target.value)}>{Object.entries(data.levels).map(([n, l]) => <option key={n} value={n}>{n}. {l as string}</option>)}</select>
+            <input style={input} aria-label="Where you learned it" placeholder="Where you learned it" value={learned} maxLength={120} onChange={(e) => setLearned(e.target.value)} />
             <button className="btn small" disabled={!skill} onClick={add}><Plus size={13} /> Add</button>
           </div>
         </section>
@@ -95,9 +99,15 @@ function Mine({ data, onChange }: { data: any; onChange: () => void }) {
   );
 }
 
-function Team({ people, onChange }: { people: any[]; onChange: () => void }) {
+// The confirmed level out of five, with a mark at the level the next role needs.
+function Level({ now, need, levels }: { now: number; need: number; levels: Record<string, string> }) {
+  return <span className="skill-level" title={`${now ? `You: ${levels[now]}` : "Not confirmed yet"}. Needed: ${levels[need]}`}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={`${n <= now ? "on" : ""} ${n === need ? "need" : ""}`} />)}<span className="small muted">{now ? `Level ${now}` : "Not confirmed"}, needs {need}</span></span>;
+}
+
+function Team({ people, levels, onChange }: { people: any[]; levels: Record<string, string>; onChange: () => void }) {
   const [msg, setMsg] = useState<Record<string, string>>({});
-  async function confirm(pid: string, skill: string) { await api.post(`/api/career/team/${pid}/skills/${skill}/confirm`); onChange(); }
+  const [picked, setPicked] = useState<Record<string, number>>({});
+  async function confirm(pid: string, skill: string, level: number) { await api.post(`/api/career/team/${pid}/skills/${skill}/confirm`, { level }); onChange(); }
   async function decide(r: any, decision: string) {
     try { await api.post(`/api/career/requests/${r.id}/decide`, { decision, context_hash: r.task.context_hash }); onChange(); }
     catch (e: any) { setMsg({ ...msg, [r.id]: e.message }); }
@@ -117,7 +127,7 @@ function Team({ people, onChange }: { people: any[]; onChange: () => void }) {
               <td><b>{p.name}</b><div className="small muted">{p.title}</div></td>
               <td>{p.label}</td>
               <td className="small">{p.skills.map((k: any) => (
-                <div key={k.skill}>{k.label} {k.status === "confirmed" ? "✓" : <button className="btn small" onClick={() => confirm(p.person_id, k.skill)}><Check size={12} /> Confirm</button>}</div>
+                <div key={k.skill} className="row" style={{ gap: 6, marginBottom: 4 }}>{k.label} <select style={input} aria-label={`Level of ${k.label} for ${p.name}`} value={k.status === "confirmed" ? k.level : picked[`${p.person_id}${k.skill}`] ?? k.level} onChange={(e) => k.status === "confirmed" ? confirm(p.person_id, k.skill, +e.target.value) : setPicked({ ...picked, [`${p.person_id}${k.skill}`]: +e.target.value })}>{Object.entries(levels).map(([n, l]) => <option key={n} value={n}>{n}. {l}</option>)}</select>{k.status === "confirmed" ? "✓" : <button className="btn small" onClick={() => confirm(p.person_id, k.skill, picked[`${p.person_id}${k.skill}`] ?? k.level)}><Check size={12} /> Confirm</button>}</div>
               ))}</td>
               <td className="small">{p.requests.map((r: any) => (
                 <div key={r.id} className="stack" style={{ gap: 4 }}>

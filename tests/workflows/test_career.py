@@ -17,7 +17,7 @@ def test_readiness_comes_from_rules_not_the_ai(kernel, monkeypatch):
     view = svc.my_career(kernel, rahul)
     s = view["standing"]
     assert s["label"] == "1 skill away from Senior Engineer" and s["readiness"] == "nearly"
-    assert "CR-006" in s["rule"]["rule_ids"] and s["rule"]["pack"] == "career@v1"
+    assert "CR-006" in s["rule"]["rule_ids"] and s["rule"]["pack"] == "career@v2"
     assert view["ai"]["explanation"]
     # A model that claims "ready" changes nothing: the verdict is the pack's.
     import skills.career_explain.simulated as sim
@@ -35,6 +35,20 @@ def test_only_the_manager_confirms_and_that_makes_them_ready(kernel):
     svc.confirm_skill(kernel, _user(kernel, "USR-111"), "EMP-3310", "mentoring")
     s = svc.my_career(kernel, _user(kernel, "USR-3310"))["standing"]
     assert s["readiness"] == "ready" and s["label"] == "Ready for Senior Engineer"
+
+
+def test_a_skill_counts_only_at_the_level_the_role_needs(kernel):
+    rohan, rahul = _user(kernel, "USR-111"), _user(kernel, "USR-3310")
+    svc.confirm_skill(kernel, rohan, "EMP-3310", "mentoring", 2)
+    s = svc.my_career(kernel, rahul)["standing"]
+    mentoring = next(r for r in s["next"]["required"] if r["skill"] == "mentoring")
+    assert s["readiness"] == "nearly" and (mentoring["have"], mentoring["level"], s["next"]["level_needed"]) == (False, 2, 3)
+    svc.confirm_skill(kernel, rohan, "EMP-3310", "mentoring", 4)
+    assert svc.my_career(kernel, rahul)["standing"]["readiness"] == "ready"
+    svc.declare_skill(kernel, rahul, "mentoring", 5)                    # saying so again does not change a confirmed level
+    assert next(k["level"] for k in svc.skills_of(kernel, "EMP-3310") if k["skill"] == "mentoring") == 4
+    with pytest.raises(svc.CareerError, match="1 to 5"):
+        svc.declare_skill(kernel, rahul, "budgeting", 9)
 
 
 def test_interest_manager_approves_one_move_recorded_hr_processes(kernel):
