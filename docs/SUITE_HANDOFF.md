@@ -188,7 +188,7 @@ The built-in Teams preview stays as the fallback.
 - **Recognition and Studio Automation Hub tours seen.** Built: automations kept to a department, office or grade, and a trial run that sends nothing (`automations.v3`). Their own example
   shortlists by "Education Tier = 1"; rule AU-G8 refuses any condition like that, which is worth saying on stage. Not built: loops, code steps and other companies' apps in a flow.
 - **Travel and Expense tour seen** (its first choice never opens; use the step menu at the bottom left of the player). Built: an overview, a meal shared with colleagues that nobody can
-  claim twice (`expenses.v3`), travel preferences that reach the travel desk and not the manager (`travel.v3`). Not built: bills read from a photo, cost-centre splits, booking agents.
+  claim twice (`expenses.v3`), travel preferences that reach the travel desk and not the manager (`travel.v3`). Not built: cost-centre splits, booking agents.
   Every page now opens at its top, and the phone header takes two rows.
 - **Attendance manager tour seen** (step menu). Built: a manager plans shifts for several of their own people from the weekly table, and a day off for working on a day off (`hours.v2`,
   event `day_off.given`). Left out on purpose: approving many requests with one click, because each of our approvals shows its facts.
@@ -210,7 +210,7 @@ The built-in Teams preview stays as the fallback.
   Still missing from the audit tour: reports as of a date, changes set to start on a later date, emails listed in the audit page.
 - **Reports v3, dashboards v3:** hiring (stages, applicants) and pay (by month, by group, unpaid days). `only_for` in the pack keeps a report to fewer roles; pay is
   for HR head, HR operations and Finance. A small group's pay is hidden, and so is the total beside it. Helpdesk messages can carry a picture or PDF.
-  Still missing: attendance and performance dashboards, payroll checklist, bills from a photo, named groups of people.
+  Still missing: attendance and performance dashboards, payroll checklist, named groups of people.
 - **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).

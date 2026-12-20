@@ -82,7 +82,7 @@ Seen: the first 7 of 27 employee leave steps and most of the 26 employee attenda
 Seen: claiming for a trip and asking for one; payroll's employee start and the input checks; the first half of pay review.
 | Flow | What it does | Ours |
 |---|---|---|
-| Claim | Link a trip, add expenses by hand or from a photo of a bill, set-rate day allowance, draft, send | Built, except reading the bill from a photo and drafts |
+| Claim | Link a trip, add expenses by hand or from a photo of a bill, set-rate day allowance, draft, send | Built, except drafts |
 | Trip | Purpose, dates, class, hotel, fellow travellers, preferences, advance | Built: purpose, cities, dates, class, hotel nights, fellow travellers, estimate, advance. No preferences or booking |
 | My pay | Salary parts, hide amounts, flexible parts, tax declaration, payslips | Built, except flexible parts and proofs |
 | Pay run | Choose people, check inputs (joiners, attendance, earnings, deductions), verify, approve, release | Built: worked out, sent to Finance, signed, payslips, loans, bonuses and arrears |
