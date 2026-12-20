@@ -127,7 +127,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Strategist review, 20 Dec 2026.** In order: the two kernel fixes in `CORE_REQUESTS.md` (need Sumeet's yes); check that a person with no state on
   record is stopped before payroll, not taxed on default rules; check that small-group scores in Engagement can't be worked out by subtraction;
   `make bench` for exit v4, payroll and expenses; README and PROGRESS (test count, versions, AI tool declaration); rehearse a third unseen change.
-  Its advice to drop VibeX, travel and bills from a photo is the user's call: they asked for every feature.
+  It advised dropping VibeX, travel and bills from a photo. **Sumeet decided on 20 Dec: every Darwinbox feature and the matching layout stay in, no compromise.**
+  The two kernel fixes still wait for a clear yes.
 - **One tab style** on every page (`Tabs` in `components/Pretty.tsx`). Hiring and all apps compared: structure matches.
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
