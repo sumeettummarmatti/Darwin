@@ -15,6 +15,7 @@ type Tab = "chat" | "policies" | "waiting" | "about";
 const SUGGESTIONS: { label: string; icon: any; card?: string; say?: string }[] = [
   { label: "Apply for leave", icon: Palmtree, card: "leave" },
   { label: "Check my leave balance", icon: Wallet, say: "How many casual leaves do I have?" },
+  { label: "See my notice period", icon: CalendarClock, say: "How long is my notice period?" },
   { label: "Check in or out", icon: Clock3, card: "checkin" },
   { label: "Correct my attendance", icon: CalendarClock, card: "attendance" },
   { label: "Thank a colleague", icon: Award, card: "thanks" },
