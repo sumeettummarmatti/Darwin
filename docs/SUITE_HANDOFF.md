@@ -105,7 +105,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Compensation demo** walked to near the end. Built from it: pay review v2 (place in range before and after, teammates on the same grade, the HR
   Head moves unspent budget). Not built: separate plans for variable pay and long-term rewards, pay growth charts.
 - **Payroll demo**, employee side walked as far as loans. Built from it: My pay package (history and parts) and Month by month (signed payslips, download).
-  Also built: the tax working line by line, a loan's instalments, and the pay run check (people, undecided requests, changes to pay).
+  Also built: the tax working line by line, a loan's instalments, and the pay run check (people, undecided requests, changes to pay,
+  this month against the last signed one, download of the salary list).
   Not built: flexible pay parts, pay groups, leaving one person out of a run, uploading a sheet of extra payments.
 - **Dates in tests**: a full check failed on a Sunday because a test used tomorrow's date. Run checks with that in mind.
 - **Languages**: `languages.ts` and one JSON file per language; wrap words in `t("…")` and add them to every file. Rules, questions to
