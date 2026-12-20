@@ -21,8 +21,7 @@ unfinished runs because those wait for the employee or candidate. The samples ar
 5:30 a.m. in India (`e6f51d1`). Chat still said "already booked" after leave was cancelled (`24d193e`).
 
 **Corrected after a review.** Gratuity ignored fixed-term staff, who qualify after one year since 21 November 2025; `settlement@v5` and
-`exit@v5` fix it, and older runs still replay on v4. Open for counsel: `state_rules` allows up to 7 days for final dues while the Code on
-Wages gives two working days; a fixed-term resignation before the end date; the wider meaning of wages.
+`exit@v5` fix it, and older runs still replay on v4. Final dues are now due in two days, not up to seven (`state_rules@v2`, Code on Wages s.17(2)). Open for counsel: a fixed-term resignation before the end date; the wider meaning of wages.
 
 **Reversed.** The thanks report listed who was thanked; it now stops at group totals, so it cannot be used to judge people. A pay
 report hides small groups and also drops the total beside them, which would have given the hidden figure away.

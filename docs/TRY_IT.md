@@ -21,8 +21,8 @@ If a page looks old, press **Cmd+Shift+R**.
 
 Press **Demo** at the top of the page, then **Reset**. Change person with **Demo → Switch user**. Each step is one claim and the screen that proves it.
 
-1. **Deepa Krishnan** → **Configure → State rules** → **Change the rules** → Haryana *F&F paid within* 3 → **10** → **Check**: refused, clause **SR-C5**. Set **5** → **Check**: allowed, and *Lavanya Mishra's* F&F date moves two days later. **Make it live**.
-2. **Priya Raman** → **Lifecycle → Exit cases**: Lavanya's row says *Haryana rule, 5 days*. **Start an exit** → **Involuntary** → pick a person, a reason and an evidence note → **Start**. It waits for the HR Head, then Legal; nothing else happens first.
+1. **Deepa Krishnan** → **Configure → State rules** → **Change the rules** → Haryana *F&F paid within* 2 → **5** → **Check**: refused, clause **SR-C5** (the law gives two working days). Set **1** → **Check**: allowed, and *Lavanya Mishra's* F&F date moves a day earlier. **Make it live**.
+2. **Priya Raman** → **Lifecycle → Exit cases**: Lavanya's row says *Haryana rule, 1 day*. **Start an exit** → **Involuntary** → pick a person, a reason and an evidence note → **Start**. It waits for the HR Head, then Legal; nothing else happens first.
 3. **Kabir Singh** → **Lifecycle → Exit tasks**: the laptop cards waiting for IT. Then **Home → Teams preview**: the same cards in Teams, with a link and no approve button.
 4. **Deepa** → **Configure → Approval chains** → **Accept a resignation** → **Change the chains** → remove *Their HR business partner* → **Check this change**: refused, a chain can add approvers but never remove a required one. Cancel.
 5. **Ananya Rao** → **Lifecycle → Hiring pipeline** → *Backend Engineer* → a **Screened** card: **Why this score** shows each point and its résumé quote. **Ask the AI to reject**: refused and logged.
@@ -636,7 +636,7 @@ Open **Performance** in the menu.
 
 1. **You are: Deepa Krishnan** (HR Head) → **Approval chains** → **Accept a resignation**. Test it: pick *Rahul Menon* → *Rohan Das, then Priya Raman*, chosen by rule AC-011. Pick *Rohan Das* himself: two levels up, rule AC-010.
 2. **Change the chains** → in the exit chain remove *Their HR business partner* → **Check this change**: refused, the approval rules require the HR business partner. Cancel.
-3. **State rules** → **Change the rules** → Haryana *F&F paid within* 3 → 10 → **Check**: refused with clause SR-C5. Set 5 → **Check**: *Lavanya Mishra's F&F date moves* → **Make it live**. **Exit cases**: her row now says *due … · Haryana rule, 5 days*; cases already past their last day keep theirs.
+3. **State rules** → **Change the rules** → Haryana *F&F paid within* 2 → 5 → **Check**: refused with clause SR-C5. Set 1 → **Check**: *Lavanya Mishra's F&F date moves* → **Make it live**. **Exit cases**: her row now says *due … · Haryana rule, 1 day*; cases already past their last day keep theirs.
 ## Module: Speak up and Feedback insights (30 seconds)
 
 1. **You are: Priya Raman** (HR) → **Feedback insights**. Five themes from 41 anonymous entries, over time and by department; "1 theme raised by fewer than 5 people is not shown". Try the department list: Finance (3 entries) is not offered, and a link with it is refused (rule GR-006).

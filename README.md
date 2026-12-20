@@ -96,7 +96,7 @@ Each module is a workflow and/or policy pack, a thin route in `apps/api/routes/`
 | **Workforce plan** | `workforce_request.v1.yaml` | `workforce.v1.yaml` | `Workforce.tsx` | Headcount (department head, then Finance) |
 | **Recruitment and careers site** | `recruitment.v2.yaml`, `recruitment_requisition.v1.yaml`, `recruitment_reschedule.v1.yaml` | `recruitment.v1.yaml` | `Recruitment.tsx`, `Careers.tsx` (connector: `connectors/calendar_mock`) | Reject a candidate, final decision, offer approval, extend offer |
 | **Approval chains** | (used by every reserved step) | `approval_chains.v1.yaml` (resolver: `core/approvals.py`) | `ApprovalChains.tsx` | A chain can never drop a role the reserved registry requires |
-| **State rules** | `leave.v3.yaml`, `exit.v5.yaml` | `state_rules.v1.yaml`, `leave.in.v4.yaml`, `exit_clearance.v2.yaml` | `StateRules.tsx` | A change outside a statutory limit is refused with its clause (e.g. SR-C5) |
+| **State rules** | `leave.v3.yaml`, `exit.v5.yaml` | `state_rules.v2.yaml`, `leave.in.v4.yaml`, `exit_clearance.v2.yaml` | `StateRules.tsx` | A change outside a statutory limit is refused with its clause (e.g. SR-C5) |
 | **Anonymous feedback (Speak up)** | `feedback_theme.v1.yaml` | `grievance.v1.yaml` | `SpeakUp.tsx`, `FeedbackInsights.tsx` | POSH, grievance and whistleblower reports are route-only; themes under 5 people are hidden |
 | **Pulse surveys** | `feedback_theme.v1.yaml` (comment themes) | `pulse.v1.yaml` | `Pulse.tsx` | None; results hidden below 5 answers |
 | **Career paths** | `career_explain.v1.yaml`, `career_move.v1.yaml` | `career.v1.yaml` | `Career.tsx` | Internal move: the reporting manager, then the HR business partner (chain `career_default`) |
@@ -244,7 +244,7 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 - **Speak up and a proxy's own log.** The app keeps Speak up requests out of its access log. A reverse proxy in front of it keeps its own log, so a deployment must exclude `/api/grievance/submit` and `/status` there too.
 - **The newer lines' samples are small** (one pay run, two expense claims). Pages with no workflow of their own (the feed, helpdesk tickets, dashboards, awards, journeys) make no governed run, so `make bench` has no figure for them.
 - **Some pages write outside the kernel's executor.** Tickets, the feed, joiner answers, one-to-one notes, referrals, saved reports and story pins write their own tables and add a history entry. They send nothing to an outside system and no AI can write them. Pay, leave, expenses, exits, letters and succession go through the executor.
-- **Labour Codes: two points are open for counsel.** Gratuity for fixed-term staff follows the Code on Social Security 2020 (`settlement.in.v5.yaml`). The limit on final dues in `state_rules` is a demo value, longer than the two working days in the Code on Wages s.17(2), and the Codes' wider meaning of wages is not modelled.
+- **Labour Codes.** Gratuity for fixed-term staff follows the Code on Social Security 2020 (`settlement.in.v5.yaml`) and final dues the two-day limit in the Code on Wages s.17(2) (`state_rules.v2.yaml`). The Codes' wider meaning of wages is not modelled; counsel to confirm.
 - **Pay is illustrative.** Tax and deductions follow packs marked illustrative, and no bank is connected.
 - **Only the menus are in Hindi and Tamil.** The words inside pages are English.
 

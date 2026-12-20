@@ -393,7 +393,7 @@ holder, for a step that names nobody) take each step, never the subject or reque
 is exactly as before. Wired: leave manager approval, exit acceptance, offer approval, headcount (by its
 `department` input), career moves and expenses (chain only; no workflow yet).
 
-**State rules.** `policies/state_rules.v1.yaml`: earned/casual/sick leave, PF, gratuity years and F&F days for
+**State rules.** `policies/state_rules.v2.yaml`: earned/casual/sick leave, PF, gratuity years and F&F days for
 Haryana, Karnataka, Maharashtra, Telangana, Delhi and Dubai (UAE law), checked by guards against statutory limits
 that the screen cannot edit (clauses SR-C1…C5; a value below the floor fails the pack's tests). Resolved by the
 branch's state (`org.state_of`). Exit v2's F&F target uses the version in force on the last working day
@@ -404,7 +404,7 @@ the HR Head (`leave.in.v4` LV-000). Unknown state: the old defaults.
 Core changes (one commit, `core:`): `core/approvals.py`; the chain check in `Registry.load`; chain enforcement in
 `HumanQueue.decide`; `_run_reserved` attaches the chain; `_scope` adds `subject.work_state`.
 
-Files: `policies/approval_chains.v1.yaml`, `policies/state_rules.v1.yaml`, `policies/exit_clearance.v2.yaml`,
+Files: `policies/approval_chains.v1.yaml`, `policies/state_rules.v2.yaml`, `policies/exit_clearance.v2.yaml`,
 `policies/leave.in.v4.yaml`, `workflows/leave.v2.yaml`, `apps/api/routes/{approvals,state_rules,_approvals_service,_state_rules_service}.py`,
 `apps/web/src/pages/{ApprovalChains,StateRules}.tsx`, `tools/seed_modules/state_rules.py`,
 `tests/workflows/test_{approvals,state_rules}.py`; edits to `_exit_v2_service.py`, `ExitCases.tsx`, `Packet.tsx`,

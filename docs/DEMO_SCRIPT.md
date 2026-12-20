@@ -10,7 +10,7 @@ Change person with **Demo → Switch user**. **Start here** (All apps) also play
 | 0:00 | Rahul, Home | What waits for him; open **All apps** for three seconds, then leave it | "Everything an employee needs is here. What matters is what happens behind each button." |
 | 0:25 | Start here → Meera's onboarding → the run | The old laptop is found before a new one is ordered; her faint ID scan stops for a person | "Rules decide. When the AI is unsure it stops and asks one question." |
 | 1:20 | Rahul's exit → the run; then Safety controls → Run the test | Three team clearances, the settlement by state rule, the AI refused, a person's receipt | "The AI prepares. It cannot accept a resignation. The refusal and the decision are both on record." |
-| 2:30 | Deepa, State rules → Change the rules → Haryana *F&F paid within* 3 to 10 → Check | Refused, with clause SR-C5 | "HR changes rules on a screen, without a developer, and cannot go below the law." |
+| 2:30 | Deepa, State rules → Change the rules → Haryana *F&F paid within* 2 to 5 → Check | Refused, with clause SR-C5 | "HR changes rules on a screen, without a developer, and cannot go below the law." |
 | 3:10 | Ananya, Hiring pipeline → Backend Engineer → a Screened card | Why this score, with quotes from the résumé | "The AI reads. A rule scores. A person decides." |
 | 3:50 | Deepa, My dashboards → Hiring; then Reports → ask a question | A ready-made dashboard, then a plain question answered | "Reports without waiting for the vendor." |
 | 4:20 | Deepa, Dashboard → cost per run → its history entry | The rupee figure opened down to its log entry | "Every figure can be opened." |
@@ -45,7 +45,7 @@ With a real provider, the kernel's behaviour is the same: the model's text never
 - *Does everything go through your kernel?* Pay, leave, expenses, exits, letters and succession do. Tickets, the feed and saved reports write their own tables, with a history entry. No AI can write either way.
 - *Is the cost real or simulated?* Both are published. On Groq an exit cost ₹0.0141 and onboarding ₹0.0397 (exit v2). Newer lines are measured on the simulator. Monthly volumes are assumptions.
 - *Why does `core/` have commits if you claim no kernel changes?* FairHire and the two rehearsals changed none. Round 2 did, for the org model and approval chains; the suite needed two bug fixes. The README lists every one with its reason.
-- *What about the new Labour Codes?* Fixed-term staff get gratuity after one year (`settlement@v5`). The limit on final dues and the wider meaning of wages are marked for counsel.
+- *What about the new Labour Codes?* Fixed-term staff get gratuity after one year (`settlement@v5`). Final dues are paid within two days (`state_rules@v2`). The wider meaning of wages is marked for counsel.
 
 - *Can an agent accept a resignation?* The drill. Then the load-time check: a workflow granting `accept` to an agent cannot be deployed.
 - *What personal data reached the model?* Privacy page: the exact outbound payload next to what the kernel held.
