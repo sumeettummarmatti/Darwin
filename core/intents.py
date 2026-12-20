@@ -8,12 +8,12 @@ recognise "I want to resign".
 
 from __future__ import annotations
 
-import re
-from datetime import date, timedelta
+from datetime import date
 from typing import TYPE_CHECKING, Any, Callable
 
 from core.audit import AuditEntry
 from core.db import loads
+from core.leave_text import read_leave
 
 if TYPE_CHECKING:
     from core.kernel import Kernel
@@ -34,33 +34,19 @@ def record_reader(intent: str) -> Callable[[RecordReader], RecordReader]:
     return register
 
 
-_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-_NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+def parse_leave(kernel: "Kernel", text: str) -> dict[str, Any]:
+    """The leave a message asks for. Short forms and Hinglish words come from the ``chat_words`` pack."""
+    today = kernel.clock.today()
+    return read_leave(text, date.fromisoformat(today), kernel.registry.pack("chat_words", today).tables["words"])
 
 
-def parse_leave(text: str, today: date) -> dict[str, Any]:
-    """Deterministic slot filling for leave requests. Defaults are explicit and echoed back."""
-    lower = text.lower()
-    leave_type = "sick" if "sick" in lower else "earned" if ("earned" in lower or "vacation" in lower) else "casual"
-    days = 1
-    match = re.search(r"(\d+|" + "|".join(_NUMBERS) + r")\s+(?:working\s+)?days?", lower)
-    if match:
-        token = match.group(1)
-        days = int(token) if token.isdigit() else _NUMBERS[token]
-    elif " and " in lower and any(d in lower for d in _WEEKDAYS):
-        days = sum(1 for d in _WEEKDAYS if d in lower)
-    start = today + timedelta(days=1)
-    if "today" in lower:
-        start = today
-    for index, name in enumerate(_WEEKDAYS):
-        if name in lower:
-            ahead = (index - today.weekday()) % 7 or 7
-            start = today + timedelta(days=ahead)
-            break
-    iso = re.search(r"\d{4}-\d{2}-\d{2}", text)
-    if iso:
-        start = date.fromisoformat(iso.group(0))
-    return {"leave_type": leave_type, "days": days, "start_date": start.isoformat()}
+def _confirm_leave(kernel: "Kernel", slots: dict[str, Any]) -> dict[str, Any]:
+    """What was understood, as a button. Nothing is booked until the person presses it."""
+    day = date.fromisoformat(slots["start_date"])
+    what = f"{slots['days']} {'day' if slots['days'] == 1 else 'days'} of {slots['leave_type']} leave from"
+    return {"reply": "I want to be sure of the dates before booking anything. Is this right?",
+            "choices": [{"label": f"Yes, {what} {day.strftime('%a')} {day.day} {day.strftime('%b')}", "say": f"Book {what} {slots['start_date']}"}],
+            "link": {"route": "#/leave", "label": "Pick the days myself"}}
 
 
 def _leave_receipt(kernel: "Kernel", person_id: str, slots: dict[str, Any]) -> tuple[bool, str]:
@@ -141,7 +127,9 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
                          "and HR. Nothing is final until they accept it — you will hear back here."}
 
     if intent == "leave.apply":
-        slots = parse_leave(text, date.fromisoformat(kernel.clock.today()))
+        slots = parse_leave(kernel, text)
+        if not slots.pop("clear"):
+            return {**base, "tier": 0, **_confirm_leave(kernel, slots)}
         already, receipt = _leave_receipt(kernel, person_id, slots)
         if already:
             left = (subject.get("attrs", {}).get("leave_balance") or {}).get(slots["leave_type"])

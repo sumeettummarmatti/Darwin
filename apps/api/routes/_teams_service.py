@@ -333,7 +333,7 @@ def card_to_open(k: Any, user: dict[str, Any], text: str) -> dict[str, Any] | No
 
 def _leave_values(k: Any, user: dict[str, Any], text: str) -> dict[str, Any]:
     """Type, first and last day as the chat understands them. Leave counts working days, so the last day steps over days off."""
-    slots = intents.parse_leave(text, date.fromisoformat(k.clock.today()))
+    slots = intents.parse_leave(k, text)
     day, off = date.fromisoformat(slots["start_date"]), holidays_off(k, user["person_id"])
     last, left = day, min(slots["days"], 60)
     for _ in range(120):

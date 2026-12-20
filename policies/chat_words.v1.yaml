@@ -1,0 +1,57 @@
+# Short forms and Hinglish words people type in chat, and what they mean. Used only to read a leave request (which day,
+# which kind of leave). A word that can mean two things, such as "parso", is spelled out as something the reader
+# treats as unclear, so the person is asked and nothing is booked on a guess.
+pack: chat_words
+version: 1
+effective_from: 2026-12-20
+owner: hr_head
+description: Short forms and Hinglish words for reading a leave request.
+
+tables:
+  words:
+    tmrw: tomorrow
+    tmr: tomorrow
+    tmrow: tomorrow
+    tommorow: tomorrow
+    tommorrow: tomorrow
+    tomorow: tomorrow
+    kal: tomorrow              # asking for leave is about the future; the reply always names the date
+    tdy: today
+    aaj: today
+    parso: day after
+    chutti: leave
+    chhutti: leave
+    chuttiyan: leaves
+    din: days
+    ek: one
+    do: two
+    teen: three
+    char: four
+    se: from
+    tak: until
+    agle: next
+    hafte: week
+    bukhar: sick
+    fever: sick
+    unwell: sick
+    ill: sick
+    tabiyat: sick
+    beemar: sick
+    bimar: sick
+    somvar: monday
+    mangalvar: tuesday
+    budhvar: wednesday
+    guruvar: thursday
+    shukravar: friday
+
+rules:
+  - id: CW-001
+    when: "in_table('words', word)"
+    then: { means: "lookup('words', word)" }
+  - id: CW-099
+    then: { means: "word" }
+
+tests:
+  - { given: { word: tmrw }, expect: { means: tomorrow } }
+  - { given: { word: parso }, expect: { means: day after }, name: "two meanings, so it is spelled out as unclear" }
+  - { given: { word: laptop }, expect: { means: laptop } }
