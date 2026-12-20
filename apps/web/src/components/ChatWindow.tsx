@@ -7,8 +7,10 @@ import { Card, ChatCard, PolicyList } from "./ChatCards";
 // One conversation with the HR Autopilot assistant. The Chat page shows it plain; the Teams page puts it inside a
 // Microsoft Teams window, the way it looks once the app is pinned there.
 
-export type Said = { from: "me" | "bot"; at: string; text?: string; card?: Card; extra?: ReactNode };
-export type Answer = { text?: string; card?: Card; extra?: ReactNode };
+/** A button under a reply: it says something for the person, sends their own words to a named team, or opens a page. */
+export type Choice = { label: string; say?: string; send_to?: string; route?: string; close?: string };
+export type Answer = { text?: string; card?: Card; extra?: ReactNode; choices?: Choice[]; about?: string };
+export type Said = Answer & { from: "me" | "bot"; at: string };
 type Tab = "chat" | "policies" | "waiting" | "about";
 
 // `card` opens a card; `say` is sent as a message, exactly as if it had been typed.
@@ -43,7 +45,7 @@ const RAIL = [
 ];
 
 export function ChatWindow({ name, ask, examples = [], waiting, picker, teams = false, note }: {
-  name: string; ask: (text: string) => Promise<Answer>; examples?: string[]; waiting?: { count: number; body: ReactNode };
+  name: string; ask: (text: string, sendTo?: string) => Promise<Answer>; examples?: string[]; waiting?: { count: number; body: ReactNode };
   picker?: ReactNode; teams?: boolean; note?: string;
 }) {
   const { go } = useApp();
@@ -69,15 +71,20 @@ export function ChatWindow({ name, ask, examples = [], waiting, picker, teams = 
   }, [tab]);
   useEffect(() => { if (tab === "policies" && !policies) api.get("/api/handbook").then(setPolicies).catch(() => setPolicies({ policies: [] })); }, [tab, policies]);
 
-  async function send(value: string, e?: FormEvent) {
+  async function send(value: string, e?: FormEvent, sendTo?: string, shown?: string) {
     e?.preventDefault();
     if (!value.trim() || busy) return;
     setText(""); setMenu(false); setTab("chat"); setBusy(true);
-    add({ from: "me", text: value });
-    try { add({ from: "bot", ...(await ask(value)) }); }
+    add({ from: "me", text: shown || value });
+    try { add({ from: "bot", about: value, ...(await ask(value, sendTo)) }); }
     catch (err: any) { add({ from: "bot", text: `That did not go through: ${err.message}` }); }
     finally { setBusy(false); }
   }
+  const choose = (c: Choice, about: string) => {
+    if (c.route) return go(c.route);
+    if (c.close) return add({ from: "me", text: c.label }, { from: "bot", text: c.close });
+    return c.send_to ? send(about, undefined, c.send_to, c.label) : send(c.say!, undefined, undefined, c.label);
+  };
   const open = (s: (typeof SUGGESTIONS)[number]) => {
     if (s.say) return send(s.say);
     setMenu(false); setTab("chat");
@@ -113,6 +120,7 @@ export function ChatWindow({ name, ask, examples = [], waiting, picker, teams = 
               {m.text && <p>{m.text}</p>}
               {m.card?.kind === "menu" ? <div className="chat-card"><div className="card-actions">{SUGGESTIONS.map((s) => <button key={s.label} onClick={() => open(s)}>{s.label}</button>)}</div></div>
                 : m.card && <ChatCard card={m.card} onDone={(said) => add({ from: "bot", text: said })} />}
+              {!!m.choices?.length && <div className="chat-card"><div className="card-actions">{m.choices.map((c) => <button key={c.label} disabled={busy || i !== log.length - 1} onClick={() => choose(c, m.about || "")}>{c.label}</button>)}</div></div>}
               {m.extra}
             </Message>))}
           {busy && <Message who="HR Autopilot" bot at={clock()}><p className="typing" aria-label="Working on it"><i /><i /><i /></p></Message>}
