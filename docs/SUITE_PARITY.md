@@ -11,7 +11,7 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 |---|---|---|---|
 | Core HR | employee profiles, org management, no-code workflows, documents | People, org chart, import, approval chains, state rules, approvals by kind, several at once or from a sheet, stand-ins while away | home page with app launcher, global search, company calendar, document requests |
 | Time and attendance | check-in, shifts, rosters, overtime, timesheets, regularisation | My time and Leave pages | shift change, rosters, timesheets |
-| Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, tax choice (illustrative) | cost dashboard (loans, bonuses, arrears and tax proofs are built) |
+| Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, pay history and parts, month-by-month sheet, tax choice (illustrative) | cost dashboard (loans, bonuses, arrears and tax proofs are built) |
 | Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget, moving budget between managers, place in the pay range before and after | variable pay, pay equity, total rewards |
 | Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | choosing who gives feedback (goal progress and handing work down are built) |

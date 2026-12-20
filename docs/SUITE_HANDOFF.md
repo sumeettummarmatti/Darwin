@@ -104,6 +104,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   filling in decisions and importing it is built (`decisionSheet.ts`, same route).
 - **Compensation demo** walked to near the end. Built from it: pay review v2 (place in range before and after, teammates on the same grade, the HR
   Head moves unspent budget). Not built: separate plans for variable pay and long-term rewards, pay growth charts.
+- **Payroll demo**, employee side walked as far as loans. Built from it: My pay package (history and parts) and Month by month (signed payslips, download).
+  Not built: flexible pay parts, the tax working line by line, a loan's instalment list. Admin side not seen yet.
+- **Dates in tests**: a full check failed on a Sunday because a test used tomorrow's date. Run checks with that in mind.
 - **Languages**: `languages.ts` and one JSON file per language; wrap words in `t("…")` and add them to every file. Rules, questions to
   approvers and the history stay in English on purpose. The Hindi and Tamil need reading by a native speaker.
 - **Second managers** (`second_managers.v1.yaml`, `_second_manager_service.py`): see days away, offered first for feedback, approve nothing.
