@@ -128,6 +128,33 @@ def bench(profile: str = "sim", seed_value: int = 7) -> dict:
     return result
 
 
+def bench_modules(profile: str = "sim") -> dict:
+    """The newer lines, each on its own sample cases, in a second throw-away database so the week above stays comparable."""
+    tmp = Path(tempfile.mkdtemp(prefix="setu-bench-modules-"))
+    os.environ["SETU_VAR"] = str(tmp)
+    from core.kernel import Kernel
+    from tools.hrx.__main__ import _auto_decide
+    from tools.seed import seed
+
+    k = Kernel(tmp / "setu.db", tmp / "mocks.db")
+    seed(k)                          # the modules' sample cases, always written by the simulator
+    k.routing.set_profile(profile)
+    adapters.LONGEST_WAIT_S = 60
+    started = [r["id"] for r in k.store.query("SELECT id FROM workflow_runs")]
+    for days in (0, 100):            # 100 days on, every last working day and settlement date has passed
+        k.clock.advance(86400 * days)
+        for _ in range(60):
+            k.clock.advance(5)
+            _auto_decide(k, started)
+            k.orchestrator.tick()
+    measured = {name: w for name, w in metrics.overview(k)["workflows"].items() if w["runs"]}
+    versions: dict[str, set[str]] = {}
+    for row in k.store.query("SELECT DISTINCT workflow, version FROM workflow_runs"):
+        versions.setdefault(row["workflow"], set()).add(str(row["version"]))
+    k.store.close()
+    return {name: {**w, "versions": sorted(versions[name])} for name, w in measured.items()}
+
+
 def _inr(v, d=4):
     return "—" if v is None else f"₹{v:,.{d}f}"
 
@@ -150,6 +177,7 @@ def to_markdown(r: dict) -> str:
         total = sum(mix.values()) or 1
         lines.append(f"| {name} | {w['completed']} / {w['runs']} | {_inr(w['cost_p50'])} | {_inr(w['cost_p95'])} | "
                      f"{_pct(w['automation_rate'])} | {_pct(w['escalation_rate'])} | {_pct(mix.get(0, mix.get('0', 0)) / total)} |")
+    lines += _module_lines(r.get("modules") or {})
     g, pv, fc = r["governance"], r["devils_advocate"], r["fault_corpus"]
     lines += ["", "## Governance", "",
               f"- Kernel refusals: **{g['refusals']}** ({_pct(g['policy_block_rate'])} of governed actions)",
@@ -172,11 +200,26 @@ def to_markdown(r: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _module_lines(modules: dict) -> list[str]:
+    if not modules:
+        return []
+    lines = ["", "## Newer lines, on their own sample cases", "",
+             "A second database with every module's sample cases, taken as far as simulated approvers can take them. The samples are small. "
+             "Runs not completed were waiting for the employee or candidate themselves (a self review, a screening chat, an interview time, an offer).", "",
+             "| Line | Version | Completed / runs | ₹/run p50 | ₹/run p95 | No human touch | Tier-0 steps |", "|---|---|---|---|---|---|---|"]
+    for name, w in modules.items():
+        mix = w["tier_mix"]
+        lines.append(f"| {name} | {', '.join(w['versions'])} | {w['completed']} / {w['runs']} | {_inr(w['cost_p50'])} | {_inr(w['cost_p95'])} | "
+                     f"{_pct(w['automation_rate'])} | {_pct(mix.get(0, mix.get('0', 0)) / (sum(mix.values()) or 1))} |")
+    return lines
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", default="sim")
     args = parser.parse_args()
     result = bench(args.profile)
+    result["modules"] = bench_modules(args.profile)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "latest.json").write_text(json.dumps(result, indent=2, default=str))
     md = to_markdown(result)

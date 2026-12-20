@@ -6,18 +6,37 @@ Model calls in the runs below, by the model that answered: sim-small-8b 43, sim-
 
 | Line | Completed / runs | ₹/run p50 | ₹/run p95 | No human touch | Escalated runs | Tier-0 steps |
 |---|---|---|---|---|---|---|
-| exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 69% | 0% | 94% |
+| exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 70% | 0% | 95% |
 | helpdesk | 16 / 16 | ₹0.0028 | ₹0.0278 | 100% | 0% | 0% |
 | leave | 40 / 40 | ₹0.0000 | ₹0.0000 | 92% | 0% | 100% |
 | leave_balance | 8 / 8 | ₹0.0000 | ₹0.0000 | 100% | 0% | 100% |
-| onboarding | 9 / 9 | ₹0.0046 | ₹0.0201 | 98% | 11% | 83% |
+| onboarding | 9 / 9 | ₹0.0047 | ₹0.0202 | 98% | 11% | 83% |
 | sourcing | 1 / 1 | ₹0.0165 | ₹0.0165 | 91% | 0% | 91% |
+
+## Newer lines, on their own sample cases
+
+A second database with every module's sample cases, taken as far as simulated approvers can take them. The samples are small. Runs not completed were waiting for the employee or candidate themselves (a self review, a screening chat, an interview time, an offer).
+
+| Line | Version | Completed / runs | ₹/run p50 | ₹/run p95 | No human touch | Tier-0 steps |
+|---|---|---|---|---|---|---|
+| exit | 4 | 10 / 10 | ₹0.0049 | ₹0.0049 | 68% | 95% |
+| expense_claim | 2 | 2 / 2 | ₹0.0000 | ₹0.0000 | 67% | 100% |
+| feedback_theme | 1 | 2 / 2 | ₹0.0052 | ₹0.0212 | 100% | 0% |
+| leave | 3 | 10 / 10 | ₹0.0000 | ₹0.0000 | 100% | 100% |
+| pay_review | 2 | 1 / 1 | ₹0.0000 | ₹0.0000 | 67% | 100% |
+| payroll_run | 1 | 1 / 1 | ₹0.0000 | ₹0.0000 | 75% | 100% |
+| performance_review | 1 | 6 / 13 | ₹0.0100 | ₹0.0104 | 45% | 94% |
+| pip | 1 | 1 / 1 | ₹0.0000 | ₹0.0000 | 44% | 100% |
+| recruitment | 2 | 11 / 25 | ₹0.0203 | ₹0.0212 | 68% | 76% |
+| recruitment_requisition | 1 | 3 / 3 | ₹0.0127 | ₹0.0127 | 67% | 67% |
+| travel_request | 2 | 1 / 1 | ₹0.0000 | ₹0.0000 | 67% | 100% |
+| workforce_request | 1 | 1 / 1 | ₹0.0000 | ₹0.0000 | 67% | 100% |
 
 ## Governance
 
 - Kernel refusals: **2** (1% of governed actions)
 - Human decisions with receipts: **68** (reserved decisions, plus any escalation a person resolved)
-- Audit chain: intact, 1403 entries
+- Audit chain: intact, 1425 entries
 
 ## Devil's Advocate
 
@@ -32,7 +51,7 @@ Volumes and hosting are ASSUMPTIONS from config/costs.yaml (placeholder until TB
 
 | Line | Runs / month (assumed) | Measured ₹/run | ₹ / month incl. hosting share |
 |---|---|---|---|
-| onboarding | 40 | ₹0.0046 | ₹55 |
+| onboarding | 40 | ₹0.0047 | ₹55 |
 | exit | 38 | ₹0.0049 | ₹52 |
 | leave | 900 | ₹0.0000 | ₹1,237 |
 | helpdesk | 3750 | ₹0.0028 | ₹5,166 |

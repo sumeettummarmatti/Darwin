@@ -5,6 +5,30 @@
   "note": "Human approvals in this harness are simulated and labelled as such in each receipt note.",
   "runs_started": 86,
   "workflows": {
+    "attendance_request": {
+      "workflow": "attendance_request@v2",
+      "description": "Ask to correct a day's attendance; the manager decides; the day is corrected once.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.6,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
     "career_explain": {
       "workflow": "career_explain@v1",
       "description": "Friendly explanation and a learning suggestion for a rule-decided career readiness.",
@@ -54,7 +78,7 @@
       }
     },
     "exit": {
-      "workflow": "exit@v2",
+      "workflow": "exit@v4",
       "description": "Resignation or termination, through clearance by IT, Admin and HR Ops, to a final settlement signed by Payroll.",
       "runs": 8,
       "completed": 8,
@@ -63,16 +87,40 @@
       "cost_p95": 0.005719999999999999,
       "cost_mean": 0.0052239999999999995,
       "budget_inr_per_run": 2.5,
-      "automation_rate": 0.6857142857142857,
-      "steps_done": 140,
+      "automation_rate": 0.7027027027027026,
+      "steps_done": 148,
       "steps_human": 44,
       "target_automation_rate": 0.6,
       "escalation_rate": 0.0,
       "cycle_p50_s": 8640516.0,
       "cycle_p95_s": 8640516.0,
       "tier_mix": {
-        "0": 132,
+        "0": 140,
         "1": 8,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "expense_claim": {
+      "workflow": "expense_claim@v2",
+      "description": "Claim money you spent for work; your manager decides, and Finance too for larger claims.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.6,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
         "2": 0,
         "3": 0
       }
@@ -91,6 +139,30 @@
       "steps_done": 0,
       "steps_human": 0,
       "target_automation_rate": 1.0,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "form_request": {
+      "workflow": "form_request@v1",
+      "description": "Send a filled-in form to its approver, then to the team that acts on it.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.6,
       "escalation_rate": null,
       "cycle_p50_s": null,
       "cycle_p95_s": null,
@@ -125,8 +197,32 @@
         "3": 0
       }
     },
+    "hours_request": {
+      "workflow": "hours_request@v1",
+      "description": "Ask about a shift, overtime or a timesheet; the manager decides; it is recorded once.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.6,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
     "leave": {
-      "workflow": "leave@v2",
+      "workflow": "leave@v3",
       "description": "Apply for leave. Booked by rule when within policy; otherwise a named human decides.",
       "runs": 40,
       "completed": 40,
@@ -203,9 +299,9 @@
       "runs": 9,
       "completed": 9,
       "in_flight": 0,
-      "cost_p50": 0.00464,
-      "cost_p95": 0.020093999999999997,
-      "cost_mean": 0.006351777777777777,
+      "cost_p50": 0.004736,
+      "cost_p95": 0.020189999999999996,
+      "cost_mean": 0.006449555555555555,
       "budget_inr_per_run": 1.5,
       "automation_rate": 0.981651376146789,
       "steps_done": 109,
@@ -218,6 +314,78 @@
         "0": 91,
         "1": 17,
         "2": 1,
+        "3": 0
+      }
+    },
+    "pay_extra": {
+      "workflow": "pay_extra@v1",
+      "description": "Ask for a bonus, arrears or a loan; HR Head and Finance approve; the next pay run includes it.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.5,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "pay_review": {
+      "workflow": "pay_review@v2",
+      "description": "A manager proposes raises within a budget; the HR Head, then Finance, approve.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.5,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "payroll_run": {
+      "workflow": "payroll_run@v1",
+      "description": "A month's pay prepared by HR and signed off by the Finance Controller; payslips appear once it is signed.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.75,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
         "3": 0
       }
     },
@@ -294,7 +462,7 @@
       }
     },
     "recruitment": {
-      "workflow": "recruitment@v1",
+      "workflow": "recruitment@v2",
       "description": "Application \u2192 AI screening with evidence spans \u2192 screening chat \u2192 a person shortlists \u2192 interviews booked \u2192 panel feedback \u2192 people decide \u2192 offer approved and extended \u2192 accepted \u2192 onboarding.",
       "runs": 0,
       "completed": 0,
@@ -461,6 +629,54 @@
         "3": 0
       }
     },
+    "tax_proof": {
+      "workflow": "tax_proof@v1",
+      "description": "Send a tax proof; HR operations checks the paper; payroll counts it once accepted.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.5,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "travel_request": {
+      "workflow": "travel_request@v2",
+      "description": "Ask to travel for work, with an advance if you need one; your manager decides.",
+      "runs": 0,
+      "completed": 0,
+      "in_flight": 0,
+      "cost_p50": null,
+      "cost_p95": null,
+      "cost_mean": null,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": null,
+      "steps_done": 0,
+      "steps_human": 0,
+      "target_automation_rate": 0.6,
+      "escalation_rate": null,
+      "cycle_p50_s": null,
+      "cycle_p95_s": null,
+      "tier_mix": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
     "workforce_request": {
       "workflow": "workforce_request@v1",
       "description": "Ask for more headcount; the department head then finance approve; recruitment is handed one requisition.",
@@ -498,10 +714,10 @@
   },
   "audit_chain": {
     "ok": true,
-    "checked": 1403,
+    "checked": 1425,
     "broken_at": null,
     "reason": null,
-    "head": "sha256:92ee111ff41d1f47b526e9eb6d1803147ae9021701f198c560d0a8a9fa961e87"
+    "head": "sha256:7fb820e15e0b56ddd41b6d739822baa32be64083be29783579cb3f376ebe42db"
   },
   "devils_advocate": {
     "objections": 22,
@@ -525,9 +741,9 @@
     "by_tier": {
       "tier1": {
         "calls": 43,
-        "inr": 0.142272,
-        "tokens_in": 9746,
-        "tokens_out": 4019
+        "inr": 0.143152,
+        "tokens_in": 9784,
+        "tokens_out": 4055
       },
       "tier2": {
         "calls": 5,
@@ -548,7 +764,7 @@
       {
         "workflow": "onboarding",
         "runs_per_month_assumed": 40,
-        "measured_inr_per_run_p50": 0.00464,
+        "measured_inr_per_run_p50": 0.004736,
         "inference_inr_per_month": 0.19,
         "hosting_inr_per_month": 54.99,
         "total_inr_per_month": 55.18
@@ -886,5 +1102,331 @@
         "raised": []
       }
     ]
+  },
+  "modules": {
+    "exit": {
+      "workflow": "exit@v4",
+      "description": "Resignation or termination, through clearance by IT, Admin and HR Ops, to a final settlement signed by Payroll.",
+      "runs": 10,
+      "completed": 10,
+      "in_flight": 0,
+      "cost_p50": 0.004928,
+      "cost_p95": 0.004928,
+      "cost_mean": 0.0039416,
+      "budget_inr_per_run": 2.5,
+      "automation_rate": 0.6839080459770115,
+      "steps_done": 174,
+      "steps_human": 55,
+      "target_automation_rate": 0.6,
+      "escalation_rate": 0.5,
+      "cycle_p50_s": 690935.0,
+      "cycle_p95_s": 8812841.0,
+      "tier_mix": {
+        "0": 166,
+        "1": 8,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "4"
+      ]
+    },
+    "expense_claim": {
+      "workflow": "expense_claim@v2",
+      "description": "Claim money you spent for work; your manager decides, and Finance too for larger claims.",
+      "runs": 2,
+      "completed": 2,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": 0.6666666666666667,
+      "steps_done": 6,
+      "steps_human": 2,
+      "target_automation_rate": 0.6,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 5.0,
+      "cycle_p95_s": 10.0,
+      "tier_mix": {
+        "0": 6,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "2"
+      ]
+    },
+    "feedback_theme": {
+      "workflow": "feedback_theme@v1",
+      "description": "Group PII-stripped anonymous texts into themes from the grievance pack's allow-list.",
+      "runs": 2,
+      "completed": 2,
+      "in_flight": 0,
+      "cost_p50": 0.00524,
+      "cost_p95": 0.021232,
+      "cost_mean": 0.013236000000000001,
+      "budget_inr_per_run": 0.2,
+      "automation_rate": 1.0,
+      "steps_done": 2,
+      "steps_human": 0,
+      "target_automation_rate": 1.0,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 0.0,
+      "cycle_p95_s": 0.0,
+      "tier_mix": {
+        "0": 0,
+        "1": 2,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "1"
+      ]
+    },
+    "leave": {
+      "workflow": "leave@v3",
+      "description": "Apply for leave. Booked by rule when within policy; otherwise a named human decides.",
+      "runs": 10,
+      "completed": 10,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.2,
+      "automation_rate": 1.0,
+      "steps_done": 40,
+      "steps_human": 0,
+      "target_automation_rate": 0.8,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 0.0,
+      "cycle_p95_s": 0.0,
+      "tier_mix": {
+        "0": 40,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "3"
+      ]
+    },
+    "pay_review": {
+      "workflow": "pay_review@v2",
+      "description": "A manager proposes raises within a budget; the HR Head, then Finance, approve.",
+      "runs": 1,
+      "completed": 1,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": 0.6666666666666667,
+      "steps_done": 3,
+      "steps_human": 1,
+      "target_automation_rate": 0.5,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 10.0,
+      "cycle_p95_s": 10.0,
+      "tier_mix": {
+        "0": 3,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "2"
+      ]
+    },
+    "payroll_run": {
+      "workflow": "payroll_run@v1",
+      "description": "A month's pay prepared by HR and signed off by the Finance Controller; payslips appear once it is signed.",
+      "runs": 1,
+      "completed": 1,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": 0.75,
+      "steps_done": 4,
+      "steps_human": 1,
+      "target_automation_rate": 0.75,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 0.0,
+      "cycle_p95_s": 0.0,
+      "tier_mix": {
+        "0": 4,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "1"
+      ]
+    },
+    "performance_review": {
+      "workflow": "performance_review@v1",
+      "description": "Goals \u2192 approval \u2192 self review and feedback \u2192 AI summary (draft) \u2192 manager rating \u2192 calibration \u2192 published rating \u2192 acknowledgement.",
+      "runs": 13,
+      "completed": 6,
+      "in_flight": 7,
+      "cost_p50": 0.010048000000000001,
+      "cost_p95": 0.010352,
+      "cost_mean": 0.008301333333333334,
+      "budget_inr_per_run": 0.5,
+      "automation_rate": 0.445859872611465,
+      "steps_done": 157,
+      "steps_human": 87,
+      "target_automation_rate": 0.7,
+      "escalation_rate": 0.38461538461538464,
+      "cycle_p50_s": 86486.0,
+      "cycle_p95_s": 86491.0,
+      "tier_mix": {
+        "0": 147,
+        "1": 10,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "1"
+      ]
+    },
+    "pip": {
+      "workflow": "pip@v1",
+      "description": "Improvement plan \u2014 HR starts it, check-ins are scheduled automatically, people decide passed / extended / exit.",
+      "runs": 1,
+      "completed": 1,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.1,
+      "automation_rate": 0.4444444444444444,
+      "steps_done": 9,
+      "steps_human": 5,
+      "target_automation_rate": 0.7,
+      "escalation_rate": 1.0,
+      "cycle_p50_s": 8726752.0,
+      "cycle_p95_s": 8726752.0,
+      "tier_mix": {
+        "0": 9,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "1"
+      ]
+    },
+    "recruitment": {
+      "workflow": "recruitment@v2",
+      "description": "Application \u2192 AI screening with evidence spans \u2192 screening chat \u2192 a person shortlists \u2192 interviews booked \u2192 panel feedback \u2192 people decide \u2192 offer approved and extended \u2192 accepted \u2192 onboarding.",
+      "runs": 25,
+      "completed": 11,
+      "in_flight": 14,
+      "cost_p50": 0.02032,
+      "cost_p95": 0.021192000000000003,
+      "cost_mean": 0.020538909090909094,
+      "budget_inr_per_run": 0.6,
+      "automation_rate": 0.6836158192090396,
+      "steps_done": 177,
+      "steps_human": 56,
+      "target_automation_rate": 0.7,
+      "escalation_rate": 0.04,
+      "cycle_p50_s": 86411.0,
+      "cycle_p95_s": 86411.0,
+      "tier_mix": {
+        "0": 134,
+        "1": 43,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "2"
+      ]
+    },
+    "recruitment_requisition": {
+      "workflow": "recruitment_requisition@v1",
+      "description": "Requisition \u2192 headcount approval (department head, then Finance) \u2192 AI drafts the job post and screening questions \u2192 a recruiter edits and publishes.",
+      "runs": 3,
+      "completed": 3,
+      "in_flight": 0,
+      "cost_p50": 0.012656,
+      "cost_p95": 0.012656,
+      "cost_mean": 0.012461333333333333,
+      "budget_inr_per_run": 0.2,
+      "automation_rate": 0.6666666666666667,
+      "steps_done": 18,
+      "steps_human": 6,
+      "target_automation_rate": 0.6,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 0.0,
+      "cycle_p95_s": 86411.0,
+      "tier_mix": {
+        "0": 12,
+        "1": 6,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "1"
+      ]
+    },
+    "travel_request": {
+      "workflow": "travel_request@v2",
+      "description": "Ask to travel for work, with an advance if you need one; your manager decides.",
+      "runs": 1,
+      "completed": 1,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": 0.6666666666666667,
+      "steps_done": 3,
+      "steps_human": 1,
+      "target_automation_rate": 0.6,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 5.0,
+      "cycle_p95_s": 5.0,
+      "tier_mix": {
+        "0": 3,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "2"
+      ]
+    },
+    "workforce_request": {
+      "workflow": "workforce_request@v1",
+      "description": "Ask for more headcount; the department head then finance approve; recruitment is handed one requisition.",
+      "runs": 1,
+      "completed": 1,
+      "in_flight": 0,
+      "cost_p50": 0.0,
+      "cost_p95": 0.0,
+      "cost_mean": 0.0,
+      "budget_inr_per_run": 0.05,
+      "automation_rate": 0.6666666666666667,
+      "steps_done": 3,
+      "steps_human": 1,
+      "target_automation_rate": 0.6,
+      "escalation_rate": 0.0,
+      "cycle_p50_s": 10.0,
+      "cycle_p95_s": 10.0,
+      "tier_mix": {
+        "0": 3,
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "versions": [
+        "1"
+      ]
+    }
   }
 }
