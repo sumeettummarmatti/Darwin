@@ -39,7 +39,7 @@ The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_
 
 | Command | What it does |
 |---|---|
-| `make test` | 559 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
+| `make test` | 572 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
 | `./hrx validate` | Schema, load-time invariants and the governance lint (Devil's Advocate gate C) |
 | `./hrx test` | Replays synthetic runs under an injected retry storm; fails on any duplicate side effect |
 | `make bench` | Every number in this README comes from here → [`bench/results/latest.md`](bench/results/latest.md) |
@@ -255,13 +255,14 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 | Component | Licence |
 |---|---|
 | FastAPI, Pydantic, PyYAML, pytest, pip-licenses | MIT |
+| onnxruntime (MIT), tokenizers (Apache-2.0), numpy (BSD-3-Clause): run the chat's local sentence model | MIT / Apache-2.0 / BSD |
 | Uvicorn, Starlette, httpx | BSD-3-Clause |
 | Hypothesis (tests only) | MPL-2.0 |
 | React, React DOM, Vite, @vitejs/plugin-react | MIT |
 | TypeScript | Apache-2.0 |
 | lucide-react (icons) | ISC |
 | Schibsted Grotesk, JetBrains Mono, Noto Sans Devanagari (Google Fonts) | SIL OFL 1.1 |
-| **Models** | None bundled. The `sim` profile is our own code. Any model configured under `openai_compatible` must carry a commercial-use licence (Apache-2.0 / MIT class). |
+| **Models** | `BAAI/bge-small-en-v1.5` (MIT; ONNX export by Qdrant, Apache-2.0) is fetched at build time and runs on our own server, to recognise informal chat messages. No other model is included. The `sim` profile is our own code. Any model configured under `openai_compatible` must carry a commercial-use licence (Apache-2.0 / MIT class). |
 
 `make licenses` audits every installed Python package and fails on non-commercial licences; CI runs it on every push.
 

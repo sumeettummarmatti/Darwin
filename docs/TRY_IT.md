@@ -226,6 +226,9 @@ Press **Fix it** when done.
 
 **You'll see:** A reply that it's been passed on. A maroon tag **Passed to a person. The AI didn't read it.**
 
+**Also try informal messages:** "need leave on 24th" books the right day. "kal chutti chahiye" shows the day and waits for your yes. "i want to leave the
+company" asks what you mean. "my boss shouts and insults me daily" stops, and you choose who gets it. See `CHAT_UNDERSTANDING.md`.
+
 **What it means:** Sensitive matters go **straight** to the ethics/POSH officer. The AI doesn't summarise, judge or classify them, because a summary itself could be wrong or leak.
 
 **Also try:** as Tanvi, **What is the notice period?** (answered from the rules) and **Apply leave tomorrow** (short notice, so it goes to her manager).

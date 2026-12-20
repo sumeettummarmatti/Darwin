@@ -41,7 +41,7 @@ docker run -d --name setu --restart unless-stopped \
   -p 127.0.0.1:8100:8000 \
   -v /opt/setu/var:/app/var \
   -v /opt/setu/.env:/app/.env \
-  --memory 512m --cpus 1 \
+  --memory 768m --cpus 1 \
   setu:latest
 curl -s http://127.0.0.1:8100/api/health
 ```

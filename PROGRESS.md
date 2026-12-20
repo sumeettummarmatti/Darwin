@@ -6,6 +6,12 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## 20 December, late night: informal messages
+- **Built:** a second look for informal English and Hinglish (`core/understanding.py`, `core/router/local_match.py`, `policies/understanding.v1.yaml`), and reading informal dates (`core/leave_text.py`, `policies/chat_words.v1.yaml`). `core/` changed with the user's approval: the chat entry point lives there.
+- **Found and fixed:** a date the chat could not read was booked as tomorrow. Informal complaints reached the language model (22 of 24 in the test set).
+- **Measured:** `docs/CHAT_UNDERSTANDING.md`. A small English model did better than two multilingual ones on Hinglish in English letters.
+- **Reversed:** a rule that offered a resign button for "i wanna quit"; it did the same for "I don't want to resign". That message goes to HR.
+
 ## 20 December, night
 - **Shipped and live:** the assistant inside a Teams window with nine working cards (`teams.v3`), one size for every control, and chat answers for the notice period and how to take leave, worked out by rule (`intents.v8`).
 - **Found on the live site and fixed:** a question about resigning started a resignation, and a question about leave booked a day.

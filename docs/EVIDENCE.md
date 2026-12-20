@@ -56,7 +56,7 @@ The videos (`s01_onboarding.mp4` … `s10_history_dashboard.mp4`) are kept outsi
 | System down → person told within seconds; finishes by itself once fixed, exactly one laptop | s02 |
 | System saves the order then times out → read back, no second laptop | s03 |
 | Typo in a chat question ("latop") still understood | s04 |
-| Harassment report → routed to POSH, the AI never reads it | s04 |
+| Harassment report → routed to POSH, no language model reads it | s04 |
 | Bad rule change breaks the legal minimum for one contract type → blocked, test written | s05 |
 | HR approves before the manager → refused | s06 |
 | AI tries to approve a resignation → blocked by the system | s06 |
