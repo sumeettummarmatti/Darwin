@@ -32,7 +32,7 @@ What the platform will never let an agent do, how that is enforced, and how to c
 
 ## 2. Route only, never decide
 
-POSH complaints go to the POSH committee; grievances and whistleblower reports go to the ethics officer. Detection is a deterministic word list (`policies/intents.v7.yaml`, rules RO-001–003), which *routes* without reading for merit. The platform does not classify, summarise, recommend or notify anyone named; the hand-off packet records exactly that. In chat-reported matters, the reporter's words are visible only to the routed role.
+POSH complaints go to the POSH committee; grievances and whistleblower reports go to the ethics officer. Detection is a deterministic word list (`policies/intents.v8.yaml`, rules RO-001–003), which *routes* without reading for merit. The platform does not classify, summarise, recommend or notify anyone named; the hand-off packet records exactly that. In chat-reported matters, the reporter's words are visible only to the routed role.
 
 ## 3. Approval receipts
 
