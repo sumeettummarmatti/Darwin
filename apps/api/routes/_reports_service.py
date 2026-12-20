@@ -25,6 +25,7 @@ from apps.api.routes import _recruitment_service as recruitment
 from apps.api.routes import _ticket_service as tickets
 from apps.api.routes import _together_service as together
 from core import metrics
+from core.audit import AuditEntry
 from core.clock import new_id, parse_ts
 from core.db import dumps, loads
 from skills.report_query.spec_check import LIST_FILTERS, check_spec
@@ -691,6 +692,11 @@ def saved(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
     return [{**r, "spec": loads(r["spec"], {})} for r in rows]
 
 
+def _log(k: Any, user: dict[str, Any], did: str, saved_id: str) -> None:
+    k.audit.append(AuditEntry(actor=k.principal(user["id"]).label, action=f"report.{did}", kind="step", outcome="ok",
+                              policy_versions=[pack(k).ref], inputs={"saved": saved_id}))
+
+
 def save(k: Any, user: dict[str, Any], name: str, raw_spec: Any) -> dict[str, Any]:
     require_view(k, user)
     spec, problems = check_spec(raw_spec, allowed(k, user))
@@ -702,11 +708,13 @@ def save(k: Any, user: dict[str, Any], name: str, raw_spec: Any) -> dict[str, An
     if existing:                                                      # saving twice under one name updates it
         with k.store.tx() as conn:
             conn.execute("UPDATE reports_saved SET spec=? WHERE id=?", (dumps(spec), existing["id"]))
+        _log(k, user, "changed", existing["id"])
         return {**existing, "spec": spec}
     row = {"id": new_id("RPT"), "user_id": user["id"], "name": name, "spec": spec, "created_at": k.clock.now_iso()}
     with k.store.tx() as conn:
         conn.execute("INSERT INTO reports_saved (id, user_id, name, spec, created_at) VALUES (?,?,?,?,?)",
                      (row["id"], row["user_id"], row["name"], dumps(spec), row["created_at"]))
+    _log(k, user, "saved", row["id"])
     return row
 
 
@@ -714,6 +722,8 @@ def delete_saved(k: Any, user: dict[str, Any], saved_id: str) -> dict[str, Any]:
     _ensure(k)
     with k.store.tx() as conn:
         n = conn.execute("DELETE FROM reports_saved WHERE id=? AND user_id=?", (saved_id, user["id"])).rowcount
+    if n:
+        _log(k, user, "removed", saved_id)
     return {"deleted": bool(n)}
 
 

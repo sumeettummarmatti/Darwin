@@ -167,3 +167,10 @@ def test_csv_matches_the_on_screen_numbers_and_saved_reports_are_per_user(api):
     assert client.get("/api/reports/saved").json() == []
     refused = client.post("/api/reports/saved", json={"name": "bad", "spec": {"report": "headcount", "sql": "x"}})
     assert refused.status_code == 422
+
+
+def test_saving_and_removing_a_report_is_in_the_history(kernel):
+    user = next(u for u in kernel.users() if u["id"] == "USR-103")
+    saved = svc.save(kernel, user, "Mine", {"report": "movements"})
+    svc.delete_saved(kernel, user, saved["id"])
+    assert [r["action"] for r in kernel.store.query("SELECT action FROM audit WHERE action LIKE 'report.%' ORDER BY seq")][-2:] == ["report.saved", "report.removed"]

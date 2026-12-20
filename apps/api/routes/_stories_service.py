@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from apps.api.routes import _reports_service as reports
+from core.audit import AuditEntry
 
 PINS = "CREATE TABLE IF NOT EXISTS story_pins (user_id TEXT NOT NULL, card_id TEXT NOT NULL, PRIMARY KEY (user_id, card_id))"
 
@@ -80,4 +81,5 @@ def pin(k: Any, user: dict[str, Any], card_id: str, on: bool) -> dict[str, Any]:
         raise reports.ReportError("That card is not in your stories.", 404)
     with k.store.tx() as conn:
         conn.execute("INSERT OR IGNORE INTO story_pins VALUES (?,?)" if on else "DELETE FROM story_pins WHERE user_id=? AND card_id=?", (user["id"], card_id))
+    k.audit.append(AuditEntry(actor=k.principal(user["id"]).label, action="story.pinned" if on else "story.unpinned", kind="step", outcome="ok", inputs={"card": card_id}))
     return page(k, user)
