@@ -75,6 +75,7 @@ def _view(k: Any, row: dict[str, Any], sides: set[str]) -> dict[str, Any]:
     state = "stopped" if row["state"] == "stopped" else "done" if not left else "late" if any(t["late"] for t in left) else "on_track"
     template = rules.tables["templates"][row["template"]]
     return {**row, "state": state, "label": template["label"], "about": template["about"], "private": _private(k, row["template"]),
+            "questions": rules.tables["questions"]["private" if _private(k, row["template"]) else "default"],
             "name": k.sor.person(row["person_id"])["display_name"], "tasks": tasks, "done": len(tasks) - len(left)}
 
 
@@ -94,7 +95,8 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     return {"policy": rules.ref, "today": k.clock.today(), "mine": mine, "team": others if hr or reports else None,
             "waiting": [{"journey": j["id"], "person": j["name"], "label": j["label"], **t} for j in live for t in j["tasks"] if t["yours"] and not t["done_at"]],
             "numbers": {"live": len(live), "late": sum(j["state"] == "late" for j in live), "without": sum(p not in on_one for p in reports)},
-            "templates": [{"id": i, "label": t["label"], "about": t["about"], "private": _private(k, i), "tasks": t["tasks"]} for i, t in rules.tables["templates"].items()],
+            "templates": [{"id": i, "label": t["label"], "about": t["about"], "private": _private(k, i), "kind": rules.tables["kinds"][i],
+                           "questions": rules.tables["questions"]["private" if _private(k, i) else "default"], "tasks": t["tasks"]} for i, t in rules.tables["templates"].items()],
             "people": sorted(({"id": p, "name": k.sor.person(p)["display_name"]} for p in people if p != me), key=lambda p: p["name"]), "me": me}
 
 

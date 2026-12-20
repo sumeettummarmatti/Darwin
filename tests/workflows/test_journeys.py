@@ -76,3 +76,13 @@ def test_stopping_is_for_the_side_that_started_it(kernel):
     with pytest.raises(svc.JourneyError, match="not open"):
         svc.tick(kernel, _user(kernel, RAHUL), journey, "setup")
     assert org.manager_of(kernel, "EMP-3310") == "EMP-2101"
+
+
+def test_every_task_page_exists_and_every_journey_has_a_kind(kernel):
+    import re
+    from pathlib import Path
+    web = Path(__file__).resolve().parents[2] / "apps" / "web" / "src"
+    pages = set(re.findall(r'\{ id: "([^"]+)"', (web / "modules.ts").read_text() + (web / "App.tsx").read_text()))
+    tables = kernel.registry.pack("journeys", "2026-12-20").tables
+    assert {t["page"] for j in tables["templates"].values() for t in j["tasks"] if t.get("page")} <= pages
+    assert set(tables["kinds"]) == set(tables["templates"])

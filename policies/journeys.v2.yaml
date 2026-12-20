@@ -1,0 +1,133 @@
+# v2: four more journeys, a kind for each one, and answers to the questions people ask about it.
+# Journeys: short guided plans for moments at work and in life. Each is a list of tasks with a day and an owner.
+# A private journey is started only by the person themselves. Their manager is never told it exists.
+pack: journeys
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: Journey templates, who may start each one, and when a task counts as late.
+
+defaults:
+  template: null
+  started_by: null
+  already_on_it: false
+  days_from_today: 0
+  days_over: null
+
+tables:
+  hr: { roles: [hr_head, hr_ops, hr_business_partner] }
+  # who: person, manager or hr. day: days after the start; a day off moves to the next working day.
+  # page: where the task is done, if it has a page.
+  templates:
+    first_90_days:
+      label: "Your first 90 days"
+      about: "Settle in, meet people and agree what good looks like"
+      tasks:
+        - { id: hello, day: 0, who: manager, title: "Introduce them to the team" }
+        - { id: setup, day: 1, who: person, title: "Check that your laptop and accounts work", page: tickets }
+        - { id: goals, day: 14, who: person, title: "Write your first goals", page: performance }
+        - { id: talk_30, day: 30, who: manager, title: "Talk about the first month" }
+        - { id: pulse, day: 45, who: person, title: "Tell us how joining went", page: pulse }
+        - { id: talk_90, day: 90, who: manager, title: "Talk about the first 90 days" }
+    new_manager:
+      label: "Managing for the first time"
+      about: "The first two months of leading a team"
+      tasks:
+        - { id: meet, day: 2, who: person, title: "Meet each person in your team alone" }
+        - { id: approvals, day: 5, who: person, title: "Learn what you approve and what you do not", page: inbox }
+        - { id: goals, day: 21, who: person, title: "Agree goals with your team", page: performance }
+        - { id: check, day: 30, who: manager, title: "Ask how the new role is going" }
+        - { id: hr_talk, day: 60, who: hr, title: "Talk through pay, reviews and hard conversations" }
+    new_role:
+      label: "Starting a new role"
+      about: "A promotion or a move to another team"
+      tasks:
+        - { id: handover, day: 3, who: person, title: "Hand over your old work" }
+        - { id: expect, day: 7, who: manager, title: "Agree what the new role needs" }
+        - { id: goals, day: 14, who: person, title: "Update your goals", page: performance }
+        - { id: check, day: 45, who: manager, title: "Talk about how it is going" }
+    new_parent:
+      label: "Becoming a parent"
+      about: "Leave, pay and coming back, in your own time"
+      tasks:
+        - { id: leave, day: 7, who: person, title: "Look at the leave you can take", page: leave }
+        - { id: plan, day: 14, who: hr, title: "Explain leave, pay and cover" }
+        - { id: family, day: 30, who: person, title: "Check your tax choice", page: pay }
+        - { id: back, day: 60, who: hr, title: "Agree what coming back looks like" }
+    coming_back:
+      label: "Coming back after a long break"
+      about: "An easier return after illness, care or study"
+      tasks:
+        - { id: before, day: 0, who: hr, title: "Ask what would make the first week easier" }
+        - { id: accounts, day: 1, who: person, title: "Check that your accounts still work", page: tickets }
+        - { id: check, day: 21, who: hr, title: "Ask how the first weeks went" }
+    promoted:
+      label: "After a promotion"
+      about: "Settle into more responsibility without dropping what worked"
+      tasks:
+        - { id: tell, day: 0, who: manager, title: "Tell the team what changes and what does not" }
+        - { id: drop, day: 7, who: person, title: "List what you will stop doing, and who takes it" }
+        - { id: skills, day: 14, who: person, title: "Look at what the role after this one needs", page: career }
+        - { id: check, day: 45, who: manager, title: "Talk about what is harder than expected" }
+    moving_city:
+      label: "Moving to another office"
+      about: "The practical side of working from a new city"
+      tasks:
+        - { id: dates, day: 0, who: manager, title: "Agree the last day here and the first day there" }
+        - { id: address, day: 7, who: person, title: "Update your address" }
+        - { id: state, day: 10, who: hr, title: "Explain what changes in leave and tax in the new state" }
+        - { id: access, day: 14, who: person, title: "Ask for access to the new office", page: tickets }
+        - { id: check, day: 30, who: manager, title: "Ask how the move went" }
+    looking_after_yourself:
+      label: "Looking after yourself"
+      about: "Small steps when work has been heavy"
+      tasks:
+        - { id: leave, day: 0, who: person, title: "Plan a day off in the next month", page: leave }
+        - { id: hours, day: 3, who: person, title: "Look back at your hours", page: attendance }
+        - { id: talk, day: 7, who: hr, title: "Offer a private talk about workload" }
+        - { id: again, day: 30, who: person, title: "Look again: is it lighter than a month ago?" }
+    retiring:
+      label: "Getting ready to retire"
+      about: "Hand over well and leave with everything in order"
+      tasks:
+        - { id: date, day: 0, who: hr, title: "Confirm the date and what is due to them" }
+        - { id: people, day: 14, who: person, title: "Write down what only you know" }
+        - { id: teach, day: 30, who: manager, title: "Choose who learns it, and start" }
+        - { id: papers, day: 45, who: person, title: "Check your letters and pay papers", page: letters }
+        - { id: thanks, day: 60, who: manager, title: "Plan a proper goodbye" }
+  kinds: { first_90_days: "Work", new_manager: "Work", new_role: "Work", promoted: "Work", moving_city: "Life", new_parent: "Life", coming_back: "Life", looking_after_yourself: "Life", retiring: "Life" }
+  # Answers about the tool only. Anything about leave, pay or tax is answered by those pages and their own rules.
+  questions:
+    default:
+      - { q: "Who can see this?", a: "You, your manager and HR." }
+      - { q: "What if I miss a day?", a: "It shows as late until it is done. Nothing else happens." }
+      - { q: "Can I stop?", a: "Whoever started the journey can stop it at any time." }
+    private:
+      - { q: "Who can see this?", a: "Only you and HR. Your manager is never told." }
+      - { q: "What if I miss a day?", a: "It shows as late until it is done. Nothing else happens." }
+      - { q: "Can I stop?", a: "Yes, at any time, and you do not need to say why." }
+  private: { new_parent: true, coming_back: true, looking_after_yourself: true, default: false }
+  limits: { furthest_back: 30, furthest_ahead: 90 }
+
+derive:
+  - { id: JN-001, name: private, when: "template != None", expr: "lookup('private', template)" }
+  - { id: JN-002, name: late, when: "days_over != None", expr: "days_over > 0" }
+
+guards:
+  - { id: JN-G1, assert: "template == None or in_table('templates', template)", error: "choose a journey from the list" }
+  - { id: JN-G2, assert: "template == None or private == False or started_by == 'person'", error: "only the person themselves can start this one" }
+  - { id: JN-G3, assert: "already_on_it == False", error: "they are already on this journey" }
+  - { id: JN-G4, assert: "days_from_today >= 0 - lookup('limits', 'furthest_back') and days_from_today <= lookup('limits', 'furthest_ahead')", error: "start it between a month ago and three months from now" }
+
+tests:
+  - { name: "looking after yourself is private", given: { template: looking_after_yourself, started_by: manager }, expect_error: "person themselves" }
+  - { name: "a move to another city is not", given: { template: moving_city, started_by: manager }, expect: { private: false } }
+  - { name: "a manager starts an ordinary journey", given: { template: new_role, started_by: manager }, expect: { private: false } }
+  - { name: "a manager cannot start a private one", given: { template: new_parent, started_by: manager }, expect_error: "person themselves" }
+  - { name: "HR cannot start a private one either", given: { template: coming_back, started_by: hr }, expect_error: "person themselves" }
+  - { name: "the person can", given: { template: new_parent, started_by: person }, expect: { private: true } }
+  - { name: "not twice", given: { template: new_role, started_by: hr, already_on_it: true }, expect_error: "already" }
+  - { name: "not a year ahead", given: { template: new_role, started_by: hr, days_from_today: 365 }, expect_error: "three months" }
+  - { name: "late the day after", given: { days_over: 1 }, expect: { late: true } }
+  - { name: "not late on the day", given: { days_over: 0 }, expect: { late: false } }
+  - { name: "a journey nobody wrote", given: { template: moon, started_by: person }, expect_error: "from the list" }
