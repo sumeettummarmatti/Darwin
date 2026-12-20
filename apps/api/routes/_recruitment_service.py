@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+from datetime import date
 from typing import Any
 
 from core.audit import AuditEntry
@@ -482,6 +483,18 @@ def _clean_candidate_values(k: Any, task: str, values: dict[str, Any], run: dict
 
 # ── staff actions ────────────────────────────────────────────────────────────────
 
+def offer_words(pay: int, start: str) -> dict[str, str]:
+    """The pay with Indian commas and the date in words, for the message the candidate reads."""
+    digits, groups = str(pay)[-3:], str(pay)[:-3]
+    while groups:
+        digits, groups = f"{groups[-2:]},{digits}", groups[:-2]
+    try:
+        day = date.fromisoformat(start)
+    except ValueError:
+        raise RecruitmentError("choose a start date", 422) from None
+    return {"pay_text": digits, "start_text": f"{day.day} {day:%B %Y}"}
+
+
 def staff_act(k: Any, user: dict[str, Any], item_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """A member of staff answers the task or decision in front of them. The kernel checks role and context hash."""
     require_staff(user)
@@ -507,6 +520,7 @@ def staff_act(k: Any, user: dict[str, Any], item_id: str, body: dict[str, Any]) 
                                run_id=run["id"])
         if not check.ok:
             raise RecruitmentError(f"{check.error} ({check.pack_ref} {check.error_rule}).", 422)
+        values |= offer_words(values["offer_ctc_inr"], values["start_date"])
         decision = "submit"
     elif task == "publish_job_post":
         values = {"title": str(values.get("title") or "").strip(), "body": str(values.get("body") or "").strip()}

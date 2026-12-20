@@ -1,6 +1,7 @@
 """Interviewers see only their rounds and write before they read; the offer preview is the message that gets sent."""
 import pytest
 
+from apps.api.routes._recruitment_service import offer_words as hiring_words
 from apps.api.routes import _interviews_service as interviews
 from apps.api.routes import _recruitment_service as svc
 from core.db import loads
@@ -66,3 +67,8 @@ def test_the_preview_sends_nothing_and_is_not_for_interviewers(k):
 
 def item_for_offer(k, app_id):
     return [i for i in k.queue.list("open") if i["run_id"] == run_of(k, app_id) and (i["packet"] or {}).get("task") == "draft_offer"]
+
+
+def test_the_offer_reads_like_a_person_wrote_it():
+    assert hiring_words(1800000, "2027-01-18") == {"pay_text": "18,00,000", "start_text": "18 January 2027"}
+    assert [hiring_words(n, "2027-01-18")["pay_text"] for n in (950, 45000, 12345678)] == ["950", "45,000", "1,23,45,678"]

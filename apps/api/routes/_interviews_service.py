@@ -59,7 +59,7 @@ def offer_preview(k: Any, user: dict[str, Any], app_id: str, body: dict[str, Any
         raise hiring.RecruitmentError("give the pay and a start date first", 422) from None
     if pay <= 0:
         raise hiring.RecruitmentError("give the pay and a start date first", 422)
-    draft = {"offer_ctc_inr": pay, "start_date": start}
+    draft = {"offer_ctc_inr": pay, "start_date": start, **hiring.offer_words(pay, start)}
     send = next(s for s in k.registry.workflow(run["workflow"], run["version"]).steps if s.id == "send_offer")
     message = render({f: send.args[f] for f in ("subject", "body")}, {"inputs": run["inputs"], "subject": {}, "facts": run["facts"], "steps": {"draft_offer": draft}, "today": k.clock.today()})
     ruled = hiring.pack(k).evaluate({"check": "offer", "grade": run["inputs"]["grade"], "offer_ctc_inr": pay, "band_exception_note": str(body.get("band_exception_note") or "")})
