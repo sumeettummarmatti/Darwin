@@ -120,6 +120,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   Documents. The Desktop copy is brought up to date with `git pull`.
 - **Helpdesk demo**, chat topic walked to checking a ticket's status; the Helpdesk module topic not seen. Built from it: the chat drafts a ticket (topic by
   rule, no AI) and the person sends it.
+- **Look comparison, started 20 Dec 2026.** Done against the helpdesk demo (their newest design): side bar of icons that widens, rounded search, greeting
+  card with slides, task rows, one column of quick requests. Next: profile, leave, attendance, pay, performance, recruitment, helpdesk, all apps.
+  Seen on the way: some approval questions show raw amounts (`12925.0`, `1400000`) and raw dates; fix in the pay review and recruitment workflows.
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
   Missing: ready-made recruitment, pay cost, attendance and performance dashboards; the demo data has only two tickets. Left out: headcount by gender,
