@@ -566,3 +566,12 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
   .topbar .finder { border-radius: 22px; padding: 2px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .nav, .nav .nav-label { transition: none; } }
+
+/* the feed in three columns: me and my groups, the posts, then thanks */
+@media (min-width: 1181px) { .feed { grid-template-columns: 232px minmax(0, 1fr) 288px; } }
+@media (max-width: 1180px) { .feed { grid-template-columns: 232px minmax(0, 1fr); } .feed > aside { grid-column: 2; } }
+@media (max-width: 760px) { .feed { grid-template-columns: minmax(0, 1fr); } .feed > aside { grid-column: 1; } }
+.feed-me { display: grid; justify-items: center; gap: 8px; } .feed-me > i { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-style: normal; font-size: 21px; font-weight: 600; } .feed-me nav { display: grid; width: calc(100% + 28px); margin-top: 6px; }
+.feed-me nav button { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; border: 0; border-radius: var(--r-md); background: none; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; } .feed-me nav button:hover { background: var(--paper); } .feed-me nav button[aria-current="true"] { background: var(--agent-soft); font-weight: 600; }
+.feed-kinds { gap: 4px; flex-wrap: wrap; margin: 12px 0; } .feed-kinds [aria-pressed="true"] { background: var(--agent-soft); color: var(--agent); } .feed-more { border: 0; background: none; padding: 0 4px; font: inherit; font-size: 15px; font-weight: 600; color: var(--agent); cursor: pointer; }
+.feed-starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .feed-starters button { display: grid; gap: 14px; padding: 12px; border: 0; border-radius: var(--r-md); background: var(--agent-soft); color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .feed-starters button:nth-child(3n+2) { background: var(--ok-soft, #e4efe6); } .feed-starters button:nth-child(3n) { background: #f6ecd6; } .feed-starters span { font-size: 13px; color: var(--muted); }

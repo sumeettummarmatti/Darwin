@@ -129,3 +129,20 @@ def test_a_photo_needs_a_description_and_must_be_a_picture(kernel):
         _post(kernel, photo=_photo())
     with pytest.raises(svc.TogetherError, match="PNG or JPEG"):
         _post(kernel, photo={**_photo(), "kind": "application/pdf"}, photo_says="A file")
+
+
+def test_saving_a_post_is_private_and_switches_off_again(kernel):
+    post = _post(kernel)
+    def seen(user): return next(p for p in svc.page(kernel, _user(kernel, user))["posts"] if p["id"] == post)
+    svc.respond(kernel, _user(kernel, TANVI), post, {"what": "save"})
+    assert seen(TANVI)["saved"] and not seen(RAHUL)["saved"]
+    assert not seen(TANVI)["touched"] and seen(RAHUL)["touched"]           # saving is not activity; writing it is
+    svc.respond(kernel, _user(kernel, TANVI), post, {"what": "save"})
+    assert not seen(TANVI)["saved"]
+    svc.respond(kernel, _user(kernel, TANVI), post, {"what": "comment", "text": "Good idea", "idempotency_key": "c1"})
+    assert seen(TANVI)["touched"]
+
+
+def test_every_starter_is_a_kind_of_post_people_can_make(kernel):
+    page = svc.page(kernel, _user(kernel, RAHUL))
+    assert page["starters"] and all(s["kind"] in page["kinds"] and s["text"] for s in page["starters"].values())

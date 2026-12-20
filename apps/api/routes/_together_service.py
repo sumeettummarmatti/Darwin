@@ -86,9 +86,11 @@ def _view(k: Any, user: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
     shown = len(votes) >= tables["show_result_from"]["votes"]
     return {**{f: row[f] for f in ("id", "name", "kind", "text", "at")}, "date": detail.get("date"), "to": row["to_person"] and k.sor.person(row["to_person"])["display_name"],
             "for": tables["values"].get(row["value"]), "only_department": bool(row["department"]), "group": detail.get("group"), "photo": detail.get("says") if detail.get("photo") else None, "mine": row["user_id"] == user["id"],
-            "can_remove": row["user_id"] == user["id"] or _can_announce(k, user), "likes": sum(a["kind"] == "like" for a in answers), "liked": "like" in mine,
+            "can_remove": row["user_id"] == user["id"] or _can_announce(k, user), "likes": sum(a["kind"] == "like" for a in answers), "liked": "like" in mine, "saved": "save" in mine,
             "going": sum(a["kind"] == "going" for a in answers), "i_go": "going" in mine, "my_vote": mine.get("vote"), "votes": len(votes), "result_hidden": not shown,
             "choices": [{"label": c, "votes": votes.count(c) if shown else None} for c in detail.get("choices", [])],
+            "touched": row["user_id"] == user["id"] or bool({"like", "vote", "going"} & mine.keys()) or bool(
+                k.store.one("SELECT 1 AS x FROM feed_comments WHERE post_id=? AND substr(idem_key, 1, ?)=?", (row["id"], len(user["id"]) + 1, f"{user['id']}:"))),
             "comments": k.store.query("SELECT name, text, at FROM feed_comments WHERE post_id=? ORDER BY rowid", (row["id"],))}
 
 
@@ -117,7 +119,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     posts, tables, me = [_view(k, user, r) for r in _visible(k, user)], _pack(k).tables, org.person_for_user(k, user)
     got = k.store.query("SELECT name, text, value, at FROM feed_posts WHERE kind='thanks' AND removed=0 AND to_person=? ORDER BY at DESC", (me,)) if me else []
     return {"policy": _pack(k).ref, "news": [p for p in posts if p["kind"] == "news"][:2], "posts": [p for p in posts if p["kind"] != "news"], "moments": _moments(k), "groups": _groups(k, user),
-            "values": tables["values"], "thanks_left": tables["limits"]["thanks_a_month"] - len(_given(k, user)), "received": [{**g, "for": tables["values"].get(g["value"])} for g in got],
+            "starters": tables["starters"], "values": tables["values"], "thanks_left": tables["limits"]["thanks_a_month"] - len(_given(k, user)), "received": [{**g, "for": tables["values"].get(g["value"])} for g in got],
             "kinds": {i: label for i, label in tables["kinds"].items() if i != "news" or _can_announce(k, user)}, "department": (_department(k, user) or {}).get("name"),
             "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"])}
 
@@ -219,7 +221,7 @@ def post(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
 
 
 def respond(k: Any, user: dict[str, Any], post_id: str, body: dict[str, Any]) -> dict[str, Any]:
-    """like and going switch on and off. A vote is final. comment adds words. remove is for the author or HR."""
+    """like, save and going switch on and off. Only the person sees what they saved. A vote is final. comment adds words. remove is for the author or HR."""
     with _lock:
         row, what = next((r for r in _visible(k, user) if r["id"] == post_id), None), str(body.get("what") or "")
         if not row:
@@ -237,7 +239,7 @@ def respond(k: Any, user: dict[str, Any], post_id: str, body: dict[str, Any]) ->
         elif what == "vote" and row["kind"] == "poll" and body.get("choice") in loads(row["detail"], {})["choices"]:
             with k.store.tx() as conn:
                 conn.execute("INSERT OR IGNORE INTO feed_answers VALUES (?,?,'vote',?)", (post_id, user["id"], body["choice"]))
-        elif what == "like" or what == "going" and row["kind"] == "event":
+        elif what in ("like", "save") or what == "going" and row["kind"] == "event":
             with k.store.tx() as conn:
                 if not conn.execute("DELETE FROM feed_answers WHERE post_id=? AND user_id=? AND kind=?", (post_id, user["id"], what)).rowcount:
                     conn.execute("INSERT INTO feed_answers VALUES (?,?,?,'yes')", (post_id, user["id"], what))
