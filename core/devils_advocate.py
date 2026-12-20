@@ -138,9 +138,12 @@ class DevilsAdvocate:
                                         "This can't be undone, and there is no automatic undo if a later step fails.", [f"step:{step.id}"], "declare_compensation"))
 
         # policy_version_staleness — was the plan built on a superseded pack?
+        wording_only = (self.registry.reserved.raw.get("wording_only_packs") or []) if self.registry.reserved else []
         for ref in run.get("policy_versions") or []:
             name, _, version = ref.partition("@v")
             base_name = name.split(".")[0]
+            if base_name in wording_only:
+                continue
             try:
                 current = self.registry.pack(base_name, self.clock.today())
             except KeyError:
