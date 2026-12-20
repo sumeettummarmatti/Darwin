@@ -98,3 +98,10 @@ def test_a_month_is_compared_with_the_last_signed_one(kernel):
     pay = next(r for r in seen["rows"] if r["label"] == "Pay")
     assert pay["now"] - pay["then"] == joins["gross"]
     assert svc.against_last(first["lines"], "2019-12", earlier) is None
+
+
+def test_a_person_with_no_state_stops_the_run_instead_of_being_guessed(kernel, monkeypatch):
+    state_of = svc.org.state_of
+    monkeypatch.setattr(svc.org, "state_of", lambda k, person_id: None if person_id == "EMP-3310" else state_of(k, person_id))
+    _, blocked = svc.work_out(kernel, kernel.clock.today()[:7])
+    assert [b["person_id"] for b in blocked] == ["EMP-3310"] and "no office or state on record" in blocked[0]["why"]

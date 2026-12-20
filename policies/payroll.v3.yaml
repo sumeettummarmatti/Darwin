@@ -1,0 +1,119 @@
+# Monthly pay for one person, worked out by rule: salary parts, unpaid days, PF, professional tax, income tax, and
+# approved expenses. It also says who may prepare a pay run and what stops one.
+# ILLUSTRATIVE: the split of pay, tax slabs (India, financial year 2025-26 shape) and limits are demo values, not tax
+# advice. Finance and a tax adviser confirm the real ones. No AI touches any figure here.
+# v2 adds one-off pay (bonus and arrears), taxed in full in the month it is paid, and salary loans.
+# v3 stops the pay of a person with no state on record, because the state decides which deductions apply.
+pack: payroll
+version: 3
+effective_from: 2026-12-02
+owner: finance_controller
+description: Salary parts, unpaid days, PF, professional tax and income tax for a month, and the checks before a pay run.
+
+defaults:
+  basic: null
+  state: default
+  state_on_record: true
+  jurisdiction: India
+  pf_applies: true
+  unpaid_days: 0
+  days_before_joining: 0
+  expenses: 0
+  recover: 0
+  bonus: 0
+  arrears: 0
+  loan_paid_out: 0
+  loan_due: 0
+  regime: new
+  savings: 0
+  health: 0
+  rent: 0
+  last_net: null
+  people: null
+  blocked: 0
+
+tables:
+  prepare_roles: { roles: [hr_ops, hr_head] }
+  view_roles: { roles: [hr_ops, hr_head, finance_controller] }
+  regimes: { new: "New tax rules", old: "Old tax rules, with deductions" }
+  share_of_basic: { house_rent: 0.4, allowance: 0.6 }
+  month_days: { default: 30 }
+  pf: { rate: 0.12, wage_ceiling: 15000 }
+  professional_tax: { Karnataka: 200, Maharashtra: 200, Telangana: 200, default: 0 }
+  standard_deduction: { new: 75000, old: 50000 }
+  no_tax_up_to: { new: 1200000, old: 500000 }
+  deduction_cap: { savings: 150000, health: 25000, rent: 240000 }
+  cess: { default: 0.04 }
+  flag_change_over: { default: 0.25 }
+
+derive:
+  - { id: PR-001, name: house_rent, when: "basic != None", expr: "round(basic * lookup('share_of_basic', 'house_rent'))" }
+  - { id: PR-002, name: allowance, when: "basic != None", expr: "round(basic * lookup('share_of_basic', 'allowance'))" }
+  - { id: PR-003, name: gross, when: "basic != None", expr: "basic + house_rent + allowance" }
+  - { id: PR-004, name: unpaid, when: "basic != None", expr: "round(gross / lookup('month_days', 'default') * min(unpaid_days + days_before_joining, lookup('month_days', 'default')))" }
+  - { id: PR-005, name: pf, when: "basic != None", expr: "round(min(basic, lookup('pf', 'wage_ceiling')) * lookup('pf', 'rate')) if pf_applies else 0" }
+  - { id: PR-006, name: professional_tax, when: "basic != None", expr: "lookup('professional_tax', state) if jurisdiction == 'India' else 0" }
+  - id: PR-007
+    name: deductions
+    when: "basic != None"
+    expr: "min(savings, lookup('deduction_cap', 'savings')) + min(health, lookup('deduction_cap', 'health')) + min(rent, lookup('deduction_cap', 'rent')) if regime == 'old' else 0"
+  - { id: PR-008, name: taxable, when: "basic != None", expr: "max(gross * 12 - lookup('standard_deduction', regime) - deductions, 0)" }
+  - id: PR-009
+    name: tax_year
+    when: "basic != None"
+    expr: >-
+      0 if jurisdiction != 'India' or taxable <= lookup('no_tax_up_to', regime) else
+      round((1 + lookup('cess', 'default')) * (max(min(taxable, 800000) - 400000, 0) * 0.05 + max(min(taxable, 1200000) - 800000, 0) * 0.10
+      + max(min(taxable, 1600000) - 1200000, 0) * 0.15 + max(min(taxable, 2000000) - 1600000, 0) * 0.20
+      + max(min(taxable, 2400000) - 2000000, 0) * 0.25 + max(taxable - 2400000, 0) * 0.30)) if regime == 'new' else
+      round((1 + lookup('cess', 'default')) * (max(min(taxable, 500000) - 250000, 0) * 0.05 + max(min(taxable, 1000000) - 500000, 0) * 0.20
+      + max(taxable - 1000000, 0) * 0.30))
+  - { id: PR-013, name: one_off, when: "basic != None", expr: "bonus + arrears" }
+  - { id: PR-014, name: taxable_with_one_off, when: "basic != None", expr: "max(gross * 12 + one_off - lookup('standard_deduction', regime) - deductions, 0)" }
+  - id: PR-015
+    name: tax_year_with_one_off
+    when: "basic != None"
+    expr: >-
+      0 if jurisdiction != 'India' or taxable_with_one_off <= lookup('no_tax_up_to', regime) else
+      round((1 + lookup('cess', 'default')) * (max(min(taxable_with_one_off, 800000) - 400000, 0) * 0.05 + max(min(taxable_with_one_off, 1200000) - 800000, 0) * 0.10
+      + max(min(taxable_with_one_off, 1600000) - 1200000, 0) * 0.15 + max(min(taxable_with_one_off, 2000000) - 1600000, 0) * 0.20
+      + max(min(taxable_with_one_off, 2400000) - 2000000, 0) * 0.25 + max(taxable_with_one_off - 2400000, 0) * 0.30)) if regime == 'new' else
+      round((1 + lookup('cess', 'default')) * (max(min(taxable_with_one_off, 500000) - 250000, 0) * 0.05 + max(min(taxable_with_one_off, 1000000) - 500000, 0) * 0.20
+      + max(taxable_with_one_off - 1000000, 0) * 0.30))
+  - { id: PR-010, name: income_tax, when: "basic != None", expr: "round(tax_year / 12) + tax_year_with_one_off - tax_year" }
+  - { id: PR-011, name: net, when: "basic != None", expr: "gross - unpaid - pf - professional_tax - income_tax + expenses - recover + one_off + loan_paid_out - loan_due" }
+  - id: PR-012
+    name: look_again
+    when: "basic != None"
+    expr: "last_net != None and last_net > 0 and max(net - loan_paid_out - one_off - last_net, last_net - net + loan_paid_out + one_off) / last_net > lookup('flag_change_over', 'default')"
+
+guards:
+  - { id: PR-G7, assert: "bonus >= 0 and arrears >= 0 and loan_paid_out >= 0 and loan_due >= 0", error: "an amount cannot be below zero" }
+  - { id: PR-G1, when: "people == None", assert: "basic != None and basic > 0", error: "there is no salary on record" }
+  - { id: PR-G8, when: "people == None", assert: "state_on_record == True", error: "there is no office or state on record, so the right deductions are not known" }
+  - { id: PR-G2, when: "people == None and basic != None", assert: "net >= 0", error: "take-home pay would be below zero" }
+  - { id: PR-G3, assert: "in_table('regimes', regime)", error: "choose the new or the old tax rules" }
+  - { id: PR-G4, assert: "savings >= 0 and health >= 0 and rent >= 0", error: "a declared amount cannot be below zero" }
+  - { id: PR-G5, when: "people != None", assert: "people > 0", error: "there is nobody to pay this month" }
+  - { id: PR-G6, when: "people != None", assert: "blocked == 0", error: "somebody's pay could not be worked out; fix that first" }
+
+tests:
+  - { name: "nobody is paid on guessed state rules", given: { basic: 50000, state_on_record: false }, expect_error: "no office or state on record" }
+  - { name: "a month with no surprises", given: { basic: 40000, state: Haryana }, expect: { gross: 80000, pf: 1800, professional_tax: 0, income_tax: 0, net: 78200 } }
+  - { name: "two unpaid days", given: { basic: 45000, unpaid_days: 2, state: Haryana }, expect: { gross: 90000, unpaid: 6000 } }
+  - { name: "Karnataka has professional tax", given: { basic: 40000, state: Karnataka }, expect: { professional_tax: 200, net: 78000 } }
+  - { name: "higher pay is taxed by slab", given: { basic: 100000, state: Haryana }, expect: { taxable: 2325000, tax_year: 292500, income_tax: 24375 } }
+  - { name: "no Indian tax or PF in Dubai", given: { basic: 100000, jurisdiction: UAE, pf_applies: false, state: Dubai }, expect: { income_tax: 0, pf: 0, professional_tax: 0, net: 200000 } }
+  - { name: "deductions are capped, and count under the old rules only", given: { basic: 100000, regime: old, savings: 500000, rent: 100000 }, expect: { deductions: 250000, taxable: 2100000 } }
+  - { name: "the same deductions do nothing under the new rules", given: { basic: 100000, regime: new, savings: 500000 }, expect: { deductions: 0 } }
+  - { name: "expenses are added without tax", given: { basic: 40000, state: Haryana, expenses: 5000 }, expect: { net: 83200, income_tax: 0 } }
+  - { name: "a big change is flagged", given: { basic: 40000, state: Haryana, last_net: 40000 }, expect: { look_again: true } }
+  - { name: "joined half way through the month", given: { basic: 40000, state: Haryana, days_before_joining: 15 }, expect: { unpaid: 40000 } }
+  - { name: "a bonus below the tax limit", given: { basic: 40000, state: Haryana, bonus: 20000 }, expect: { income_tax: 0, net: 98200 } }
+  - { name: "a bonus is taxed at the top slab, this month", given: { basic: 100000, state: Haryana, bonus: 50000 }, expect: { tax_year: 292500, tax_year_with_one_off: 305500, income_tax: 37375 } }
+  - { name: "a loan is paid out without tax", given: { basic: 40000, state: Haryana, loan_paid_out: 30000 }, expect: { net: 108200, income_tax: 0 } }
+  - { name: "and taken back each month", given: { basic: 40000, state: Haryana, loan_due: 5000 }, expect: { net: 73200 } }
+  - { name: "a bonus below zero", given: { basic: 40000, bonus: -5 }, expect_error: "below zero" }
+  - { name: "no salary on record", given: { basic: null }, expect_error: "no salary" }
+  - { name: "pay below zero stops", given: { basic: 1000, recover: 90000 }, expect_error: "below zero" }
+  - { name: "a run with a problem stops", given: { people: 10, blocked: 1 }, expect_error: "fix that first" }
