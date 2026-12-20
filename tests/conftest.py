@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import pytest
 
+from core.clock import Clock
 from core.kernel import Kernel
 from tools.seed import seed
 
@@ -12,6 +15,18 @@ from tools.seed import seed
 def _offline_models(monkeypatch):
     """Tests never call a real provider, even if a GROQ_API_KEY sits in .env."""
     monkeypatch.setenv("SETU_MODEL_PROFILE", "sim")
+
+
+def start_clock_at(monkeypatch, at: datetime) -> None:
+    """Run as if the machine's clock read ``at``. Time still passes, and the demo clock can still be moved."""
+    began = datetime.now(timezone.utc)
+    monkeypatch.setattr(Clock, "now", lambda self: (at + (datetime.now(timezone.utc) - began)).replace(microsecond=0) + self.offset())
+
+
+@pytest.fixture(autouse=True)
+def fixed_day(monkeypatch):
+    """Monday 21 December 2026, 10:30 in India, whatever day the tests run. test_dates.py covers other days."""
+    start_clock_at(monkeypatch, datetime(2026, 12, 21, 5, 0, tzinfo=timezone.utc))
 
 
 @pytest.fixture

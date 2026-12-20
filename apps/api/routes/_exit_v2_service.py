@@ -23,7 +23,7 @@ from typing import Any
 
 from apps.api.routes._pay_extras_service import has_loan
 from core.audit import AuditEntry
-from core.clock import parse_ts
+from core.clock import COMPANY_ZONE, parse_ts
 from core.db import loads
 from core.types import ProposedAction
 
@@ -55,6 +55,11 @@ CREATE TABLE IF NOT EXISTS exit_v2_nudges (           -- F&F reminders and escal
 """
 
 _sweep_lock = threading.Lock()
+
+
+def _office_day(at: str | None) -> str:
+    """The day in India of a stored (UTC) time."""
+    return parse_ts(at).astimezone(COMPANY_ZONE).date().isoformat() if at else ""
 
 
 class ExitError(Exception):
@@ -587,7 +592,7 @@ def timeline(k: Any, case: dict[str, Any]) -> list[dict[str, Any]]:
         elif action.startswith("step.complete.") and step in STEP_WORDS:
             text = STEP_WORDS[step]
         elif action.startswith("step.schedule.") and step == "open_clearance":
-            text = f"Clearance cards scheduled to open on {(e['detail'] or {}).get('scheduled_for', '')[:10]}"
+            text = f"Clearance cards scheduled to open on {_office_day((e['detail'] or {}).get('scheduled_for'))}"
         elif action.startswith("exit_v2.cant_complete."):
             d = e["detail"] or {}
             text = f"{who} can't complete {_team_of(k, step)}'s card: {d.get('reason_label')}" + (f" ({d['reason_text']})" if d.get("reason_text") else "")

@@ -40,4 +40,4 @@ def test_an_unclear_request_books_nothing_and_shows_what_was_understood(kernel, 
 def test_pressing_yes_books_exactly_what_was_shown(kernel):
     shown = intents.handle(kernel, "USR-3310", "i need leave")["choices"][0]
     booked = intents.handle(kernel, "USR-3310", shown["say"])
-    assert booked["slots"] == {"leave_type": "casual", "days": 1, "start_date": "2026-12-21"}
+    assert booked["slots"] == {"leave_type": "casual", "days": 1, "start_date": "2026-12-22"}

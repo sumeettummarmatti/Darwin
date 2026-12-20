@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 
+from core.clock import COMPANY_ZONE, parse_ts
 from tests.conftest import decide_open, settle
 
 
@@ -47,7 +48,7 @@ def test_buyout_moves_the_date_and_devils_advocate_reschedules_the_clearance_car
     steps = kernel.orchestrator.steps(run_id)
     lead = kernel.registry.pack("exit_clearance").tables["clearance_lead_days"]["default"]
     opens = (date.fromisoformat(requested) - timedelta(days=lead)).isoformat()
-    assert steps["open_clearance"]["scheduled_for"].startswith(opens)
+    assert parse_ts(steps["open_clearance"]["scheduled_for"]).astimezone(COMPANY_ZONE).isoformat().startswith(f"{opens}T00:00")
     assert steps["open_clearance"]["scheduled_for"] != original
     objection = kernel.store.one("SELECT * FROM objections WHERE run_id=? AND class='date_ordering'", (run_id,))
     assert objection and objection["upheld"] == 1

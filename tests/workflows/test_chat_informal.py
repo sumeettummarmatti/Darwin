@@ -35,7 +35,7 @@ def test_the_person_chooses_who_gets_their_own_words(kernel):
 
 
 @pytest.mark.parametrize("text, button", [("i want to leave the company", "I want to resign"),
-                                          ("kal chutti chahiye", "Book 1 day of casual leave from 2026-12-21")])
+                                          ("kal chutti chahiye", "Book 1 day of casual leave from 2026-12-22")])
 def test_a_guess_that_would_start_something_only_shows_a_button(kernel, text, button):
     before = counts(kernel)
     reply = intents.handle(kernel, "USR-3310", text)

@@ -260,3 +260,12 @@ def test_api_routes(tmp_path, monkeypatch):
         assert r.status_code == 403                    # HR Ops can clear, not start an exit
     server.holder.kernel.store.close()
     server.holder.kernel = None
+
+
+def test_a_time_in_a_workflow_is_office_time(kernel):
+    """Email stops at 23:30 in India on the last day. It used to be read as UTC: 5 in the morning a day later."""
+    case = _voluntary(kernel)
+    for task in ("clearance_it", "clearance_admin", "clearance_hr_ops", "payroll_sign_off"):
+        _done(kernel, case["id"], task)
+        settle(kernel)
+    assert kernel.orchestrator.steps(case["run_id"])["suspend_email"]["scheduled_for"] == f"{_day(kernel, 2)}T18:00:00+00:00"
