@@ -1,39 +1,24 @@
 import { t as say } from "../languages";
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { MessageSquare } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useApp } from "../context";
+import { ChatWindow } from "../components/ChatWindow";
 import { More } from "../components/Pretty";
 
-// What the Teams bot would show, without Teams. Messages go through the same code path as a real
-// Teams message (POST /api/teams/preview → the bot's activity handler), as the signed-in person.
+// HR Autopilot inside Microsoft Teams, without Teams. Typed messages take the same path as a real Teams message
+// (POST /api/teams/preview, then the bot's activity handler), as the signed-in person.
 
-type Msg = { from: "user" | "bot"; text: string; name: string; reply?: any };
+const EXAMPLES = ["I need leave next Monday and Tuesday", "Who is my manager?", "approve my leave"];
 
-const SUGGESTIONS = ["How many casual leaves do I have?", "approve my leave", "Who is my manager?", "What is the notice period?"];
-
+/** One Adaptive Card, as Teams would draw it. */
 function AdaptiveCard({ card }: { card: any }) {
   return (
-    <div className="panel panel-pad" style={{ marginTop: 8, maxWidth: 520 }}>
-      {(card.body || []).map((b: any, i: number) => {
-        if (b.type === "TextBlock")
-          return <div key={i} className={b.isSubtle ? "small muted" : ""} style={{ fontWeight: b.weight === "Bolder" ? 700 : 400, marginBottom: 6 }}>{b.text}</div>;
-        if (b.type === "FactSet")
-          return (
-            <div key={i} className="small" style={{ marginBottom: 6 }}>
-              {b.facts.map((f: any, j: number) => <div key={j}><b>{f.title}:</b> {f.value}</div>)}
-            </div>
-          );
-        return null;
-      })}
-      <div className="row" style={{ marginTop: 8 }}>
-        {(card.actions || []).map((a: any, i: number) => (
-          <a key={i} className="btn small" href={a.url} target="_blank" rel="noreferrer">{a.title}</a>
-        ))}
-      </div>
-      <More label="Show the card as Teams receives it">
-        <pre className="small" style={{ whiteSpace: "pre-wrap" }}>{JSON.stringify(card, null, 2)}</pre>
-      </More>
+    <div className="chat-card">
+      {(card.body || []).map((b: any, i: number) => b.type === "FactSet"
+        ? <dl key={i} className="card-facts">{b.facts.map((f: any, j: number) => <div key={j}><dt>{f.title}</dt><dd>{f.value}</dd></div>)}</dl>
+        : b.weight === "Bolder" ? <h3 key={i}>{b.text}</h3> : <p key={i} className={b.isSubtle ? "muted small" : ""}>{b.text}</p>)}
+      <div className="card-actions">{(card.actions || []).map((a: any, i: number) => <a key={i} href={a.url} target="_blank" rel="noreferrer">{a.title}</a>)}</div>
+      <More label="Show the card as Teams receives it"><pre className="small">{JSON.stringify(card, null, 2)}</pre></More>
     </div>
   );
 }
@@ -41,105 +26,41 @@ function AdaptiveCard({ card }: { card: any }) {
 export default function TeamsPreview() {
   const { user, setUser } = useApp();
   const [linked, setLinked] = useState<any>(null);
-  const [log, setLog] = useState<Record<string, Msg[]>>({});
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [cardsFor, setCardsFor] = useState<string>(user.id);
+  const [whose, setWhose] = useState(user.id);
   const [cards, setCards] = useState<any>(null);
-  const [cardsError, setCardsError] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
-  const msgs = log[user.id] || [];
-
-  useEffect(() => { api.get("/api/teams/linked").then(setLinked).catch(() => setLinked(null)); }, [user.id]);
-  useEffect(() => { setCardsFor(user.id); }, [user.id]);
+  const [cardsError, setCardsError] = useState("");
+  useEffect(() => { api.get("/api/teams/linked").then(setLinked).catch(() => setLinked(null)); setWhose(user.id); }, [user.id]);
   useEffect(() => {
-    setCardsError(null);
-    api.get(`/api/teams/cards/${cardsFor}`).then(setCards).catch((e: any) => { setCards(null); setCardsError(e.message); });
-  }, [cardsFor]);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs.length]);
+    setCardsError("");
+    api.get(`/api/teams/cards/${whose}`).then(setCards).catch((e: any) => { setCards(null); setCardsError(e.message); });
+  }, [whose]);
 
-  async function send(value: string, e?: FormEvent) {
-    e?.preventDefault();
-    if (!value.trim()) return;
-    setText("");
-    setBusy(true);
-    const push = (m: Msg) => setLog((l) => ({ ...l, [user.id]: [...(l[user.id] || []), m] }));
-    push({ from: "user", text: value, name: user.name });
-    try {
-      const r = await api.post("/api/teams/preview", { text: value });
-      push({ from: "bot", text: r.reply?.text || "", name: "HR Autopilot", reply: r.reply });
-    } catch (err: any) {
-      push({ from: "bot", text: `Something went wrong: ${err.message}`, name: "HR Autopilot" });
-    } finally { setBusy(false); }
+  async function ask(text: string) {
+    const { card } = linked?.me_linked ? await api.post("/api/teams/card", { text }) : { card: null };
+    if (card) return { card };
+    const { reply } = await api.post("/api/teams/preview", { text });
+    const attached = (reply?.attachments || []).map((a: any) => a.content);
+    return attached.length ? { extra: <>{attached.map((c: any, i: number) => <AdaptiveCard key={i} card={c} />)}</> } : { text: reply?.text || "" };
   }
 
   const people: any[] = linked?.people || [];
-
+  const count = cards?.linked ? cards.cards.length : 0;
   return (
     <>
-      <div className="page-head">
-        <h1>{say("Teams preview")}</h1>
-        <p>What people see when they message HR Autopilot in Microsoft Teams. Nothing is approved in Teams: cards only link back here.</p>
-      </div>
-
-      {linked && !linked.me_linked && (
-        <div className="notice" style={{ marginBottom: 12 }}>
-          Your account isn't linked to Teams, so the bot will say so. Switch to a linked person to try a real answer.
-        </div>
-      )}
-
-      <div className="split">
-        <section className="panel chat">
-          <div className="row panel-pad" style={{ paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>
-            <MessageSquare size={18} /><b>Chat with HR Autopilot</b><span className="muted small">as</span>
-            <select value={user.id} onChange={(e) => setUser(e.target.value)} aria-label="Person">
-              {!people.some((p) => p.id === user.id) && <option value={user.id}>{user.name} (not linked)</option>}
-              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </div>
-          <div className="log">
-            <div className="suggest" style={{ padding: 0, border: 0 }}>
-              {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} disabled={busy}>{s}</button>)}
-            </div>
-            {msgs.length === 0 && <p className="small muted">Pick a suggestion or type a message. Try "approve my leave" to see the refusal.</p>}
-            {msgs.map((m, i) => (
-              <div key={i} className={`msg ${m.from}`}>
-                <div className="av">{m.from === "bot" ? "HR" : m.name.split(" ").map((x) => x[0]).join("")}</div>
-                <div>
-                  <div className="who">{m.name}</div>
-                  <div className="body">{m.text}</div>
-                  {(m.reply?.attachments || []).map((a: any, j: number) => <AdaptiveCard key={j} card={a.content} />)}
-                </div>
-              </div>
-            ))}
-            <div ref={end} />
-          </div>
-          <form onSubmit={(e) => send(text, e)}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message HR Autopilot as ${user.name}`} aria-label="Message" />
-            <button className="btn primary" disabled={busy}>Send</button>
-          </form>
-        </section>
-
-        <section className="panel panel-pad">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <h3 className="t">Cards waiting in Teams</h3>
-            {linked?.may_preview_others && (
-              <select value={cardsFor} onChange={(e) => setCardsFor(e.target.value)} aria-label="Whose cards">
-                <option value={user.id}>Mine</option>
-                {people.filter((p) => p.id !== user.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            )}
-          </div>
-          <p className="small muted">One card per item waiting for this person. Cards are built but not sent from this demo.</p>
+      <h1 className="sr-only">{say("Teams preview")}</h1>
+      <ChatWindow teams key={user.id} name={user.name} ask={ask} examples={EXAMPLES}
+        note="This is a preview. Connecting it to a real Teams account needs the company's Microsoft administrator."
+        picker={<label className="convo-as">Signed in as<select value={user.id} onChange={(e) => setUser(e.target.value)} aria-label="Person">
+          {!people.some((p) => p.id === user.id) && <option value={user.id}>{user.name} (not linked)</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+        waiting={{ count, body: <>
+          <div className="row"><h3>Cards waiting in Teams</h3><span className="spacer" />
+            {linked?.may_preview_others && <select value={whose} onChange={(e) => setWhose(e.target.value)} aria-label="Whose cards"><option value={user.id}>Mine</option>{people.filter((p) => p.id !== user.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</div>
+          <p>One card for each item waiting for this person. Nothing is approved in Teams: a card opens HR Autopilot, where the decision gets a receipt.</p>
           {cardsError && <div className="refusal">{cardsError}</div>}
-          {cards && !cards.linked && <p className="small muted">{cards.user.name} isn't linked to Teams, so no cards would be sent.</p>}
-          {cards && cards.linked && cards.cards.length === 0 && <p className="small muted">Nothing is waiting for {cards.user.name}. Cards appear here when an approval or task is addressed to them.</p>}
-          <div className="stack">
-            {(cards?.cards || []).slice(0, 8).map((c: any) => <AdaptiveCard key={c.queue_id} card={c.card} />)}
-          </div>
-          {cards?.cards?.length > 8 && <p className="small muted">and {cards.cards.length - 8} more.</p>}
-        </section>
-      </div>
+          {cards && !cards.linked && <p className="muted">{cards.user.name} isn't linked to Teams, so no cards would be sent.</p>}
+          {cards?.linked && !count && <p className="muted">Nothing is waiting for {cards.user.name}.</p>}
+          <div className="card-grid">{cards?.linked && cards.cards.slice(0, 8).map((c: any) => <AdaptiveCard key={c.queue_id} card={c.card} />)}</div>
+          {count > 8 && <p className="muted">and {count - 8} more.</p>}</> }} />
     </>
   );
 }

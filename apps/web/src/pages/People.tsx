@@ -39,7 +39,7 @@ export default function People({ arg }: { arg: string | null }) {
         <section className="panel">
           <div className="panel-pad stack" style={{ paddingBottom: 8 }}>
             <input placeholder="Search by name or job title" value={filters.q} onChange={set("q")} />
-            <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+            <div className="filter-grid">
               <select value={filters.department} onChange={set("department")}>
                 <option value="">All departments</option>
                 {(structure?.departments || []).map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
