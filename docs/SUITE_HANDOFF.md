@@ -95,7 +95,13 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **iCloud warning**: the repo sits on a Desktop that syncs to iCloud, and the disk is about 98% full, so macOS offloads project files
   and tests or builds hang at 0% CPU. Check with `find .venv -type f -flags +dataless | wc -l`. Keep the Python and node tools outside
   Desktop (a venv and a copy of `apps/web` in a temporary folder), then copy the built `dist` back.
-- **REA**: version 7.1.0 is in `~/rea`, linked from `~/Desktop/rea`. The session must be restarted (or `/mcp` reconnected) to get its tools.
+- **REA**: 7.1.0, updated from its official repo on 20 Dec, in `~/rea`, linked from `~/Desktop/rea`. Its MCP server starts; restart the session (or reconnect `/mcp`) to get
+  its tools. From the command line: `cd ~/rea; PATH=$PWD/.node/bin:$PATH node scripts/rea.mjs capture-browser-scenario <file.json> --detail complete --format json`.
+  Used once on the public pages: it listed exactly 17 demos, the same 17 we work from. Those pages hold only a headline each; the tours are behind the form, so they are
+  watched in the user's Chrome.
+- **Core HR tours, what each says it covers:** audit readiness (changes that take effect on a date for departments, profiles, jobs and pay; a profile as it was on a date; reports
+  as of a date; an audit page with email logs); global workforce (profile fields by country, several languages); hierarchies (people, departments and positions as three charts);
+  job or position hiring (the staffing model). Only the opening steps of these four were watched.
 - **Demo check**: the links are the 17 on the interactive-demos page. Time and attendance: start of the employee leave part and the first
   manager steps (task box, check-in requests, overtime) seen. Built from it: rules per leave type, approvals grouped by kind.
   Deciding several leave or attendance requests at once is built (`decide_together.v1.yaml`, one receipt each). Handing leave, attendance and travel
