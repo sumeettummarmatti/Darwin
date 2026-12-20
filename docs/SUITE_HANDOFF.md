@@ -114,6 +114,14 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Talent demo**, first part walked (skills, career plan, 360 report, start of the development plan). Built from it: skill levels 1 to 5, where a skill was
   learned, and the level the next role needs (career v2). Not built: a chosen target role with a date, a chart of 360 scores. Still to see: manager,
   talent review, succession and skills topics.
+- **Where the work happens now (20 Dec 2026):** the Mac's disk is 99% full, so iCloud keeps moving files in `~/Desktop/Darwin` off the disk, git's
+  own files included, and commands there hang or crash. Work is done in a clone outside iCloud (`mirror` in the session scratchpad) and checked by
+  `check3.sh`, which pushes to `feature/suite-parity`. If the scratchpad is gone, clone that branch from GitHub into a folder outside Desktop and
+  Documents. The Desktop copy is brought up to date with `git pull`.
+- **Helpdesk demo**, chat topic walked to checking a ticket's status; the Helpdesk module topic not seen. Built from it: the chat drafts a ticket (topic by
+  rule, no AI) and the person sends it.
+- **People analytics demo**: menus and the first headcount steps seen. Its topics: five process dashboards, five leadership dashboards, storyboards,
+  plain-language search, own dashboards. Ours has stories, search and own dashboards; the dashboards are not compared one by one yet.
 - **Engage demo**, index and action plan topic walked to the theme details; the Surveys topic not seen. Built from it: Engagement page
   (index, trend, themes, heatmap, taking part, action plans with an owner) from closed pulse surveys. Left out on purpose: scores by job title and
   length of service, and AI impact analysis. Press the demo keys one at a time, or the player goes blank.

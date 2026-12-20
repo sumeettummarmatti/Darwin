@@ -21,7 +21,7 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Journeys | templates of timed tasks for life events | nine templates in a gallery, tasks for the person, manager and HR, common questions, private journeys | files on a journey, writing your own |
 | Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | nothing large: groups, photos, points and awards are built |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did", action plans with owner, date and status | owner and date on "you said, we did" posts |
-| Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
+| Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments (a ticket from chat is built: drafted by rule, sent by the person) |
 | Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions, stories in plain sentences with pins, own dashboards, shared or sent weekly or monthly | nothing large: the engagement index is built |
 | Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat answers for pay, claims, tickets, journeys, time and thanks; waiting cards | booking by card; decisions stay in the web app on purpose |
 | Studio / agents | build apps and agents without code | workflow blocks, rules editor | agents made without code (form builder, automations by clicking and the connected systems page are built) |
