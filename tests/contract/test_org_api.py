@@ -90,3 +90,13 @@ def test_import_is_hr_only_and_idempotent_over_http(client, login_as):
     assert first["created"] == 10 and second.get("replayed") and second["created"] == 10
     again = client.post("/api/org/import/apply", json={**body, "idempotency_key": "http-2"}).json()
     assert again["summary_text"] == "0 created, 0 updated, 10 unchanged"
+
+
+def test_a_past_job_is_only_for_those_who_may_see_history(client, login_as):
+    today = kernel().clock.today()
+    login_as("USR-2207")
+    assert client.get(f"/api/org/people/EMP-3310/on/{today}").status_code == 403
+    login_as("USR-101")
+    then, now = client.get(f"/api/org/people/EMP-3310/on/{today}").json(), client.get("/api/org/people/EMP-3310").json()
+    assert then["job"]["title"] == now["job"]["title"] and then["job"]["manager"] == now["manager"]["name"]
+    assert client.get("/api/org/people/EMP-3310/on/2099-01-01").status_code == 422

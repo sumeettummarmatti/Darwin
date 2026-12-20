@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from apps.api import access, org_import
 from apps.api.auth import AccessRefused, current_user
 from apps.api.routes import kernel
+from apps.api.routes import _past_profile as past
 from apps.api.routes import _second_manager_service as second
 from core import org
 from core.audit import AuditEntry
@@ -188,6 +189,22 @@ def profile(person_id: str, user: dict = Depends(current_user)) -> dict[str, Any
         "history": section("history", lambda: access.Viewer(k, user).history(_history(k, person_id))),
         "policy": viewer.pack.ref,
     }
+
+
+@router.get("/people/{person_id}/on/{day}")
+def profile_on(person_id: str, day: str, user: dict = Depends(current_user)) -> dict[str, Any]:
+    """The job on a past day, for whoever may already read this person's history."""
+    k = kernel()
+    person = k.sor.person(person_id)
+    if person is None or person["kind"] != "employee":
+        raise AccessRefused(404, "No employee with that ID.")
+    viewer = Viewer(k, user)
+    if viewer.level(person_id, "history", viewer.relation(person_id))["visibility"] != "full":
+        raise AccessRefused(403, "You cannot see this person's history.")
+    try:
+        return past.job_on(k, person_id, day)
+    except past.PastRefused as exc:
+        raise AccessRefused(exc.status, str(exc)) from None
 
 
 class RevealBody(BaseModel):

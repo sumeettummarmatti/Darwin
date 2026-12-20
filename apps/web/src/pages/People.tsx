@@ -222,6 +222,7 @@ function Profile({ id }: { id: string }) {
 
       <div>
         <h3>History</h3>
+        {p.history.visibility === "full" && <PastJob key={p.id} id={p.id} now={p.job} manager={p.manager?.name} />}
         {p.history.visibility === "full" ? (
           p.history.value.length ? (
             <More label={`Show ${p.history.value.length} events`}>
@@ -239,4 +240,24 @@ function Profile({ id }: { id: string }) {
       <p className="small muted">What you can see here is set by {p.policy}.</p>
     </section>
   );
+}
+
+// The job on a day in the past. Anything different from today is marked.
+function PastJob({ id, now, manager }: { id: string; now: any; manager?: string }) {
+  const [day, setDay] = useState("");
+  const [then, setThen] = useState<any>(null);
+  const [error, setError] = useState("");
+  const look = async (chosen: string) => {
+    setDay(chosen); setThen(null); setError("");
+    if (!chosen) return;
+    try { setThen(await api.get(`/api/org/people/${id}/on/${chosen}`)); } catch (e: any) { setError(e.message || "That day could not be shown."); }
+  };
+  const today: any = { ...now, manager };
+  const rows = [["title", "Job"], ["grade", "Grade"], ["department", "Department"], ["branch", "Office"], ["entity", "Company"], ["manager", "Manager"]];
+  return <div className="stack" style={{ marginBottom: 12 }}>
+    <label className="row small">See the job as it was on <input type="date" value={day} onChange={(e) => look(e.target.value)} style={{ width: "auto" }} /></label>
+    {error && <p className="small">{error}</p>}
+    {then && <><table className="t small"><tbody>{rows.map(([key, label]) => <tr key={key}><td className="muted">{label}</td><td>{then.job[key] || "Not recorded"}{(then.job[key] || "") !== (today[key] || "") && <span className="tag warn" style={{ marginLeft: 8 }}>Now {today[key] || "none"}</span>}</td></tr>)}</tbody></table>
+      <p className="small muted">{then.records_begin ? `Our records begin on ${new Date(then.records_begin).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}. This is the earliest job we know.` : then.moves_since ? `Changed ${then.moves_since === 1 ? "once" : `${then.moves_since} times`} since then.` : "Nothing has changed since then."}</p></>}
+  </div>;
 }
