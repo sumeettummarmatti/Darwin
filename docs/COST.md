@@ -20,7 +20,7 @@ monthly projection     = measured ₹/run (p50) × assumed runs per month + assu
 
 | Line | Completed / runs | ₹/run p50 | ₹/run p95 | Tier-0 share of steps |
 |---|---|---|---|---|
-| Onboarding | 9 / 9 | ₹0.0046 | ₹0.0201 | 83% |
+| Onboarding | 9 / 9 | ₹0.0047 | ₹0.0202 | 83% |
 | Exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 94% |
 | Leave | 40 / 40 | ₹0.0000 | ₹0.0000 | 100% |
 | Helpdesk | 16 / 16 | ₹0.0028 | ₹0.0278 | 0% |
@@ -51,7 +51,7 @@ Volumes are placeholders until TBO shares figures (`config/costs.yaml`): about 2
 
 | Line | Runs / month (assumed) | Measured ₹/run | ₹ / month incl. hosting share |
 |---|---|---|---|
-| Onboarding | 40 | ₹0.0046 | ₹55 |
+| Onboarding | 40 | ₹0.0047 | ₹55 |
 | Exit | 38 | ₹0.0049 | ₹52 |
 | Leave | 900 | ₹0.0000 | ₹1,237 |
 | Helpdesk | 3,750 | ₹0.0028 | ₹5,166 |

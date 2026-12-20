@@ -212,7 +212,7 @@ None of these needs an edit to a shared file:
    `apps/api/routes/modules.py` for the smallest example; `GET /api/modules` lists what loaded.
 2. **Screen:** add `apps/web/src/pages/<Module>.tsx` and one entry in `apps/web/src/modules.ts`
    (`id`, `label`, `icon`, optional `group` and `roles`). The menu and page switch pick it up.
-3. **Reserved decisions:** the Round 2 actions are already in `policies/reserved_decisions.v5.yaml`. Need a new one?
+3. **Reserved decisions:** the Round 2 actions are already in `policies/reserved_decisions.v8.yaml`. Need a new one?
    Ask the owner of that file rather than adding a v6 in parallel.
 4. **Engine:** if it seems to need `core/`, write it in `docs/CORE_REQUESTS.md` first.
 5. **Who is asking:** every `/api/*` route sits behind sign-in. Take the signed-in person with
@@ -230,10 +230,10 @@ None of these needs an edit to a shared file:
   with `why: {rule, pack, needs_roles}`. Public: `GET /api/health`, `GET /api/auth/accounts`, `GET /api/auth/me`,
   `POST /api/auth/login`, `POST /api/auth/logout`. `tests/contract/test_auth.py` calls every `/api/*` route signed out
   and fails if a new one answers.
-- **Pages and homes:** `policies/rbac.v3.yaml` has `page_roles` (built-in pages), `home_page` (where each role lands)
+- **Pages and homes:** `policies/rbac.v6.yaml` has `page_roles` (built-in pages), `home_page` (where each role lands)
   and `full_access_roles` (HR sees everything). Module pages use their `roles` in `modules.ts`. A hidden page opened by
   link shows "Why can't I see this?" with the rule ID and pack version.
-- **Switch user** (`POST /api/auth/switch`) signs in as another demo user without the password so judges can
+- **Switch user**, behind the **Demo** button (`POST /api/auth/switch`) signs in as another demo user without the password so judges can
   change roles quickly. Turn it off with `SETU_DEMO_SWITCH=0`. Basic auth at the proxy stays in front of all of this.
 
 

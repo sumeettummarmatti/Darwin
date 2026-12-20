@@ -77,6 +77,6 @@ The videos (`s01_onboarding.mp4` … `s10_history_dashboard.mp4`) are kept outsi
 
 ## Known limits (honest)
 
-- Exit automation is 69% on Groq and on the simulator (Groq run of 19 Dec). People accept the resignation, sign off three department clearances and sign off payroll. See `bench/results/groq.md` and PROGRESS.md.
+- Exit automation is 69% on Groq and 70% on the simulator (Groq run of 19 Dec). People accept the resignation, sign off three department clearances and sign off payroll. See `bench/results/groq.md` and PROGRESS.md.
 - The videos, checks and captured outputs above are from Round 1. The Round 2 modules have tests but no recordings here.
 - Sign-in uses one shared demo password for fictional accounts; there is no company identity provider. The Teams bot checks a shared secret, not a Microsoft-signed token, and cannot post to Teams by itself. See Known limitations in the README.

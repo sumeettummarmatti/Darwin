@@ -6,6 +6,26 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## 20 December 2026: suite, continued (branch `feature/suite-parity`, not on `main`)
+
+**Shipped on the branch.** Payroll with loans, bonuses, tax proofs and signed runs. Exit v4. Shifts, overtime and swaps. 360 feedback,
+talent review and awards. Forms, company policies to sign, engagement, dashboards (nine ready-made) and stories. Automations and
+keys that let an outside system read totals. A page showing who can see what. Files on helpdesk tickets. A person's job on any past
+day, worked out from the moves already recorded. Menus in Hindi and Tamil. A new frame: a dark band, large app tiles, and the demo
+controls behind one button.
+
+**Measured.** `make bench` now has a second table for the newer lines, on their own sample cases. Performance and recruitment show
+unfinished runs because those wait for the employee or candidate. The samples are small and say so.
+
+**Fixed in `core/`, with the owner's yes, each in its own commit.** "Today" was the UTC day, so date rules were a day behind until
+5:30 a.m. in India (`e6f51d1`). Chat still said "already booked" after leave was cancelled (`24d193e`).
+
+**Reversed.** The thanks report listed who was thanked; it now stops at group totals, so it cannot be used to judge people. A pay
+report hides small groups and also drops the total beside them, which would have given the hidden figure away.
+
+**Open.** Reports as of a past date, changes dated ahead, emails in the audit page, attendance and performance dashboards, bills read
+from a photo, words inside pages in Hindi and Tamil. The branch is not merged and the live site runs the older version.
+
 ## 19 December 2026: suite expansion (branch `feature/suite-parity`, not on `main`)
 
 **Shipped on the branch.** Everyday pages: My time, Leave, Expenses and trips, Pay, Letters, Helpdesk, Together (feed and

@@ -19,7 +19,7 @@ or `make docker`. No API keys, no external services: the model provider defaults
 
 Open **Start here** in the console and press the buttons in order — it plays one week at TBO on the real screens.
 
-**Sign in.** Every account is a fictional person from `data/seed/users.yaml` and they all share one demo password, read from `SETU_DEMO_PASSWORD` (default `demo1234`, shown on the sign-in page only while the default is in use; stored as a PBKDF2 hash, see `apps/api/auth.py`). What each person sees in the menu comes from `policies/rbac.v5.yaml` plus each module's `roles` in `apps/web/src/modules.ts`; the server refuses the data behind a hidden page too. `SETU_DEMO_SWITCH=0` removes the "Demo: switch user" dropdown.
+**Sign in.** Every account is a fictional person from `data/seed/users.yaml` and they all share one demo password, read from `SETU_DEMO_PASSWORD` (default `demo1234`, shown on the sign-in page only while the default is in use; stored as a PBKDF2 hash, see `apps/api/auth.py`). What each person sees in the menu comes from `policies/rbac.v6.yaml` plus each module's `roles` in `apps/web/src/modules.ts`; the server refuses the data behind a hidden page too. `SETU_DEMO_SWITCH=0` removes the "Demo: switch user" dropdown.
 
 | Demo account | Role | Good for |
 |---|---|---|
@@ -39,7 +39,7 @@ The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_
 
 | Command | What it does |
 |---|---|
-| `make test` | 270 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
+| `make test` | 529 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
 | `./hrx validate` | Schema, load-time invariants and the governance lint (Devil's Advocate gate C) |
 | `./hrx test` | Replays synthetic runs under an injected retry storm; fails on any duplicate side effect |
 | `make bench` | Every number in this README comes from here → [`bench/results/latest.md`](bench/results/latest.md) |
@@ -85,22 +85,34 @@ proposal → kill switch → Devil's Advocate (irreversible only) → policy + R
 
 ### Round 2 modules
 
-Each module is a workflow and/or policy pack, a thin route in `apps/api/routes/`, and one screen registered in `apps/web/src/modules.ts`. Reserved actions are in `policies/reserved_decisions.v5.yaml`.
+Each module is a workflow and/or policy pack, a thin route in `apps/api/routes/`, and one screen registered in `apps/web/src/modules.ts`. Reserved actions are in `policies/reserved_decisions.v8.yaml`.
 
 | Module | Workflows | Policy packs | Screens (`apps/web/src/pages/`) | Reserved (human) decisions |
 |---|---|---|---|---|
-| **Exit v2**: cases and clearance | `exit.v2.yaml` | `exit_clearance.v2.yaml` (v1 kept for replay) | `ExitCases.tsx`, `ExitTasks.tsx` | Accept resignation along the approval chain; IT, Admin, HR Ops clearance; involuntary exit (HR Head, then Legal); payroll sign-off |
+| **Exit v2**: cases and clearance | `exit.v4.yaml` | `exit_clearance.v2.yaml` (v1 kept for replay) | `ExitCases.tsx`, `ExitTasks.tsx` | Accept resignation along the approval chain; IT, Admin, HR Ops clearance; involuntary exit (HR Head, then Legal); payroll sign-off |
 | **Performance and PIP** | `performance_review.v1.yaml`, `pip.v1.yaml` | `performance.v1.yaml` | `Performance.tsx` | Rating, calibration, final rating, PIP outcome. The AI never rates anyone |
-| **Org, directory, importer** | (none: system of record) | `org.v1.yaml`, `rbac.v5.yaml` | `People.tsx`, `OrgChart.tsx`, `PeopleImport.tsx` (importer: `apps/api/org_import.py`) | Viewing a hidden personal field needs a purpose and is logged |
-| **Reports** | `report_query.v1.yaml` | `reports.v1.yaml` | `Reports.tsx` | None; groups under 5 people are hidden (RP-003) |
+| **Org, directory, importer** | (none: system of record) | `org.v1.yaml`, `rbac.v6.yaml` | `People.tsx`, `OrgChart.tsx`, `PeopleImport.tsx` (importer: `apps/api/org_import.py`) | Viewing a hidden personal field needs a purpose and is logged |
+| **Reports** | `report_query.v1.yaml` | `reports.v3.yaml` | `Reports.tsx` | None; groups under 5 people are hidden (RP-003) |
 | **Workforce plan** | `workforce_request.v1.yaml` | `workforce.v1.yaml` | `Workforce.tsx` | Headcount (department head, then Finance) |
-| **Recruitment and careers site** | `recruitment.v1.yaml`, `recruitment_requisition.v1.yaml`, `recruitment_reschedule.v1.yaml` | `recruitment.v1.yaml` | `Recruitment.tsx`, `Careers.tsx` (connector: `connectors/calendar_mock`) | Reject a candidate, final decision, offer approval, extend offer |
+| **Recruitment and careers site** | `recruitment.v2.yaml`, `recruitment_requisition.v1.yaml`, `recruitment_reschedule.v1.yaml` | `recruitment.v1.yaml` | `Recruitment.tsx`, `Careers.tsx` (connector: `connectors/calendar_mock`) | Reject a candidate, final decision, offer approval, extend offer |
 | **Approval chains** | (used by every reserved step) | `approval_chains.v1.yaml` (resolver: `core/approvals.py`) | `ApprovalChains.tsx` | A chain can never drop a role the reserved registry requires |
-| **State rules** | `leave.v2.yaml`, `exit.v2.yaml` | `state_rules.v1.yaml`, `leave.in.v4.yaml`, `exit_clearance.v2.yaml` | `StateRules.tsx` | A change outside a statutory limit is refused with its clause (e.g. SR-C5) |
+| **State rules** | `leave.v3.yaml`, `exit.v4.yaml` | `state_rules.v1.yaml`, `leave.in.v4.yaml`, `exit_clearance.v2.yaml` | `StateRules.tsx` | A change outside a statutory limit is refused with its clause (e.g. SR-C5) |
 | **Anonymous feedback (Speak up)** | `feedback_theme.v1.yaml` | `grievance.v1.yaml` | `SpeakUp.tsx`, `FeedbackInsights.tsx` | POSH, grievance and whistleblower reports are route-only; themes under 5 people are hidden |
 | **Pulse surveys** | `feedback_theme.v1.yaml` (comment themes) | `pulse.v1.yaml` | `Pulse.tsx` | None; results hidden below 5 answers |
 | **Career paths** | `career_explain.v1.yaml`, `career_move.v1.yaml` | `career.v1.yaml` | `Career.tsx` | Internal move: the reporting manager, then the HR business partner (chain `career_default`) |
 | **Microsoft Teams bot** | (reuses the chat intents) | `teams.v1.yaml` | `TeamsPreview.tsx`; app manifest `teams/manifest.json`; [docs/TEAMS.md](docs/TEAMS.md) | Nothing can be decided from Teams (TM-003); cards link back to the console |
+
+### The everyday suite
+
+Added on the same extension points. Rules sit in the packs named; every decision that matters still waits for a named person.
+
+| Area | What people do there | Rule packs |
+|---|---|---|
+| **Time and leave** | Check in, fix a missed time, swap a shift, plan overtime, book leave on a calendar | `attendance`, `hours`, `leave_page`, `state_rules` |
+| **Money** | Payslips, tax choices and proofs, expenses, trips, loans and bonuses; the monthly pay run Finance signs | `payroll.v3`, `pay_extras`, `tax_proofs`, `expenses`, `travel` |
+| **Growth** | Goals with progress, one-to-ones, 360 feedback, talent review, successors, pay review | `goals`, `one_to_ones`, `feedback`, `talent_review`, `succession`, `pay_review` |
+| **Help and company life** | Helpdesk tickets with files, letters, forms, policies to sign, the Together feed, awards, journeys, engagement | `tickets`, `letters`, `forms`, `handbook`, `together`, `awards`, `journeys`, `engagement` |
+| **Running it** | Ready-made dashboards, stories, automations, keys for outside systems to read totals, who can see what | `dashboards`, `reports`, `automations`, `outside_access`, `rbac` |
 
 ---
 
@@ -110,8 +122,8 @@ From `make bench` (one deterministic week on the synthetic dataset, simulated pr
 
 | Line | Completed / runs | ₹/run p50 | ₹/run p95 | No human touch | Tier-0 steps |
 |---|---|---|---|---|---|
-| Onboarding | 9 / 9 | ₹0.0046 | ₹0.0201 | 98% | 83% |
-| Exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 69% | 94% |
+| Onboarding | 9 / 9 | ₹0.0047 | ₹0.0202 | 98% | 83% |
+| Exit | 8 / 8 | ₹0.0049 | ₹0.0057 | 70% | 95% |
 | Leave | 40 / 40 | ₹0.0000 | ₹0.0000 | 92% | 100% |
 | Leave balance (chat) | 8 / 8 | ₹0.0000 | ₹0.0000 | 100% | 100% |
 | Helpdesk | 16 / 16 | ₹0.0028 | ₹0.0278 | 100% | 0% |
@@ -121,7 +133,7 @@ From `make bench` (one deterministic week on the synthetic dataset, simulated pr
 - **Projection** at assumed TBO volumes (placeholder until TBO shares figures): **₹6,511 / month** on the simulator profile, almost all of it the assumed hosting cost; inference is a few rupees.
 - **Real models:** [`bench/results/groq.md`](bench/results/groq.md) is the same bench on Groq, run on 19 Dec: all 50 model calls were answered by Groq (44 by gpt-oss-20b, 6 by gpt-oss-120b), none by the simulator. Exit costs ₹0.0141 a run, onboarding ₹0.0397, a helpdesk answer ₹0.0090. Automation matches the simulator. Exit fell from 81% when exit v2 added three department clearances that people sign off (IT, Admin, HR Ops); no exit was sent to a person because the AI was unsure.
 - **Groq's free tier allows 100 requests a day per model.** Past that, or when Groq is slow, the platform answers from the simulator at once and records why on each call; use a paid Groq tier for a busy day.
-- The Round 2 modules are **not yet in `make bench`**; their numbers are not measured (see Known limitations).
+- **Newer lines** are measured on their own small sample cases, in a second table of [`latest.md`](bench/results/latest.md): for example a pay run 75% without a human touch at ₹0.0000, a recruitment run 68% at ₹0.0203, a performance review 45% at ₹0.0100. People decide ratings, pay and offers, so those lines are meant to score lower.
 - Rupee figures are only as real as the rate card in `config/routing.yaml`. Point it at a real OpenAI-compatible endpoint and re-run `make bench`.
 
 ---
@@ -132,11 +144,11 @@ From `make bench` (one deterministic week on the synthetic dataset, simulated pr
 |---|---|---|---|---|
 | 1 | Automate end to end | Durable orchestrator, connectors, scheduled steps, fan-out | `core/orchestrator.py`, `workflows/` | Overview "no human touch", drillable to each human step |
 | 2 | Platform, not point solution | Five extension points, `hrx`, load-time validation | `workflows/ skills/ connectors/ policies/` | FairHire and leave-encashment commits touch no `core/` file; Round 2's eleven scoped `core:` commits are listed with reasons (below) |
-| 3 | Humans on decisions that matter | Reserved registry as config; `may_never` verbs fail at load; agents get 403 | `policies/reserved_decisions.v5.yaml`, `core/reserved.py` | Safety controls → Run the test |
+| 3 | Humans on decisions that matter | Reserved registry as config; `may_never` verbs fail at load; agents get 403 | `policies/reserved_decisions.v8.yaml`, `core/reserved.py` | Safety controls → Run the test |
 | 4 | Comply by design | Versioned packs with tests; refuse to load untested; gate B property testing | `policies/`, `core/rules/` | Rules → Suggest a change → Check this change |
 | 5 | Clean system of record | Employment spells, PII rows with purpose + retention, hash-linked audit | `core/sor.py`, `core/audit.py` | History log → Secretly edit an old entry |
 | 6 | Fail safely | Idempotency keys, outbox, read-back, breaker, saga, human queue with context | `core/executor.py`, `core/orchestrator.py` | Safety controls → Break a system → "A system is down" appears in Approvals; tests/chaos |
-| 7 | Serve people where they work | One intent API; rules-first intents; web chat and a Microsoft Teams bot on the same API | `core/intents.py`, `policies/intents.v4.yaml`, `policies/teams.v1.yaml`, `apps/api/routes/teams.py` | Chat; Teams preview; Bot Framework Emulator ([docs/TEAMS.md](docs/TEAMS.md)). Not yet connected to a real Teams tenant (see Known limitations) |
+| 7 | Serve people where they work | One intent API; rules-first intents; web chat and a Microsoft Teams bot on the same API | `core/intents.py`, `policies/intents.v6.yaml`, `policies/teams.v1.yaml`, `apps/api/routes/teams.py` | Chat; Teams preview; Bot Framework Emulator ([docs/TEAMS.md](docs/TEAMS.md)). Not yet connected to a real Teams tenant (see Known limitations) |
 | 8 | Prove cost and impact | Per-call metering in ₹, p50/p95, bench | `core/router/`, `core/metrics.py`, `bench/` | Dashboard (click any figure); `make bench` |
 
 | Guardrail | Enforced by |
@@ -174,7 +186,7 @@ Two kernel additions were needed before FairHire (fan-out steps and system-of-re
 | `39642dc` | Chains can take the department from a run input | Headcount requests have no employee subject |
 | `b83cca8` | Circuit breaker's run window breaks timestamp ties by insertion order | Bug fix: runs created at the same timestamp were picked in arbitrary order, so the breaker's last-N-runs window was not deterministic |
 
-Five later `core:` commits:
+Seven later `core:` commits:
 
 | Commit | Change | Why it had to be in `core/` |
 |---|---|---|
@@ -183,6 +195,8 @@ Five later `core:` commits:
 | `2f5cd9f` | Nobody decides a reserved item about themselves; longer IDs | The human queue must enforce it on every screen; short random IDs could clash |
 | `f17381e` | The model router leaves a busy provider alone for as long as it asks | All model calls go through the router; on Groq's free tier each rate-limited call froze the run for about 18 seconds |
 | `757ddac` | A skill whose code imports anything beyond pure computation does not load | "Agents have no network access" was a convention; the loader now checks it. It reads the source; it is not a sandbox |
+| `e6f51d1` | "Today" is the day in India, not in UTC | Bug fix: between midnight and 5:30 a.m. every rule that depends on the date used yesterday |
+| `24d193e` | Chat can book leave again after it was cancelled, and never twice | Bug fix: chat kept the first receipt for ever. Cancelling is now checked before it answers "already booked" |
 
 One commit broke the house rule against mixing `core/` with a module: `b027516` (chat answers balance questions while the AI helpdesk is paused) changed `core/intents.py` together with `workflows/leave_balance.v1.yaml` and its tests. Remaining kernel requests that modules worked around are in [docs/CORE_REQUESTS.md](docs/CORE_REQUESTS.md).
 
@@ -218,7 +232,7 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 - **TBO mock APIs.** TBO's starter kit was not available; `mocks/tbo.py` implements the systems the brief names. Connectors talk to them through a transport, so swapping in TBO's mocks is an adapter change.
 - **Statutory values** marked *illustrative* in packs (state notice floors, retention periods) are placeholders for counsel. Gratuity and the F&F timeline follow the cited Acts.
 - **Volumes** in the projection are assumptions (`config/costs.yaml`).
-- **Login** is a real sign-in (session cookie, one shared demo password for fictional accounts) with a demo-only "switch user" dropdown, not an IdP.
+- **Login** is a real sign-in (session cookie, one shared demo password for fictional accounts) with a demo-only "switch user" list behind the **Demo** button, not an IdP.
 
 ---
 
@@ -228,7 +242,9 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 - **The Teams bot answers but cannot send.** Replies go back in the HTTP response; posting to Teams' `serviceUrl` and proactive cards need an outbound connector that is not built. Cards are shown on the Teams preview screen only.
 - **Declining a proposed candidate rejection closes that application.** Approvals no longer offers Reject on exit clearance cards (`policies/decision_options.v1.yaml`), but `hire.reject_candidate` still lacks a "keep in process" outcome.
 - **Speak up and a proxy's own log.** The app keeps Speak up requests out of its access log. A reverse proxy in front of it keeps its own log, so a deployment must exclude `/api/grievance/submit` and `/status` there too.
-- **Round 2 modules are not in `make bench`.** Exit v2, performance, recruitment, reports, workforce, approval chains, state rules, Speak up, pulse, career and Teams have tests but no measured cost or automation figures yet.
+- **The newer lines' samples are small** (one pay run, two expense claims). Pages with no workflow of their own (the feed, helpdesk tickets, dashboards, awards, journeys) make no governed run, so `make bench` has no figure for them.
+- **Pay is illustrative.** Tax and deductions follow packs marked illustrative, and no bank is connected.
+- **Only the menus are in Hindi and Tamil.** The words inside pages are English.
 
 ---
 

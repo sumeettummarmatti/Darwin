@@ -47,7 +47,7 @@ Darwinbox-style pricing grows with **modules × employees**. Ours grows with **u
 
 | Process | ₹ per run (median), Groq models: [`bench/results/groq.md`](../bench/results/groq.md) | ₹ per run (median), offline simulator: [`bench/results/latest.md`](../bench/results/latest.md) |
 |---|---|---|
-| Onboarding | ₹0.040 | ₹0.0046 |
+| Onboarding | ₹0.040 | ₹0.0047 |
 | Exit | ₹0.014 | ₹0.0049 |
 | Helpdesk answer | ₹0.009 | ₹0.0028 |
 | Leave | ₹0 (rules only) | ₹0 (rules only) |

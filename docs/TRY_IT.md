@@ -19,7 +19,7 @@ If a page looks old, press **Cmd+Shift+R**.
 
 ## The 3-minute demo
 
-Press **Reset** first. Change person with **Switch user**. Each step is one claim and the screen that proves it.
+Press **Demo** at the top of the page, then **Reset**. Change person with **Demo → Switch user**. Each step is one claim and the screen that proves it.
 
 1. **Deepa Krishnan** → **Configure → State rules** → **Change the rules** → Haryana *F&F paid within* 3 → **10** → **Check**: refused, clause **SR-C5**. Set **5** → **Check**: allowed, and *Lavanya Mishra's* F&F date moves two days later. **Make it live**.
 2. **Priya Raman** → **Lifecycle → Exit cases**: Lavanya's row says *Haryana rule, 5 days*. **Start an exit** → **Involuntary** → pick a person, a reason and an evidence note → **Start**. It waits for the HR Head, then Legal; nothing else happens first.
@@ -37,7 +37,8 @@ Press **Reset** first. Change person with **Switch user**. Each step is one clai
 | Thing | What it does |
 |---|---|
 | **Your name, top right** | Who you are. Sign in with any demo account; the demo password is shown on the sign-in page (default `demo1234`). |
-| **Switch user** (dropdown) | For the demo only: sign in as another person without the password. You land on that person's home page. Approvals only work for the right person. |
+| **Demo** (button) | Opens the controls below. They are for the demo only. |
+| **Switch user** (inside Demo) | For the demo only: sign in as another person without the password. You land on that person's home page. Approvals only work for the right person. |
 | **Sign out** | Back to the sign-in page. |
 | **Date** (clock) | The demo's "today". Things scheduled for the future wait for this date. |
 | **+1 day / +30 days** | Move the date forward to make scheduled things happen. |
@@ -46,8 +47,8 @@ Press **Reset** first. Change person with **Switch user**. Each step is one clai
 ### Sign-in and roles (30 seconds)
 
 1. Open the site and sign in as **Rahul Menon** (employee). You land on **Chat**; the menu shows only what an employee may open (no Insights, Configure or Trust sections).
-2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v5**.
-3. **Switch user → Deepa Krishnan** (HR Head). You land on the **Dashboard** and see every page.
+2. Paste `#/audit` after the address. You see **Why can't I see this?** naming rule **RBAC-002** in **rbac@v6**.
+3. **Demo → Switch user → Deepa Krishnan** (HR Head). You land on the **Dashboard** and see every page.
 4. Switch to **Kabir Singh** (IT Lead): you land on **Approvals**.
 
 ### The people you'll switch between

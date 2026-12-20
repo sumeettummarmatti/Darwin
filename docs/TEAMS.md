@@ -30,7 +30,7 @@ protocol it needs with FastAPI and the standard library.
   rule TM-002 in `policies/teams.v1.yaml`, and TM-003 refuses them because `channel_may_decide.teams`
   is `false`. The reply says nothing was changed, links to the Approvals page, and the refusal is in
   the history log with the rule ID. Even past that rule, the bot acts as an agent on the person's
-  behalf, and the kernel refuses agents every person-only decision (`reserved_decisions.v5`).
+  behalf, and the kernel refuses agents every person-only decision (`reserved_decisions.v8`).
 * **Builds cards for waiting items.** `cards_for()` turns each open approval or task addressed to a
   Teams-linked person (for example the IT clearance on an exit) into an Adaptive Card: the item's
   title, its one question, who it waits for, and a link to the right page (TM-004). The card says

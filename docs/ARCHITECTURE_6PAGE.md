@@ -51,7 +51,7 @@ Each step writes an audit entry: actor (and on whose behalf), inputs as tokens, 
 
 **Policy packs** (`policies/*.yaml`) are versioned, effective-dated and evaluated by a small, safe expression language (no `eval`; comprehensions, attribute access and imports fail at load). A pack **refuses to load** without tests, with a failing test, or with a rule that reads a prohibited criterion. Every audit entry names `pack@version` and the rule IDs that fired, so a March run replays under March's rules.
 
-**Reserved-decision registry** (`policies/reserved_decisions.v5.yaml`) — configuration HR changes from the console, no deployment, its own tests must pass. It holds 29 reserved actions with approver roles and sequential modes, 3 route-only matters, and the agent verb allow-list. `approve`, `accept`, `reject_candidate`, `sign_off` and `decide` can never be granted: a workflow or skill that tries fails validation at load time.
+**Reserved-decision registry** (`policies/reserved_decisions.v8.yaml`) — configuration HR changes from the console, no deployment, its own tests must pass. It holds 29 reserved actions with approver roles and sequential modes, 3 route-only matters, and the agent verb allow-list. `approve`, `accept`, `reject_candidate`, `sign_off` and `decide` can never be granted: a workflow or skill that tries fails validation at load time.
 
 **Route only, never decide.** POSH, grievance and whistleblower matters are detected by a word list and handed to the named role untouched; the packet records that the platform did not classify, summarise or recommend.
 
@@ -88,8 +88,8 @@ Each step writes an audit entry: actor (and on whose behalf), inputs as tokens, 
 
 | | Onboarding | Exit | Leave | Helpdesk |
 |---|---|---|---|---|
-| ₹ per completed run, p50 | 0.0046 | 0.0049 | 0.0000 | 0.0028 |
-| Steps with no human touch | 98% | 69% | 92% | 100% |
+| ₹ per completed run, p50 | 0.0047 | 0.0049 | 0.0000 | 0.0028 |
+| Steps with no human touch | 98% | 70% | 92% | 100% |
 | Steps at tier 0 | 83% | 94% | 100% | 0% |
 
 **Projection** at placeholder volumes (2,500 staff; 40 joiners, 38 leavers, 900 leave requests and 3,750 questions a month — assumptions until TBO shares figures) is about ₹6,500 a month, almost entirely the assumed hosting. Inference is a few rupees a month at the declared rates, because most steps never reach a model.
