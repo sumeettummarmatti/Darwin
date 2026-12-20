@@ -23,6 +23,8 @@ SCHEMA = ("""CREATE TABLE IF NOT EXISTS feed_posts (id TEXT PRIMARY KEY, idem_ke
           # One row per person, post and kind of answer: like, vote or going.
           "CREATE TABLE IF NOT EXISTS feed_answers (post_id TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (post_id, user_id, kind))",
           "CREATE TABLE IF NOT EXISTS feed_comments (post_id TEXT NOT NULL, idem_key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL)",
+          "CREATE TABLE IF NOT EXISTS feed_follows (user_id TEXT NOT NULL, follows TEXT NOT NULL, PRIMARY KEY (user_id, follows))",
+          "CREATE TABLE IF NOT EXISTS feed_pins (post_id TEXT PRIMARY KEY, at TEXT NOT NULL)",
           "CREATE TABLE IF NOT EXISTS feed_groups (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, about TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL)",
           "CREATE TABLE IF NOT EXISTS feed_group_members (group_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (group_id, user_id))")
 _lock = threading.Lock()
@@ -86,10 +88,13 @@ def _view(k: Any, user: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
     shown = len(votes) >= tables["show_result_from"]["votes"]
     return {**{f: row[f] for f in ("id", "name", "kind", "text", "at")}, "date": detail.get("date"), "to": row["to_person"] and k.sor.person(row["to_person"])["display_name"],
             "for": tables["values"].get(row["value"]), "only_department": bool(row["department"]), "group": detail.get("group"), "photo": detail.get("says") if detail.get("photo") else None, "mine": row["user_id"] == user["id"],
-            "can_remove": row["user_id"] == user["id"] or _can_announce(k, user), "likes": sum(a["kind"] == "like" for a in answers), "liked": "like" in mine, "saved": "save" in mine,
+            "can_remove": row["user_id"] == user["id"] or _can_announce(k, user), "likes": sum(a["kind"] == "like" for a in answers), "liked": "like" in mine, "saved": "save" in mine, "followed": bool(k.store.one("SELECT 1 AS x FROM feed_follows WHERE user_id=? AND follows=?", (user["id"], row["user_id"]))),
+            "reported": "report" in mine,
+            "pinned": bool(k.store.one("SELECT 1 AS x FROM feed_pins WHERE post_id=?", (row["id"],))), "can_pin": _can_announce(k, user),
+            "reports": sum(a["kind"] == "report" for a in answers) if _can_announce(k, user) else 0,
             "going": sum(a["kind"] == "going" for a in answers), "i_go": "going" in mine, "my_vote": mine.get("vote"), "votes": len(votes), "result_hidden": not shown,
             "choices": [{"label": c, "votes": votes.count(c) if shown else None} for c in detail.get("choices", [])],
-            "touched": row["user_id"] == user["id"] or bool({"like", "vote", "going"} & mine.keys()) or bool(
+            "touched": row["user_id"] == user["id"] or bool(row["to_person"] and row["to_person"] == org.person_for_user(k, user)) or bool({"like", "vote", "going"} & mine.keys()) or bool(
                 k.store.one("SELECT 1 AS x FROM feed_comments WHERE post_id=? AND substr(idem_key, 1, ?)=?", (row["id"], len(user["id"]) + 1, f"{user['id']}:"))),
             "comments": k.store.query("SELECT name, text, at FROM feed_comments WHERE post_id=? ORDER BY rowid", (row["id"],))}
 
@@ -109,6 +114,15 @@ def _moments(k: Any) -> list[dict[str, Any]]:
     return sorted(out, key=lambda m: m["day"])[:6]
 
 
+def _joiners(k: Any) -> list[dict[str, Any]]:
+    """People who started in the last two weeks, so that colleagues can welcome them."""
+    today = date.fromisoformat(k.clock.today())
+    new = [{"name": p["display_name"], "day": str(p["attrs"]["date_of_joining"])} for p in k.sor.people("employee")
+           if p["attrs"].get("status") == "active" and p["attrs"].get("date_of_joining")
+           and 0 <= (today - date.fromisoformat(str(p["attrs"]["date_of_joining"]))).days <= 14]
+    return sorted(new, key=lambda p: p["day"], reverse=True)[:6]
+
+
 def _given(k: Any, user: dict[str, Any]) -> list[str]:
     """Who this person thanked this month. A thank-you they took down still counts."""
     _ready(k)
@@ -118,7 +132,7 @@ def _given(k: Any, user: dict[str, Any]) -> list[str]:
 def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     posts, tables, me = [_view(k, user, r) for r in _visible(k, user)], _pack(k).tables, org.person_for_user(k, user)
     got = k.store.query("SELECT name, text, value, at FROM feed_posts WHERE kind='thanks' AND removed=0 AND to_person=? ORDER BY at DESC", (me,)) if me else []
-    return {"policy": _pack(k).ref, "news": [p for p in posts if p["kind"] == "news"][:2], "posts": [p for p in posts if p["kind"] != "news"], "moments": _moments(k), "groups": _groups(k, user),
+    return {"policy": _pack(k).ref, "news": [p for p in posts if p["kind"] == "news"][:2], "posts": sorted((p for p in posts if p["kind"] != "news"), key=lambda p: not p["pinned"]), "moments": _moments(k), "joiners": _joiners(k), "groups": _groups(k, user),
             "starters": tables["starters"], "values": tables["values"], "thanks_left": tables["limits"]["thanks_a_month"] - len(_given(k, user)), "received": [{**g, "for": tables["values"].get(g["value"])} for g in got],
             "kinds": {i: label for i, label in tables["kinds"].items() if i != "news" or _can_announce(k, user)}, "department": (_department(k, user) or {}).get("name"),
             "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"])}
@@ -236,6 +250,19 @@ def respond(k: Any, user: dict[str, Any], post_id: str, body: dict[str, Any]) ->
             with k.store.tx() as conn:
                 conn.execute("UPDATE feed_posts SET removed=1 WHERE id=?", (post_id,))
             _log(k, user, "removed", post_id)
+        elif what == "pin" and _can_announce(k, user):
+            with k.store.tx() as conn:
+                if not conn.execute("DELETE FROM feed_pins WHERE post_id=?", (post_id,)).rowcount:
+                    conn.execute("INSERT INTO feed_pins VALUES (?,?)", (post_id, k.clock.now_iso()))
+            _log(k, user, "pinned or unpinned", post_id)
+        elif what == "follow" and row["user_id"] != user["id"]:
+            with k.store.tx() as conn:
+                if not conn.execute("DELETE FROM feed_follows WHERE user_id=? AND follows=?", (user["id"], row["user_id"])).rowcount:
+                    conn.execute("INSERT INTO feed_follows VALUES (?,?)", (user["id"], row["user_id"]))
+        elif what == "report" and row["user_id"] != user["id"]:
+            # HR sees how many people reported a post, not who. Nothing is taken down until a person decides.
+            with k.store.tx() as conn:
+                conn.execute("INSERT OR IGNORE INTO feed_answers VALUES (?,?,'report','yes')", (post_id, user["id"]))
         elif what == "vote" and row["kind"] == "poll" and body.get("choice") in loads(row["detail"], {})["choices"]:
             with k.store.tx() as conn:
                 conn.execute("INSERT OR IGNORE INTO feed_answers VALUES (?,?,'vote',?)", (post_id, user["id"], body["choice"]))

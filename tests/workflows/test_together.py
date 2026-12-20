@@ -146,3 +146,30 @@ def test_saving_a_post_is_private_and_switches_off_again(kernel):
 def test_every_starter_is_a_kind_of_post_people_can_make(kernel):
     page = svc.page(kernel, _user(kernel, RAHUL))
     assert page["starters"] and all(s["kind"] in page["kinds"] and s["text"] for s in page["starters"].values())
+
+
+def test_hr_pins_a_post_to_the_top_and_nobody_else_can(kernel):
+    first, _ = _post(kernel), _post(kernel, key="k2")
+    with pytest.raises(svc.TogetherError, match="cannot do that"):
+        svc.respond(kernel, _user(kernel, RAHUL), first, {"what": "pin"})
+    assert svc.respond(kernel, _user(kernel, DEEPA), first, {"what": "pin"})["posts"][0]["id"] == first
+
+
+def test_a_report_reaches_hr_as_a_count_and_takes_nothing_down(kernel):
+    post = _post(kernel)
+    def seen(user): return next(p for p in svc.page(kernel, _user(kernel, user))["posts"] if p["id"] == post)
+    with pytest.raises(svc.TogetherError, match="cannot do that"):
+        svc.respond(kernel, _user(kernel, RAHUL), post, {"what": "report"})        # not your own
+    for _ in range(3):
+        svc.respond(kernel, _user(kernel, TANVI), post, {"what": "report"})
+    assert seen(DEEPA)["reports"] == 1 and seen(RAHUL)["reports"] == 0             # the author is not told
+    assert "Tanvi" not in str(seen(DEEPA))
+
+
+def test_following_is_switched_on_and_off_and_shows_only_to_the_follower(kernel):
+    post = _post(kernel)
+    def followed(user): return next(p for p in svc.page(kernel, _user(kernel, user))["posts"] if p["id"] == post)["followed"]
+    svc.respond(kernel, _user(kernel, TANVI), post, {"what": "follow"})
+    assert followed(TANVI) and not followed(RAHUL)
+    svc.respond(kernel, _user(kernel, TANVI), post, {"what": "follow"})
+    assert not followed(TANVI)

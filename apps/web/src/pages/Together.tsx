@@ -1,6 +1,6 @@
 import { t as say } from "../languages";
 import { useState } from "react";
-import { Activity, Bookmark, CalendarDays, HandHeart, Heart, ImagePlus, Megaphone, Newspaper, Users } from "lucide-react";
+import { Activity, Bookmark, CalendarDays, Ellipsis, HandHeart, Heart, ImagePlus, Megaphone, Newspaper, Pin, UserCheck, Users } from "lucide-react";
 import { api } from "../api";
 import { smallPhoto } from "../files";
 import { useApp } from "../context";
@@ -17,11 +17,13 @@ export default function Together() {
   const [group, setGroup] = useState("");
   const [show, setShow] = useState("all");
   const [kind, setKind] = useState("");
+  const [idea, setIdea] = useState("");
+  const wish = (text: string) => { setGroup(""); setIdea(text); window.scrollTo({ top: 0, behavior: "smooth" }); };
   if (error) return <div className="refusal">{error}</div>;
   if (!data) return <div className="empty">Loading the feed…</div>;
   const send = async (path: string, body: any) => { try { await api.post(path, body); reload(); return ""; } catch (e: any) { return e.message as string; } };
   const open = data.groups.find((g: any) => g.id === group && g.joined);
-  const views = [{ id: "all", label: "All posts", icon: Newspaper, has: () => true }, { id: "mine", label: "My activity", icon: Activity, has: (p: any) => p.touched }, { id: "saved", label: "Saved posts", icon: Bookmark, has: (p: any) => p.saved }];
+  const views = [{ id: "all", label: "All posts", icon: Newspaper, has: () => true }, { id: "mine", label: "My activity", icon: Activity, has: (p: any) => p.touched }, { id: "saved", label: "Saved posts", icon: Bookmark, has: (p: any) => p.saved }, { id: "following", label: "Following", icon: UserCheck, has: (p: any) => p.followed }];
   const view = views.find((v) => v.id === show)!;
   const posts = data.posts.filter((p: any) => (!open || p.group === group) && view.has(p) && (!kind || p.kind === kind || (kind === "photo" && p.photo)));
   const quick = async (id: string, body: any) => { const problem = await send(`/api/together/${id}`, body); if (problem) toast(problem); };
@@ -35,10 +37,11 @@ export default function Together() {
             <nav aria-label="Which posts">{views.map((v) => <button key={v.id} aria-current={show === v.id && !group} onClick={() => { setShow(v.id); setGroup(""); }}><v.icon size={17} aria-hidden /><span>{v.label}</span>{v.id !== "all" && <span className="small muted">{data.posts.filter(v.has).length}</span>}</button>)}</nav></section>
           <Groups data={data} send={send} open={group} setOpen={(g) => { setGroup(g); setShow("all"); }} /></div>
         <div>{open && <div className="row feed-open"><Users size={18} aria-hidden /><div><b>{open.name}</b><div className="small muted">{open.about}</div></div><span className="spacer" /><button className="btn small" onClick={() => setGroup("")}>Back to everything</button></div>}
-          <Write key={group} data={data} send={send} group={open} /><div className="row feed-kinds" role="group" aria-label="Kind of post">{[["", "Everything"], ["post", "Posts"], ["photo", "Photos"], ["poll", "Polls"], ["event", "Events"], ["thanks", "Thanks"]].map(([id, label]) => <button key={id} className="btn small ghost" aria-pressed={kind === id} onClick={() => setKind(id)}>{label}</button>)}</div>{posts.length ? posts.map((p: any) => <Post key={p.id} p={p} quick={quick} send={send} group={!open && data.groups.find((g: any) => g.id === p.group)?.name} />) : <div className="empty">Nothing here yet. Say hello.</div>}</div>
+          <Write key={group + idea} first={idea} data={data} send={send} group={open} /><div className="row feed-kinds" role="group" aria-label="Kind of post">{[["", "Everything"], ["post", "Posts"], ["photo", "Photos"], ["poll", "Polls"], ["event", "Events"], ["thanks", "Thanks"]].map(([id, label]) => <button key={id} className="btn small ghost" aria-pressed={kind === id} onClick={() => setKind(id)}>{label}</button>)}</div>{posts.length ? posts.map((p: any) => <Post key={p.id} p={p} quick={quick} send={send} group={!open && data.groups.find((g: any) => g.id === p.group)?.name} />) : <div className="empty">Nothing here yet. Say hello.</div>}</div>
         <aside><Thank data={data} send={send} />
           {data.received.length > 0 && <section className="panel panel-pad"><h2>Thanks you received</h2>{data.received.slice(0, 4).map((r: any, i: number) => <p key={i} className="feed-got"><b>{r.for}</b>{r.text}<span className="small muted">{r.name}, {nice(r.at)}</span></p>)}</section>}
-          {data.moments.length > 0 && <section className="panel panel-pad"><h2>This week</h2>{data.moments.map((m: any) => <p key={m.name} className="small" style={{ margin: "8px 0 0" }}><b>{m.name}</b>, {m.years} {m.years === 1 ? "year" : "years"} here on {nice(m.day)}</p>)}</section>}</aside>
+          {data.joiners.length > 0 && <section className="panel panel-pad"><h2>New here</h2>{data.joiners.map((j: any) => <div key={j.name} className="feed-wish"><span><b>{j.name}</b><span className="small muted">Started {nice(j.day)}</span></span><button className="btn small" onClick={() => wish(`Welcome to the team, ${j.name}!`)}>Welcome them</button></div>)}</section>}
+          {data.moments.length > 0 && <section className="panel panel-pad"><h2>This week</h2>{data.moments.map((m: any) => <div key={m.name} className="feed-wish"><span><b>{m.name}</b><span className="small muted">{m.years} {m.years === 1 ? "year" : "years"} here on {nice(m.day)}</span></span><button className="btn small" onClick={() => wish(`Congratulations on ${m.years} ${m.years === 1 ? "year" : "years"} with us, ${m.name}!`)}>Congratulate</button></div>)}</section>}</aside>
       </div>
     </>
   );
@@ -55,12 +58,12 @@ function Groups({ data, send, open, setOpen }: { data: any; send: (p: string, b:
       : <div><button className="btn small" onClick={() => setForm({ name: "", about: "" })}>Start a group</button></div>}</section>;
 }
 
-function Write({ data, send, group }: { data: any; send: (p: string, b: any) => Promise<string>; group?: any }) {
+function Write({ data, send, group, first }: { first: string; data: any; send: (p: string, b: any) => Promise<string>; group?: any }) {
   const [photo, setPhoto] = useState<any>(null);
   const [says, setSays] = useState("");
   const pick = async (file?: File) => { if (!file) return; try { setPhoto(await smallPhoto(file)); setError(""); } catch { setError("That picture could not be read. Choose a PNG or JPEG."); } };
   const [starting, setStarting] = useState(false);
-  const empty = { kind: "post", text: "", date: "", choices: ["", ""], only_department: false };
+  const empty = { kind: "post", text: first, date: "", choices: ["", ""], only_department: false };
   const [form, setForm] = useState<any>(empty);
   const [key, setKey] = useState(newKey);
   const [error, setError] = useState("");
@@ -92,6 +95,7 @@ function Post({ p, quick, send, group }: { p: any; group?: string; quick: (id: s
     <article className={`panel panel-pad feed-post ${p.kind}`}>
       {p.kind === "thanks" && <div className="feed-thanks"><HandHeart size={18} aria-hidden /><span><b>{p.name}</b> thanked <b>{p.to}</b>. {p.for}</span></div>}
       {p.kind !== "thanks" && <div className="small muted"><b>{p.name}</b>, {nice(p.at)}{p.only_department && ", only your department"}{group && `, in ${group}`}</div>}
+      {(p.pinned || p.reports > 0) && <div className="row small">{p.pinned && <span className="tag"><Pin size={13} aria-hidden /> Pinned by HR</span>}{p.reports > 0 && <span className="tag warn">Reported by {p.reports} {p.reports === 1 ? "person" : "people"}</span>}</div>}
       <p className="feed-text">{long && !all ? `${p.text.slice(0, 260).trimEnd()}…` : p.text}{long && <button className="feed-more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "See less" : "See more"}</button>}</p>
       {p.photo && <img className="feed-photo" src={`/api/together/${p.id}/photo`} alt={p.photo} loading="lazy" />}
       {p.kind === "event" && <div className="row"><span className="row"><CalendarDays size={16} aria-hidden /> {nice(p.date)}</span><span className="small muted">{p.going} going</span><button className={`btn small ${p.i_go ? "primary" : ""}`} aria-pressed={p.i_go} onClick={() => quick(p.id, { what: "going" })}>{p.i_go ? "You are going" : "I will be there"}</button></div>}
@@ -100,7 +104,11 @@ function Post({ p, quick, send, group }: { p: any; group?: string; quick: (id: s
         <span className="small muted">{p.votes} {p.votes === 1 ? "vote" : "votes"}. {p.result_hidden ? "The result shows after three votes. " : ""}Nobody sees who chose what.</span></div>}
       {p.comments.map((c: any, i: number) => <p key={i} className="feed-comment"><b>{c.name}</b> {c.text}</p>)}
       <div className="row feed-actions"><button className="btn small ghost" aria-pressed={p.liked} aria-label={`Like, ${p.likes} so far`} onClick={() => quick(p.id, { what: "like" })}><Heart size={15} fill={p.liked ? "var(--seal)" : "none"} color={p.liked ? "var(--seal)" : "currentColor"} /> {p.likes || "Like"}</button>
-        {text === null && <button className="btn small ghost" onClick={() => setText("")}>Comment</button>}<button className="btn small ghost" aria-pressed={p.saved} onClick={() => quick(p.id, { what: "save" })}><Bookmark size={15} fill={p.saved ? "currentColor" : "none"} /> {p.saved ? "Saved" : "Save"}</button><span className="spacer" />{p.can_remove && <button className="btn small ghost" onClick={() => quick(p.id, { what: "remove" })}>Take down</button>}</div>
+        {text === null && <button className="btn small ghost" onClick={() => setText("")}>Comment</button>}<button className="btn small ghost" aria-pressed={p.saved} onClick={() => quick(p.id, { what: "save" })}><Bookmark size={15} fill={p.saved ? "currentColor" : "none"} /> {p.saved ? "Saved" : "Save"}</button><span className="spacer" /><details className="feed-menu"><summary aria-label={`More for ${p.name}'s post`}><Ellipsis size={18} aria-hidden /></summary><div>
+          {!p.mine && <button onClick={() => quick(p.id, { what: "follow" })}>{p.followed ? `Stop following ${p.name}` : `Follow ${p.name}`}</button>}
+          {p.can_pin && <button onClick={() => quick(p.id, { what: "pin" })}>{p.pinned ? "Unpin" : "Pin to the top"}</button>}
+          {!p.mine && <button disabled={p.reported} onClick={() => quick(p.id, { what: "report" })}>{p.reported ? "Reported to HR" : "Report to HR"}</button>}
+          {p.can_remove && <button onClick={() => quick(p.id, { what: "remove" })}>Take down</button>}</div></details></div>
       {text !== null && <div className="row time-fix"><input autoFocus aria-label="Your comment" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && text.trim() && comment()} style={{ flex: 1 }} /><button className="btn small" disabled={!text.trim()} onClick={comment}>Add</button></div>}
       {error && <div className="refusal small">{error}</div>}
     </article>
