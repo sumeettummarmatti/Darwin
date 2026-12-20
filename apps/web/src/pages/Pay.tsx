@@ -100,7 +100,7 @@ function Tax({ me, reload }: { me: any; reload: () => void }) {
   const field = (f: string, label: string) => <label>{label}<input inputMode="numeric" value={form[f]} onChange={(e) => setForm({ ...form, [f]: e.target.value })} /><span className="small muted">Counts up to {inr(me.caps[f])}</span></label>;
   const [a, b] = [me.compare.new?.tax_year, me.compare.old?.tax_year];
   return (
-    <div className="split main-first">
+    <><div className="split main-first">
       <section className="panel panel-pad stack time-fix"><h2 style={{ margin: 0 }}>What you declare</h2>
         {Object.entries(me.regimes).map(([id, l]) => <label key={id} className="pay-choice"><input type="radio" name="regime" checked={form.regime === id} onChange={() => setForm({ ...form, regime: id })} />{l as string}</label>)}
         {form.regime === "old" && <>{field("savings", "Savings and investments a year")}{field("health", "Health insurance a year")}{field("rent", "Rent relief a year")}</>}
@@ -110,7 +110,17 @@ function Tax({ me, reload }: { me: any; reload: () => void }) {
         <p className="small muted" style={{ margin: 0 }}>{a === b ? "Both come to the same tax on what you have saved here." : `On what you have saved here, the ${a < b ? "new" : "old"} rules come to less tax.`} This is arithmetic from the rules, not advice.</p></section>
       <TaxProofs go={go} />
     </div>
+    <section className="panel panel-pad" style={{ marginTop: 16 }}><details><summary>See how it is worked out</summary><table className="t"><thead><tr><th>For a year</th>{Object.keys(me.regimes).map((id) => <th key={id} className="num">{id === "new" ? "New" : "Old"}</th>)}</tr></thead>
+          <tbody>{[["Pay", "year_pay"], ["Standard deduction", "standard"], ["What you declared, up to the limits", "deductions"], ["Taxed on", "taxable"], ["No tax if this is at most", "no_tax_up_to"], [`Tax, with ${Math.round((me.compare.new?.cess || 0) * 100)}% cess`, "tax_year"]].map(([l, f]) => <tr key={f}><td>{l}</td>{Object.keys(me.regimes).map((id) => <td key={id} className="num amt">{inr((["standard", "deductions"].includes(f) ? -1 : 1) * (me.compare[id]?.[f] || 0))}</td>)}</tr>)}</tbody></table></details></section></>
   );
+}
+
+// Before the month goes to Finance: who is in it, what nobody has decided yet, and what changes pay.
+function Checks({ c }: { c: any }) {
+  const changes = c.changes.filter((x: any) => x.people);
+  return <div className="pay-checks"><div><b>People</b><div>{c.people} to pay</div><div>{c.joined.length ? `Joined this month: ${c.joined.join(", ")}` : "Nobody joined this month"}</div><div>{c.look_again ? `${c.look_again} changed by over a quarter` : "No big changes in pay"}</div></div>
+    <div><b>Still undecided</b>{c.waiting.length ? c.waiting.map((w: any) => <div key={w.label}>{w.label}: {w.count}</div>) : <div>Nothing is waiting</div>}{!!c.waiting.length && <div className="muted">What is not approved before you send is left out of this month.</div>}</div>
+    <div><b>Changes to pay</b>{changes.length ? changes.map((x: any) => <div key={x.label}>{x.label}: <span className="amt">{inr(x.amount)}</span>, {x.people} {x.people === 1 ? "person" : "people"}</div>) : <div>None this month</div>}</div></div>;
 }
 
 function Run() {
@@ -136,6 +146,7 @@ function Run() {
         <div className="row small pay-sums"><span>Pay <b className="amt">{inr(t.gross)}</b></span><span>Unpaid days <b className="amt">{inr(-t.unpaid)}</b></span><span>PF and tax <b className="amt">{inr(-(t.pf + t.professional_tax + t.income_tax))}</b></span><span>Expenses <b className="amt">{inr(t.expenses)}</b></span><span>To pay out <b className="amt">{inr(t.net)}</b></span></div>
         {d.fingerprint && <p className="small muted" style={{ margin: 0 }}>{d.pay_run_id}, fingerprint {d.fingerprint}. {d.unchanged ? "Nothing has changed since it was prepared." : "The lines no longer match their fingerprint. Do not pay this run."}</p>}
         <p className="small muted" style={{ margin: 0 }}>No bank is connected, so signing this off sends no money.</p>
+        {d.state === "draft" && d.checks && <Checks c={d.checks} />}
         {answer && <div className="refusal small">{answer}</div>}{error && <div className="refusal small">{error}</div>}
         {!!d.blocked.length && <div className="refusal small"><b>Fix these before the run can go:</b>{d.blocked.map((b: any) => <div key={b.person_id}>{b.name}: {b.why}</div>)}</div>}
       </section>

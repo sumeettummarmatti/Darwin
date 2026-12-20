@@ -202,6 +202,27 @@ def _fingerprint(lines: list[dict[str, Any]]) -> str:
     return hashlib.sha256(dumps(lines).encode()).hexdigest()[:12]
 
 
+# Requests that change somebody's pay once they are approved.
+CHANGES_PAY = {"leave": "Leave", "leave_encashment": "Leave paid out", "attendance_request": "Attendance corrections", "expense_claim": "Expense claims",
+               "travel_request": "Trips", "pay_extra": "Bonuses, arrears and loans", "tax_proof": "Tax proofs"}
+
+
+def checks(k: Any, month: str, lines: list[dict[str, Any]]) -> dict[str, Any]:
+    """What to look at before a month goes to Finance: who is in it, what is still undecided, and what changes pay."""
+    first, last = _month(month)
+    paid = {line["person_id"] for line in lines}
+    joined = [p["display_name"] for p in k.sor.people(kind="employee") if p["id"] in paid and first.isoformat() <= str(p["attrs"].get("date_of_joining") or "") <= last.isoformat()]
+    waiting = dict.fromkeys(CHANGES_PAY, 0)
+    for item in k.queue.list("open"):
+        workflow = k.orchestrator.run(item["run_id"])["workflow"] if item.get("run_id") else None
+        if workflow in waiting:
+            waiting[workflow] += 1
+    changes = [("Unpaid days", "unpaid"), ("Expenses paid back", "expenses"), ("Bonuses", "bonus"), ("Arrears", "arrears"), ("Loans paid out", "loan_paid_out"), ("Loans paid back", "loan_due"), ("Advances taken back", "recover")]
+    return {"people": len(lines), "joined": joined, "waiting": [{"label": CHANGES_PAY[w], "count": n} for w, n in waiting.items() if n],
+            "changes": [{"label": label, "people": sum(1 for line in lines if line.get(f)), "amount": sum(line.get(f) or 0 for line in lines)} for label, f in changes],
+            "look_again": sum(bool(line["look_again"]) for line in lines)}
+
+
 def office(k: Any, user: dict[str, Any], month: str | None = None) -> dict[str, Any]:
     """The payroll desk: this month as it stands, or the frozen run once there is one."""
     if not _may(k, user, "view_roles"):
@@ -215,6 +236,7 @@ def office(k: Any, user: dict[str, Any], month: str | None = None) -> dict[str, 
             "unchanged": run is None or _fingerprint(run["lines"]) == run["fingerprint"],
             "lines": sorted(lines, key=lambda line: (not line["look_again"], -line["unpaid_days"], line["name"])), "blocked": blocked,
             "totals": {p: sum(line[p] for line in lines) for p in parts}, "may_prepare": _may(k, user, "prepare_roles"), "policy": _pack(k).ref,
+            "checks": None if run else checks(k, month, lines),
             "history": [{f: r[f] for f in ("id", "month", "state", "total")} for r in every]}
 
 
@@ -230,6 +252,8 @@ def mine(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     for regime in rules.tables["regimes"]:
         ruled = rules.evaluate({**facts, "regime": regime})
         compare[regime] = {f: ruled.outputs.get(f) for f in ("taxable", "tax_year", "income_tax", "deductions")} if ruled.ok else None
+        if ruled.ok:
+            compare[regime] |= {"year_pay": ruled.outputs["gross"] * 12, "standard": rules.tables["standard_deduction"][regime], "no_tax_up_to": rules.tables["no_tax_up_to"][regime], "cess": rules.tables["cess"]["default"]}
     now = rules.evaluate(facts)
     return {"person": k.sor.person(person_id)["display_name"], "slips": slips, "package": package(k, person_id), "declared": said, "compare": compare,
             "pay": {"basic": facts["basic"], **{f: now.outputs.get(f) for f in ("house_rent", "allowance", "gross")}} if now.ok else None,

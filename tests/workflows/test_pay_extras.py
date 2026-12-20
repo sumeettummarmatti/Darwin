@@ -67,6 +67,29 @@ def test_a_loan_is_paid_out_and_comes_back_in_full(kernel):
     assert svc.page(kernel, _user(kernel, RAHUL))["mine"][0]["left"] == 0
 
 
+def test_the_instalments_shown_are_the_ones_payroll_takes(kernel):
+    shown = lambda: svc.page(kernel, _user(kernel, RAHUL))["mine"][0]["instalments"]  # noqa: E731
+    _ask(kernel, RAHUL, kind="loan", amount=10000, months=3)
+    _approve(kernel, "loan")
+    assert shown() == []                                                # nothing has been paid out yet
+    _run(kernel)
+    planned = shown()
+    assert [(i["amount"], i["taken"]) for i in planned] == [(3334, False), (3334, False), (3332, False)]
+    _run(kernel)
+    assert shown() == [{**planned[0], "taken": True}, *planned[1:]]
+
+
+def test_the_pay_run_check_counts_what_is_undecided(kernel):
+    desk = lambda: payroll.office(kernel, _user(kernel, POOJA))["checks"]  # noqa: E731
+    count = lambda c: next((w["count"] for w in c["waiting"] if w["label"].startswith("Bonuses")), 0)  # noqa: E731
+    before = count(desk())
+    _ask(kernel)
+    assert count(desk()) == before + 1
+    _approve(kernel, "bonus")
+    after = desk()
+    assert count(after) == before and {"label": "Bonuses", "people": 1, "amount": 21234} in after["changes"]
+
+
 def test_turned_down_is_never_paid(kernel):
     _ask(kernel)
     _approve(kernel, "bonus", (DEEPA,), "reject")

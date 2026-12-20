@@ -49,6 +49,22 @@ def _loan(row: dict[str, Any], history: list[tuple[str, dict[str, dict[str, Any]
     return paid_out, max(row["amount"] - back, 0) if paid_out else row["amount"]
 
 
+def _instalments(row: dict[str, Any], history: list[tuple[str, dict[str, dict[str, Any]]]], left: float) -> list[dict[str, Any]]:
+    """What has been taken back so far, then what is planned: the monthly amount until nothing is left."""
+    paid_out = _loan(row, history, "9999-12")[0]
+    if not paid_out:
+        return []
+    taken = [(m, lines.get(row["person_id"], {}).get("loan_due", 0)) for m, lines in history if m > paid_out]
+    out = [{"month": m, "amount": amount, "taken": True} for m, amount in taken if amount]
+    month = max([paid_out, *(m for m, _ in taken)])
+    while left > 0:
+        year, number = int(month[:4]), int(month[5:7])
+        month = f"{year + number // 12}-{number % 12 + 1:02d}"
+        out.append({"month": month, "amount": min(row["monthly"], left), "taken": False})
+        left -= out[-1]["amount"]
+    return out
+
+
 def _at_exit(k: Any) -> dict[str, float]:
     """What each person's final settlement has already taken back. It must not be taken again from a salary."""
     back = {}
@@ -103,9 +119,12 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     history, at_exit = _history(k), _at_exit(k)
     view = lambda r: {**{f: r[f] for f in ("id", "kind", "month", "amount", "months", "monthly", "reason", "state", "at")}, "label": tables["kinds"][r["kind"]],  # noqa: E731
                       "name": k.sor.person(r["person_id"])["display_name"], "left": max(_loan(r, history, "9999-12")[1] - at_exit.get(r["person_id"], 0), 0) if r["kind"] == "loan" and r["state"] == "approved" else None}
+    def mine(r: dict[str, Any]) -> dict[str, Any]:
+        shown = view(r)
+        return {**shown, "instalments": _instalments(r, history, shown["left"]) if shown["left"] is not None else []}
     can_ask = bool(roles & set(tables["askers"]["roles"]))
     sees_all = can_ask or bool(roles & {"hr_head", "finance_controller"})
-    return {"policy": _pack(k).ref, "kinds": tables["kinds"], "can_ask": can_ask, "mine": [view(r) for r in rows if r["person_id"] == me], "month": k.clock.today()[:7],
+    return {"policy": _pack(k).ref, "kinds": tables["kinds"], "can_ask": can_ask, "mine": [mine(r) for r in rows if r["person_id"] == me], "month": k.clock.today()[:7],
             "all": [view(r) for r in rows if r["person_id"] != me] if sees_all else [],
             "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"]) if can_ask else []}
 
