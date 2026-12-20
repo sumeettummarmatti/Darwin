@@ -17,12 +17,12 @@ Step kinds:
 from __future__ import annotations
 
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from core import approvals, org
 from core.audit import AuditEntry
-from core.clock import new_id, parse_ts
+from core.clock import COMPANY_ZONE, new_id, parse_ts
 from core.connectors_sdk import TransportError
 from core.db import dumps, loads
 from core.pii import PointerOnlyViolation, PurposeViolation, UndeclaredInput
@@ -930,11 +930,15 @@ def _brief(outputs: dict[str, Any]) -> dict[str, Any]:
 
 
 def _as_ts(value: Any) -> str:
-    """Accept '2026-12-01 18:00', '2026-12-01T18:00:00+00:00' or a date; return ISO-8601 UTC."""
+    """Accept '2026-12-01 18:00', '2026-12-01T18:00:00+00:00' or a date; return ISO-8601 UTC.
+
+    A time written without a zone is office time: 23:30 on the last day means 23:30 in India."""
     text = str(value).strip().replace(" ", "T", 1)
     if len(text) == 10:
         text += "T18:00:00"
     if len(text) == 16:
         text += ":00"
-    dt = parse_ts(text)
-    return dt.isoformat()
+    dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=COMPANY_ZONE)
+    return dt.astimezone(timezone.utc).isoformat()
