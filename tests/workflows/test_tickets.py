@@ -63,3 +63,21 @@ def test_an_old_ticket_cannot_be_reopened(kernel):
         conn.execute("UPDATE tickets SET closed_at='2020-01-01T00:00:00+00:00' WHERE id=?", (ticket["id"],))
     with pytest.raises(svc.TicketError, match="TK-G2"):
         svc.move(kernel, _user(kernel), ticket["id"], {"move": "reopen"})
+
+
+def test_the_chat_drafts_a_ticket_and_saves_nothing(kernel):
+    from core.intents import handle
+    import apps.api.routes.chat_answers_daily  # noqa: F401  (registers the answers)
+
+    before = len(svc.page(kernel, _user(kernel))["mine"])
+    said = handle(kernel, "USR-3310", "My laptop is not working. The screen is black.")
+    assert said["draft_ticket"]["topic"] == "it" and said["draft_ticket"]["title"] == "My laptop is not working"
+    assert len(svc.page(kernel, _user(kernel))["mine"]) == before
+    assert "draft_ticket" not in handle(kernel, "USR-3310", "Where are my tickets?")
+
+
+def test_a_private_matter_never_becomes_a_draft(kernel):
+    from core.intents import handle
+    import apps.api.routes.chat_answers_daily  # noqa: F401
+    said = handle(kernel, "USR-3310", "Raise a ticket, I was harassed by a colleague")
+    assert "draft_ticket" not in said and said["queue_id"]

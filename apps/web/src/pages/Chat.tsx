@@ -9,9 +9,35 @@ type Msg = { from: "user" | "bot"; text: string; meta?: any; name: string };
 
 const SUGGESTIONS: Record<string, string[]> = {
   "USR-4821": ["What do I need to bring on day one?", "When will I get my Form 16 for this year?", "When is my laptop issued?"],
-  "USR-3310": ["How many casual leaves do I have?", "I need leave next Monday and Tuesday", "I want to resign. My manager has been bullying me in reviews.", "Book 9 days of earned leave from 2026-12-21"],
+  "USR-3310": ["How many casual leaves do I have?", "I need leave next Monday and Tuesday", "My laptop is not working", "I want to resign. My manager has been bullying me in reviews.", "Book 9 days of earned leave from 2026-12-21"],
   "USR-2207": ["I have been harassed by a colleague after the offsite", "Apply leave tomorrow", "What is the notice period?"],
 };
+
+// A ticket started from what was typed. The server chose the topic by rule; the person checks it and sends it.
+function DraftTicket({ draft }: { draft: any }) {
+  const { go } = useApp();
+  const [form, setForm] = useState({ topic: draft.topic, title: draft.title, text: draft.text, urgent: false });
+  const [key] = useState(() => crypto.randomUUID());
+  const [state, setState] = useState<"draft" | "sending" | "dropped" | { id: string }>("draft");
+  const [error, setError] = useState("");
+  const send = async () => {
+    setState("sending"); setError("");
+    try { const page = await api.post("/api/tickets", { ...form, idempotency_key: key }); setState({ id: page.mine[0].id }); }
+    catch (e: any) { setError(e.message); setState("draft"); }
+  };
+  if (state === "dropped") return <p className="small muted" style={{ margin: "6px 0 0" }}>Not sent.</p>;
+  if (typeof state === "object") return <div className="ok small" role="status" style={{ marginTop: 8 }}>Sent as {state.id}. <button className="linkish" onClick={() => go("tickets")}>See your tickets</button></div>;
+  return (
+    <div className="draft-ticket stack time-fix">
+      <label>About<select value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })}>{Object.entries(draft.topics).map(([id, l]) => <option key={id} value={id}>{l as string}</option>)}</select></label>
+      <label>Title<input value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+      <label>What do you need?<textarea rows={3} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} /></label>
+      <label className="pay-choice"><input type="checkbox" checked={form.urgent} onChange={(e) => setForm({ ...form, urgent: e.target.checked })} />I cannot work until this is fixed</label>
+      {error && <div className="refusal small">{error}</div>}
+      <div className="row"><button className="btn primary" disabled={state === "sending" || !form.title.trim() || !form.text.trim()} onClick={send}>Send</button><button className="btn ghost" onClick={() => setState("dropped")}>Don't send</button></div>
+    </div>
+  );
+}
 
 export default function Chat() {
   const { users, user, setUser, go } = useApp();
@@ -63,6 +89,7 @@ export default function Chat() {
               <div>
                 <div className="who">{m.name}</div>
                 <div className="body">{m.text}</div>
+                {m.meta?.draft_ticket && <DraftTicket draft={m.meta.draft_ticket} />}
                 {m.meta && (
                   <div className="row small" style={{ marginTop: 6 }}>
                     {m.meta.citations?.length > 0 && <span className="tag rule">Source: {m.meta.citations.map((c: any) => c.clause || humanize(c.field || "")).join(", ")}</span>}

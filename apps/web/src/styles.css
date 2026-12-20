@@ -553,3 +553,4 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 .linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .heat .heat-look_here { background: #f8dfe2; } .heat .heat-strong { background: #dcefe4; } .heat .heat-fine { background: #f7efd9; }
 @media (max-width: 800px) { .engage-top { grid-template-columns: 1fr; } .theme-bars button { grid-template-columns: 110px minmax(0, 1fr) 40px; } }
+.draft-ticket { margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); width: min(420px, 100%); }

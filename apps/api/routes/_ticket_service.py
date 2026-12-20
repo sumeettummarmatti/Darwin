@@ -78,6 +78,14 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
                         "score": round(sum(scores) / len(scores), 1) if scores else None} if on_desk else None}
 
 
+def draft(k: Any, said: str) -> dict[str, Any] | None:
+    """What somebody wrote in the chat, as a ticket they can check and send. Nothing is saved here."""
+    ruled = _pack(k).evaluate({"said": " ".join("".join(c if c.isalnum() else " " for c in said.lower()).split())}).outputs
+    if not ruled["wants_new"]:
+        return None
+    return {"topic": ruled["suggested_topic"], "title": said.strip().split(". ")[0][:80], "text": said.strip()[:2000], "topics": _pack(k).tables["topics"]}
+
+
 def open_ticket(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     title, text, key = (str(body.get(f) or "").strip() for f in ("title", "text", "idempotency_key"))
     if not key or not title or not text:
