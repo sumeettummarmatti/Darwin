@@ -12,7 +12,7 @@
 // `roles` (optional): only people with at least one of these roles see the page in the menu.
 // Leave it out to show the page to everyone. The backend still checks every request.
 import type { ComponentType } from "react";
-import { Activity, BarChart3, LayoutDashboard, Zap, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, ClipboardList, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
+import { Gauge, Activity, BarChart3, LayoutDashboard, Zap, BookOpen, Briefcase, CalendarClock, Palmtree, Receipt, Stamp, Sprout, Trophy, ClipboardList, Grid3x3, Handshake, HandHeart, UserPlus, Footprints, LifeBuoy, Scale, Wallet, ChartGantt, ClipboardCheck, DoorOpen, GitBranch, KanbanSquare, Map, Megaphone, MessageSquare, MessagesSquare, Network, Route, TrendingUp, Upload, Users } from "lucide-react";
 import ApprovalChains from "./pages/ApprovalChains";
 import StateRules from "./pages/StateRules";
 import Careers from "./pages/Careers";
@@ -48,6 +48,7 @@ import Workforce from "./pages/Workforce";
 import Recruitment from "./pages/Recruitment";
 import SpeakUp from "./pages/SpeakUp";
 import FeedbackInsights from "./pages/FeedbackInsights";
+import Engagement from "./pages/Engagement";
 import Pulse from "./pages/Pulse";
 import Career from "./pages/Career";
 import TeamsPreview from "./pages/TeamsPreview";
@@ -113,6 +114,8 @@ export const MODULES: ModulePage[] = [
   // Voice
   { id: "grievance", label: "Speak up", icon: Megaphone as Icon, group: "Voice", order: 10, component: SpeakUp },
   { id: "pulse", label: "Pulse surveys", icon: Activity as Icon, group: "Voice", order: 20, component: Pulse },
+  { id: "engagement", label: "Engagement", icon: Gauge as Icon, group: "Voice", order: 25, component: Engagement,
+    roles: ["hr_head", "hr_business_partner", "reporting_manager", "dept_head"] },
   { id: "feedback-insights", label: "Feedback insights", icon: MessagesSquare as Icon, group: "Voice", order: 30, component: FeedbackInsights,
     roles: ["hr_head", "hr_business_partner"] },
 

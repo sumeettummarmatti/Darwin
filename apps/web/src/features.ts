@@ -35,6 +35,7 @@ export const FEATURES: Record<string, Feature> = {
   "exit-cases": { about: "Everyone who is leaving, and what is holding them up", words: "resignation termination settlement fnf f&f notice relieving" },
   "exit-tasks": { about: "Your team's part in each exit", words: "clearance laptop access card handover" },
   grievance: { about: "Raise a concern, with or without your name", words: "complaint complain harassment harassed harassing harass bully bullying bullied posh anonymous whistleblower grievance unsafe unfair discrimination bribe fraud threatened touched" },
+  engagement: { about: "How people feel, by theme, and what is being done", words: "engagement index score survey results theme action plan heatmap mood trend" },
   pulse: { about: "Short surveys, answered in a minute", words: "survey engagement mood poll" },
   "feedback-insights": { about: "Themes in what people are telling us", words: "sentiment trend feedback theme" },
   stories: { about: "The reports in plain sentences", words: "storyboard dashboard analytics insight narrative trend attrition headcount" },

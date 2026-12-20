@@ -68,6 +68,7 @@ function Create({ data, onDone }: { data: any; onDone: () => void }) {
   const [questions, setQuestions] = useState<string[]>([""]);
   const [frequency, setFrequency] = useState("monthly");
   const [key, setKey] = useState(`pls-${Date.now()}`);
+  const [bank] = usePoll<any>("/api/engagement", 0);
   const [msg, setMsg] = useState<string | null>(null);
   async function create() {
     const [audience_kind, audience_id] = audience.split(":");
@@ -89,8 +90,10 @@ function Create({ data, onDone }: { data: any; onDone: () => void }) {
         </select>
       </div>
       {questions.map((q, i) => (
-        <input key={i} style={input} value={q} placeholder={`Question ${i + 1} (answered 1–5)`} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? e.target.value : x)))} />
+        <input key={i} style={input} list="question-bank" value={q} placeholder={`Question ${i + 1} (answered 1–5)`} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? e.target.value : x)))} />
       ))}
+      <datalist id="question-bank">{(bank?.all_themes || []).flatMap((t: any) => t.questions.map((q: string) => <option key={q} value={q}>{t.label}</option>))}</datalist>
+      <div className="small muted">Pick a suggested question to have it count on the Engagement page. Your own questions show only in this survey.</div>
       <div className="row" style={{ gap: 6 }}>
         {questions.length < data.limits.max_questions && <button className="btn small" onClick={() => setQuestions([...questions, ""])}><Plus size={13} /> Add a question</button>}
         <span className="small muted">Up to {data.limits.max_questions} questions plus one open comment.</span>

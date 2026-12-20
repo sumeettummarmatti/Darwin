@@ -1,0 +1,85 @@
+# Engagement: what the pulse surveys add up to, and what somebody is going to do about it.
+# The scores are averages of answers people gave. AI takes no part, and no group smaller than a surveyed department or
+# company is ever shown, because a job title and a start date together can point at one person.
+# Whether a survey has enough answers to be shown is decided by the pulse pack, not here.
+pack: engagement
+version: 1
+effective_from: 2026-01-01
+owner: hr_head
+description: Themes behind the pulse questions, how a score is read, and the rules for an action plan.
+
+defaults:
+  answer: null
+  average: null
+  theme: null
+  step: null
+  owner_leads: null
+  days_to_due: null
+  status: null
+
+tables:
+  may_see: { roles: [hr_head, hr_business_partner] }
+  scale: { out_of: 5, favourable_from: 4, unfavourable_to: 2 }
+  levels: { look_here_below: 3.3, strong_from: 4 }
+  months_counted: { default: 12 }
+  statuses: { to_do: "Not started", doing: "Under way", done: "Done" }
+  limits: { furthest_due: 180 }
+  # A survey question counts towards a theme only when it is worded exactly as here. Others still show in their own survey.
+  themes:
+    workload:
+      label: "Workload"
+      questions: ["I can manage my workload in normal working hours.", "This month my workload felt manageable."]
+      steps: ["Agree as a team what will not be done this month", "Give a day off in return for weekend work", "Look at who carries the most and share it out"]
+    tools:
+      label: "Tools and support"
+      questions: ["I have the tools I need to do my job well.", "I get help quickly when something blocks me."]
+      steps: ["Ask each person for the one tool problem that costs them most time", "Agree a date with IT for the worst one"]
+    clarity:
+      label: "Clear goals"
+      questions: ["I know what is expected of me this quarter.", "I understand how my work helps the company."]
+      steps: ["Go through each person's goals with them", "Open the monthly meeting with the three things that matter most"]
+    manager:
+      label: "My manager"
+      questions: ["I get useful feedback from my manager.", "My manager cares about how I am doing."]
+      steps: ["Hold a one-to-one with each person every two weeks", "Ask each person how they like to get feedback"]
+    voice:
+      label: "Being heard"
+      questions: ["I feel comfortable raising concerns in my team.", "Something changes when people here speak up."]
+      steps: ["Tell the team one thing that changed because someone raised it", "End each meeting by asking what was not said"]
+    growth:
+      label: "Learning and growth"
+      questions: ["I am learning things that help my career.", "I can see a next step for me here."]
+      steps: ["Talk about career plans, apart from the review", "Give each person one new thing to lead"]
+    belonging:
+      label: "Pride in the company"
+      questions: ["I would recommend this company as a place to work.", "I feel part of a team that wins together."]
+      steps: ["Thank people by name for work that usually goes unseen", "Ask leavers and joiners the same question and compare"]
+
+derive:
+  - { id: EG-001, name: mood, when: "answer != None", expr: "'favourable' if answer >= lookup('scale', 'favourable_from') else 'unfavourable' if answer <= lookup('scale', 'unfavourable_to') else 'neutral'" }
+  - { id: EG-002, name: level, when: "average != None", expr: "'look_here' if average < lookup('levels', 'look_here_below') else 'strong' if average >= lookup('levels', 'strong_from') else 'fine'" }
+  - { id: EG-003, name: late, when: "status != None and days_to_due != None", expr: "status != 'done' and days_to_due < 0" }
+
+guards:
+  - { id: EG-G1, when: "theme != None", assert: "in_table('themes', theme)", error: "choose a theme from the list" }
+  - { id: EG-G2, when: "step != None", assert: "step != ''", error: "say what will be done" }
+  - { id: EG-G3, when: "owner_leads != None", assert: "owner_leads", error: "the plan needs an owner who leads a team" }
+  - { id: EG-G4, when: "step != None", assert: "days_to_due != None and days_to_due >= 0 and days_to_due <= lookup('limits', 'furthest_due')", error: "choose a date between today and six months from now" }
+  - { id: EG-G5, when: "status != None", assert: "in_table('statuses', status)", error: "choose not started, under way or done" }
+
+tests:
+  - { name: "a 4 is favourable", given: { answer: 4 }, expect: { mood: favourable } }
+  - { name: "a 3 is neither", given: { answer: 3 }, expect: { mood: neutral } }
+  - { name: "a 2 is unfavourable", given: { answer: 2 }, expect: { mood: unfavourable } }
+  - { name: "a low theme is pointed at", given: { average: 3.1 }, expect: { level: look_here } }
+  - { name: "a middling theme is not", given: { average: 3.3 }, expect: { level: fine } }
+  - { name: "a strong theme", given: { average: 4.2 }, expect: { level: strong } }
+  - { name: "a good plan", given: { theme: workload, step: "Share out on-call", owner_leads: true, days_to_due: 30 }, expect: {} }
+  - { name: "an unknown theme", given: { theme: weather }, expect_error: "from the list" }
+  - { name: "a plan with no step", given: { theme: workload, step: "", owner_leads: true, days_to_due: 30 }, expect_error: "what will be done" }
+  - { name: "an owner with no team", given: { theme: workload, step: "x", owner_leads: false, days_to_due: 30 }, expect_error: "leads a team" }
+  - { name: "a date in the past", given: { theme: workload, step: "x", owner_leads: true, days_to_due: -1 }, expect_error: "six months" }
+  - { name: "no date", given: { theme: workload, step: "x", owner_leads: true }, expect_error: "six months" }
+  - { name: "late after the day", given: { status: doing, days_to_due: -1 }, expect: { late: true } }
+  - { name: "done is never late", given: { status: done, days_to_due: -9 }, expect: { late: false } }
+  - { name: "a status nobody wrote", given: { status: maybe }, expect_error: "under way" }

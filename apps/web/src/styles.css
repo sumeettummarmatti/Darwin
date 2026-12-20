@@ -543,3 +543,13 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 .journey-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 .journey-card { display: grid; gap: 6px; align-content: start; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md, 10px); padding: 52px 16px 16px; background-image: linear-gradient(#dfeaf2, #dfeaf2); background-size: 100% 38px; background-repeat: no-repeat; cursor: pointer; }
 .journey-card.life { background-image: linear-gradient(#f3e8d3, #f3e8d3); } .journey-card span { font-size: 13px; color: var(--muted); } .journey-card[aria-pressed="true"] { outline: 2px solid var(--ink); }
+.engage-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; } .engage-index { font-size: 48px; font-weight: 700; line-height: 1.1; }
+.engage-trend { margin: 0; } .engage-trend svg { width: 100%; max-width: 460px; } .engage-trend text { font-size: 10px; fill: var(--muted); }
+.mood { display: grid; gap: 2px; font-size: 13px; } .mood.favourable svg { color: #2e7d5b; } .mood.neutral svg { color: #8a6d1f; } .mood.unfavourable svg { color: #b3404f; }
+.mood-split { grid-column: 1 / -1; display: grid; gap: 4px; } .mood-split > div { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; }
+.mood-split i.favourable { background: #2e7d5b; } .mood-split i.neutral { background: #dcbf73; } .mood-split i.unfavourable { background: #b3404f; }
+.engage-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); } .engage-step { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.theme-bars { display: grid; gap: 4px; } .theme-bars button { display: grid; grid-template-columns: 170px minmax(0, 1fr) 44px; gap: 12px; align-items: center; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 7px 4px; cursor: pointer; border-radius: 6px; } .theme-bars button:hover { background: var(--paper); } .theme-bars .leave-bar { margin: 0; }
+.linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.heat .heat-look_here { background: #f8dfe2; } .heat .heat-strong { background: #dcefe4; } .heat .heat-fine { background: #f7efd9; }
+@media (max-width: 800px) { .engage-top { grid-template-columns: 1fr; } .theme-bars button { grid-template-columns: 110px minmax(0, 1fr) 40px; } }
