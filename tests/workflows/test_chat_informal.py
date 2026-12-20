@@ -27,7 +27,7 @@ def test_the_words_of_a_possible_complaint_are_not_logged(kernel):
 
 
 def test_the_person_chooses_who_gets_their_own_words(kernel):
-    reply = intents.handle(kernel, "USR-3310", COMPLAINTS[0], send_to="posh.complaint")
+    reply = intents.handle(kernel, "USR-3310", COMPLAINTS[0], send_to="posh.complaint", anonymous=False)
     item = kernel.queue.get(reply["queue_id"])
     assert item["approver_roles"] == ["posh_committee"] and item["packet"]["matter_text"] == COMPLAINTS[0]
     with pytest.raises(ValueError):
@@ -48,7 +48,7 @@ def test_a_clear_guess_is_answered_from_the_persons_own_record(kernel):
 
 
 def test_a_complaint_by_its_wording_cannot_be_sent_to_the_policy_answers(kernel):
-    reply = intents.handle(kernel, "USR-3310", "my manager harassed me", send_to="helpdesk.answer")
+    reply = intents.handle(kernel, "USR-3310", "my manager harassed me", send_to="helpdesk.answer", anonymous=False)
     assert reply["intent"] == "route_only" and reply["queue_id"]
 
 
@@ -78,3 +78,18 @@ def test_the_scored_messages_are_not_among_the_examples(kernel):
     scored = {t for texts in yaml.safe_load((ROOT / "bench" / "chat_messages.yaml").read_text()).values() for t in texts}
     examples = kernel.registry.pack("understanding", kernel.clock.today()).tables["examples"]
     assert not scored & {t for texts in examples.values() for t in texts}
+
+
+@pytest.mark.parametrize("text", ["my manager harassed me", "my manager has been bullying me"])
+def test_before_a_harassment_or_bullying_complaint_is_sent_the_person_chooses_about_their_name(kernel, text):
+    before = counts(kernel)
+    asked = intents.handle(kernel, "USR-3310", text)
+    assert asked["intent"] == "private.name" and counts(kernel) == before
+    anonymous = next(c for c in asked["choices"] if c.get("anonymous") is True)
+    sent = intents.handle(kernel, "USR-3310", text, send_to=anonymous["send_to"], anonymous=True)
+    item = kernel.queue.get(sent["queue_id"])
+    assert item["packet"]["reported_by"] is None and item["packet"]["anonymous"] and "cannot contact you" in sent["reply"]
+
+
+def test_fraud_is_sent_without_the_name_question(kernel):
+    assert intents.handle(kernel, "USR-3310", "my manager asked a vendor for a bribe")["queue_id"]

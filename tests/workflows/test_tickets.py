@@ -79,7 +79,7 @@ def test_the_chat_drafts_a_ticket_and_saves_nothing(kernel):
 def test_a_private_matter_never_becomes_a_draft(kernel):
     from core.intents import handle
     import apps.api.routes.chat_answers_daily  # noqa: F401
-    said = handle(kernel, "USR-3310", "Raise a ticket, I was harassed by a colleague")
+    said = handle(kernel, "USR-3310", "Raise a ticket, I was harassed by a colleague", anonymous=False)
     assert "draft_ticket" not in said and said["queue_id"]
 
 

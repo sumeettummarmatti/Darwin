@@ -146,7 +146,7 @@ def test_speak_up_is_explained_and_linked(kernel):
     ("Where is my F&F? My manager has been bullying me", None),
     ("I want to complain anonymously about a bribe", None)])
 def test_sensitive_wording_is_still_only_routed(kernel, text, role):
-    r = intents.handle(kernel, RAHUL, text)
+    r = intents.handle(kernel, RAHUL, text, anonymous=False)
     assert r["intent"] == "route_only" and "link" not in r
     item = kernel.queue.get(r["queue_id"])
     assert item["kind"] == "route_only" and item["packet"]["matter_text"] == text

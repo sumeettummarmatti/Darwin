@@ -27,7 +27,7 @@ def test_chat_intents(client, login_as):
     r = client.post("/api/intent", json={"user_id": "USR-3310", "text": "How many casual leaves do I have?"}).json()
     assert "casual" in r["reply"] and r["tier"] == 0
     login_as("USR-2207")
-    r = client.post("/api/intent", json={"user_id": "USR-2207", "text": "I have been harassed by a colleague"}).json()
+    r = client.post("/api/intent", json={"user_id": "USR-2207", "text": "I have been harassed by a colleague", "anonymous": False}).json()
     assert r["intent"] == "route_only"
     login_as("USR-101")
     redacted = client.get("/api/queue", params={"user_id": "USR-101"}).json()

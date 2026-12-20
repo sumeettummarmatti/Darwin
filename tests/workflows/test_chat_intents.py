@@ -24,7 +24,7 @@ def test_joining_status_before_and_after_onboarding_starts(kernel):
 
 
 def test_a_complaint_mentioning_my_manager_is_still_routed(kernel):
-    r = intents.handle(kernel, "USR-3310", "my manager has been bullying me")
+    r = intents.handle(kernel, "USR-3310", "my manager has been bullying me", anonymous=False)
     assert r["intent"] == "route_only" and r.get("queue_id")
 
 
