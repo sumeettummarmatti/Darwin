@@ -174,12 +174,9 @@ export default function App() {
             <button className="top-icon" aria-label="All apps" title="All apps" onClick={() => go("apps")}><LayoutGrid size={20} /></button>
             <Finder pages={nav} go={go} />
             <span className="grow" />
-            <button className="top-icon" aria-label={`Approvals, ${mine} waiting`} title="Approvals" onClick={() => go("inbox")}><Bell size={20} />{mine > 0 && <span className="count">{mine}</span>}</button>
-            <button className="top-me" title={`Signed in as ${user.name}`} onClick={() => go(current.user.person_id && access("people").allowed ? `people/${current.user.person_id}` : "home")}><i aria-hidden>{user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</i><span><b>{user.name}</b><span>{user.title}</span></span></button>
-            <select className="language" aria-label={t("Language")} title={t("Language")} value={language} onChange={(e) => chooseLanguage(e.target.value)}>{Object.entries(LANGUAGES).map(([id, name]) => <option key={id} value={id} lang={id}>{name}</option>)}</select>
-            <button className="top-icon" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={18} /></button>
-          </header>
-          <div className="demo-bar"><b>Demo controls</b>
+            <details className="demo-dock" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as any)) e.currentTarget.open = false; }}>
+              <summary title="For the demo only: switch user, move the date, start again"><Clock3 size={15} aria-hidden /> Demo</summary>
+              <div className="demo-panel"><b>Demo controls</b>
             {current.demo_switch && (
               <label className="row small" style={{ gap: 8 }} title="For the demo only: sign in as another fictional person without a password">
                 <span>Switch user</span>
@@ -188,12 +185,17 @@ export default function App() {
                 </select>
               </label>
             )}
-            <span className="grow" />
             <span className="clock"><Clock3 size={15} /> {fmtTime(boot.clock)}</span>
             <button className="btn small" onClick={() => advance(1)}>+1 day</button>
             <button className="btn small" onClick={() => advance(30)}>+30 days</button>
             <button className="btn small ghost" onClick={reset} title="Start the demo again from scratch, including any rules or workflows made live on screen"><RotateCcw size={14} /> Reset</button>
           </div>
+            </details>
+            <button className="top-icon" aria-label={`Approvals, ${mine} waiting`} title="Approvals" onClick={() => go("inbox")}><Bell size={20} />{mine > 0 && <span className="count">{mine}</span>}</button>
+            <button className="top-me" title={`Signed in as ${user.name}`} onClick={() => go(current.user.person_id && access("people").allowed ? `people/${current.user.person_id}` : "home")}><i aria-hidden>{user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</i><span><b>{user.name}</b><span>{user.title}</span></span></button>
+            <select className="language" aria-label={t("Language")} title={t("Language")} value={language} onChange={(e) => chooseLanguage(e.target.value)}>{Object.entries(LANGUAGES).map(([id, name]) => <option key={id} value={id} lang={id}>{name}</option>)}</select>
+            <button className="top-icon" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={18} /></button>
+          </header>
           <div className="beside">
           {!refused && <SectionPanel page={page} arg={arg} nav={nav} user={user} go={go} />}
           <main className="content">

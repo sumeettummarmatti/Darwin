@@ -18,7 +18,7 @@ export default function AllApps({ pages }: { pages: Page[] }) {
       {!shown.length && <div className="empty">No app matches that. Try another word, or ask Pip.</div>}
       {Object.keys(TITLES).map((group) => { const items = shown.filter((p) => p.group === group); return items.length > 0 && (
         <section key={group} className="app-group"><h2>{TITLES[group]}</h2><div className="app-grid">{items.map((p) => (
-          <button key={p.id} className={`app-tile tint-${group.toLowerCase()}`} title={FEATURES[p.id]?.about} onClick={() => go(p.id)}><i><p.icon size={26} /></i><span>{p.label}</span></button>))}</div></section>); })}
+          <button key={p.id} className={`app-tile tint-${group.toLowerCase()}`} title={FEATURES[p.id]?.about} onClick={() => go(p.id)}><i><p.icon size={50} strokeWidth={1.5} aria-hidden /></i><span>{p.label}</span></button>))}</div></section>); })}
     </>
   );
 }
