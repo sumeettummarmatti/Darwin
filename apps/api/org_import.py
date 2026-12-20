@@ -41,7 +41,7 @@ COLUMNS: list[tuple[str, str, bool, str]] = [
     ("manager_id", "Manager's employee ID", False, "empty only for the person at the top"),
     ("date_of_joining", "Date of joining", True, "YYYY-MM-DD or DD/MM/YYYY"),
     ("work_email", "Work email", False, ""),
-    ("employment_type", "Employment type", False, "permanent, contract or intern"),
+    ("employment_type", "Employment type", False, "permanent, fixed_term, contract or intern"),
     ("status", "Status", False, "active or pre_joining"),
 ]
 LABEL = {key: label for key, label, _req, _hint in COLUMNS}

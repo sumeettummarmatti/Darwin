@@ -1,0 +1,143 @@
+# v2: fixed_term is a type of its own, because gratuity treats it differently.
+# Organisation: grade → band, and who may see which part of a person's profile.
+#
+# Visibility levels:
+#   full    shown
+#   masked  on file but hidden; the viewer may reveal it by stating a purpose and a reason.
+#           The vault then checks the purpose against the field's DPDP tags (policies/dpdp.v2.yaml)
+#           and the reveal is written to the history log and the person's own record.
+#   hidden  not shown at all
+#
+# Personal identifiers (PAN, UAN, bank account, date of birth, personal contact) are never
+# shown in full by default, to anyone, including HR: DPDP purpose limitation means every raw
+# read states a purpose. Managers do not see them at all.
+#
+# `relation` is the viewer's relation to the person: self | manager (anywhere above them in the
+# reporting line) | other. A viewer with several roles gets the most open level any role allows.
+pack: org
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: Grade bands and role-based profile visibility (DPDP masking) for the people directory.
+
+defaults:
+  grade: null
+  field: null
+  role: ''
+  relation: other
+
+tables:
+  grade_band:
+    L1: Associate
+    L2: Associate
+    L3: Professional
+    L4: Professional
+    L5: Lead
+    L6: Manager
+    L7: Leadership
+    L8: Leadership
+
+  # What the people importer accepts.
+  importable_status: { active: true, pre_joining: true }
+  employment_types: { permanent: true, fixed_term: true, contract: true, intern: true }
+
+  # Which group each profile field belongs to. Anything not listed is ordinary job information.
+  field_group:
+    pan: id_number
+    uan: id_number
+    date_of_birth: id_number
+    bank_account: bank
+    phone: contact
+    personal_email: contact
+    basic_monthly: pay
+    leave_balance: leave
+    history: history
+    documents: documents
+
+  # What a person sees on their own profile.
+  self_view:
+    id_number: masked
+    bank: masked
+    contact: masked
+    pay: full
+    leave: full
+    history: full
+    documents: full
+
+  # What a manager sees for anyone in their reporting line (on top of their role).
+  line_manager_view:
+    leave: full
+    history: full
+    documents: full
+
+  # "role|group": level. Unlisted pairs are hidden.
+  role_view:
+    "hr_head|id_number": masked
+    "hr_head|bank": masked
+    "hr_head|contact": masked
+    "hr_head|pay": full
+    "hr_head|leave": full
+    "hr_head|history": full
+    "hr_head|documents": full
+    "hr_business_partner|id_number": masked
+    "hr_business_partner|bank": masked
+    "hr_business_partner|contact": masked
+    "hr_business_partner|pay": full
+    "hr_business_partner|leave": full
+    "hr_business_partner|history": full
+    "hr_business_partner|documents": full
+    "hr_ops|id_number": masked
+    "hr_ops|bank": masked
+    "hr_ops|contact": masked
+    "hr_ops|pay": full
+    "hr_ops|leave": full
+    "hr_ops|history": full
+    "hr_ops|documents": full
+    "finance_controller|bank": masked
+    "finance_controller|id_number": masked
+    "finance_controller|pay": full
+    "dpo|id_number": masked
+    "dpo|bank": masked
+    "dpo|contact": masked
+    "dpo|history": full
+
+derive:
+  - id: ORG-001
+    name: band
+    when: "grade != None"
+    expr: "lookup('grade_band', grade, None)"
+  - id: ORG-002
+    name: field_group
+    when: "field != None"
+    expr: "lookup('field_group', field, 'job')"
+  - id: ORG-003
+    name: role_level
+    when: "field != None"
+    expr: "lookup('role_view', role + '|' + field_group, 'hidden')"
+  - id: ORG-004
+    name: line_level
+    when: "field != None"
+    expr: "lookup('line_manager_view', field_group, 'hidden') if relation == 'manager' else 'hidden'"
+  - id: ORG-005
+    name: visibility
+    when: "field != None"
+    expr: "'full' if field_group == 'job' else (lookup('self_view', field_group, 'hidden') if relation == 'self' else ('full' if 'full' in [role_level, line_level] else ('masked' if 'masked' in [role_level, line_level] else 'hidden')))"
+  - id: ORG-006
+    name: revealable
+    when: "field != None"
+    expr: "visibility == 'masked'"
+
+tests:
+  - { given: { grade: L5 }, expect: { band: Lead } }
+  - { given: { grade: L9 }, expect: { band: null }, name: "an unknown grade has no band (the importer rejects it)" }
+  - { given: { role: reporting_manager, field: pan, relation: manager }, expect: { visibility: hidden }, name: "a manager never sees a report's PAN" }
+  - { given: { role: reporting_manager, field: bank_account, relation: manager }, expect: { visibility: hidden }, name: "a manager never sees bank details" }
+  - { given: { role: reporting_manager, field: leave_balance, relation: manager }, expect: { visibility: full }, name: "a manager sees a report's leave balance" }
+  - { given: { role: reporting_manager, field: leave_balance, relation: other }, expect: { visibility: hidden }, name: "but not someone outside their line" }
+  - { given: { role: hr_business_partner, field: bank_account }, expect: { visibility: masked, revealable: true }, name: "HR sees bank details masked" }
+  - { given: { role: hr_head, field: pan }, expect: { visibility: masked }, name: "even the HR head reveals a PAN only with a purpose" }
+  - { given: { role: finance_controller, field: phone }, expect: { visibility: hidden } }
+  - { given: { role: employee, field: pan, relation: self }, expect: { visibility: masked, revealable: true }, name: "you can reveal your own PAN" }
+  - { given: { role: employee, field: basic_monthly, relation: other }, expect: { visibility: hidden }, name: "colleagues don't see each other's pay" }
+  - { given: { role: employee, field: role_title, relation: other }, expect: { visibility: full, revealable: false }, name: "job information is open to everyone signed in" }
+  - { given: { role: dpo, field: history }, expect: { visibility: full } }
