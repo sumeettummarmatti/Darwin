@@ -103,3 +103,22 @@ def test_the_new_reports_add_up_and_keep_small_groups_and_ticket_words_out(kerne
 def test_the_thanks_report_never_opens_to_people(kernel):
     with pytest.raises(reports.ReportError, match="by group only"):
         reports.drill(kernel, _user(kernel, DEEPA), {"report": "thanks", "group_by": "department"}, "ENG")
+
+
+def test_pay_reports_are_for_the_payroll_desk(kernel):
+    assert reports.run(kernel, _user(kernel, DEEPA), {"report": "pay_months"})
+    with pytest.raises(reports.ReportError, match="This report is for"):
+        reports.run(kernel, _user(kernel, SAMEER), {"report": "pay_cost", "group_by": "department"})
+    assert "pay_cost" not in reports.allowed(kernel, _user(kernel, SAMEER))["reports"]
+    assert "ready:pay" not in [c["id"] for c in svc.page(kernel, _user(kernel, SAMEER))["ready_made"]]
+
+
+def test_a_small_groups_pay_is_hidden_and_so_is_the_total(kernel, monkeypatch):
+    monkeypatch.setattr(reports, "_signed_pay", lambda *a: [("2026-11", [{"department": d, "gross": 100, "unpaid_days": 0} for d in ["ENG"] * 6 + ["LEGAL"] * 2])])
+    result = reports.run(kernel, _user(kernel, DEEPA), {"report": "pay_cost", "group_by": "department"})
+    assert [r["gross"] for r in result["rows"]] == [600, reports.TOO_FEW] and result["total"] is None
+
+
+def test_hiring_counts_match_the_pipeline(kernel):
+    stages, jobs = (reports.run(kernel, _user(kernel, DEEPA), {"report": r}) for r in ("hiring_stages", "applicants"))
+    assert stages["total"]["people"] == jobs["total"]["people"] == sum(r["people"] for r in stages["rows"])

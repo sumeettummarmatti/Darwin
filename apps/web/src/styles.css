@@ -463,7 +463,7 @@ table.t th.num { text-align: right; }
 
 /* ── stories ───────────────────────────────────────────────────────────── */
 .story-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; } .story-cards h2 { margin: 0; font-size: 18px; } .story-answer { font-size: 16px; line-height: 1.5; margin: 10px 0 16px; } @media (max-width: 760px) { .story-cards { grid-template-columns: minmax(0, 1fr); } }
-.story-bars { display: grid; gap: 7px; } .story-bars > div { display: grid; grid-template-columns: 120px 1fr 48px; gap: 10px; align-items: center; font-size: 13px; } .story-bars i { height: 14px; background: #eef0f5; border-radius: 4px; overflow: hidden; } .story-bars b { display: block; height: 100%; background: var(--agent); border-radius: 4px; } .story-bars b.less { background: var(--seal); } .story-bars .num { text-align: right; font-variant-numeric: tabular-nums; }
+.story-bars { display: grid; gap: 7px; } .story-bars > div { display: grid; grid-template-columns: 120px 1fr minmax(48px, max-content); gap: 10px; align-items: center; font-size: 13px; } .story-bars i { height: 14px; background: #eef0f5; border-radius: 4px; overflow: hidden; } .story-bars b { display: block; height: 100%; background: var(--agent); border-radius: 4px; } .story-bars b.less { background: var(--seal); } .story-bars .num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ── top bar and demo controls ─────────────────────────────────────────── */
 .topbar { gap: 14px; padding-top: 12px; padding-bottom: 12px; } .topbar .finder { flex: 0 1 520px; width: auto; } .topbar .finder input { width: 100%; }

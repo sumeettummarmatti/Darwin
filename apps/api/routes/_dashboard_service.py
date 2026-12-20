@@ -103,9 +103,10 @@ def send_due(k: Any) -> int:
     return made
 
 
-def _ready_made(k: Any) -> dict[str, dict[str, Any]]:
+def _ready_made(k: Any, user: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """The dashboards that come with the product, by the id that opens them."""
-    return {f"ready:{i}": {**r, "specs": [{"report": report, "group_by": by, "filters": {}} for report, by in r["charts"]]} for i, r in _pack(k).tables["ready_made"].items()}
+    return {f"ready:{i}": {**r, "specs": [{"report": report, "group_by": by, "filters": {}} for report, by in r["charts"]]} for i, r in _pack(k).tables["ready_made"].items()
+            if any(reports.may_open(k, user, report) for report, _ in r["charts"])}
 
 
 def page(k: Any, user: dict[str, Any], open_id: str | None = None) -> dict[str, Any]:
@@ -114,7 +115,7 @@ def page(k: Any, user: dict[str, Any], open_id: str | None = None) -> dict[str, 
     rows = k.store.query("SELECT * FROM dashboards WHERE removed=0 AND (user_id=? OR shared=1) ORDER BY user_id!=?, name", (user["id"], user["id"]))
     row = next((r for r in rows if r["id"] == open_id), rows[0] if rows else None)
     tables, shown = _pack(k).tables, None
-    ready = _ready_made(k)
+    ready = _ready_made(k, user)
     if open_id in ready:
         one = ready[open_id]
         shown = {"id": open_id, "name": one["title"], "by_name": "", "ready_made": True, "mine": False, "shared": False, "send": None, "specs": one["specs"],

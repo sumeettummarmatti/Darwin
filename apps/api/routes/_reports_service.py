@@ -20,6 +20,8 @@ from typing import Any
 
 from apps.api.auth import role_label
 from apps.api.routes import _org_dimensions as org
+from apps.api.routes import _payroll_service as payroll
+from apps.api.routes import _recruitment_service as recruitment
 from apps.api.routes import _ticket_service as tickets
 from apps.api.routes import _together_service as together
 from core import metrics
@@ -101,13 +103,19 @@ def people(k: Any, user: dict[str, Any], filters: dict[str, Any]) -> list[dict[s
     return out
 
 
+def may_open(k: Any, user: dict[str, Any], report: str) -> bool:
+    """Some reports are for fewer people than the Reports screen itself."""
+    roles = pack(k).tables["only_for"].get(report)
+    return roles is None or bool(set(roles) & set(user.get("roles") or []))
+
+
 def allowed(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     """The allow-list a spec is checked against: the pack's catalogue plus the codes that exist in view."""
     in_view = [_person_row(p) for p in org.employees(k) if org.in_scope(p, user)]
     values = {dim: sorted({r[dim] for r in in_view if r[dim]}) for dim in LIST_FILTERS}
     labels = {dim: {v: org.label_of(dim, v) for v in vals} for dim, vals in values.items()}
     reports = {name: {"title": e["title"], "dimensions": list(e["dimensions"]), "filters": list(e["filters"])}
-               for name, e in pack(k).tables["reports"].items()}
+               for name, e in pack(k).tables["reports"].items() if may_open(k, user, name)}
     return {"reports": reports, "values": values, "labels": labels, "today": k.clock.today()}
 
 
@@ -124,6 +132,10 @@ def _period(k: Any, filters: dict[str, Any], ahead_days: int = 0) -> tuple[str, 
 def run(k: Any, user: dict[str, Any], raw_spec: Any) -> dict[str, Any]:
     """Check a spec, then compute the report. Returns columns, rows and how each row drills down."""
     a = require_view(k, user)
+    asked = raw_spec.get("report") if isinstance(raw_spec, dict) else None
+    if isinstance(asked, str) and not may_open(k, user, asked):
+        roles = pack(k).tables["only_for"][asked]
+        raise ReportError(f"This report is for {', '.join(role_label(r) for r in roles)}.", 403, {"pack": a["pack"], "needs_roles": roles})
     spec, problems = check_spec(raw_spec, allowed(k, user))
     if spec is None:
         raise ReportError("This report spec isn't allowed: " + "; ".join(problems), 422, {"problems": problems})
@@ -439,10 +451,70 @@ def _thanks(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any
             "total": {"label": "All", "thanks": TOO_FEW if hidden else len(given)}, "note": "Public thanks in the company feed, by who received them."}
 
 
+def _hiring_stages(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    boards = [recruitment.pipeline(k, j["id"]) for j in _jobs(k)]
+    counts: dict[str, int] = defaultdict(int)
+    for board in boards:
+        for column in board["columns"]:
+            counts[column["label"]] += len(column["cards"])
+    rows = [{"group": label, "label": label, "people": n} for label, n in counts.items() if n]
+    return {"columns": [["label", "Stage"], ["people", "Applicants"]], "chart": "people", "rows": rows,
+            "total": {"label": "Total", "people": sum(counts.values())}, "note": "Everyone who applied to a job that has been published."}
+
+
+def _jobs(k: Any) -> list[dict[str, Any]]:
+    recruitment.ensure_tables(k)
+    return k.store.query("SELECT DISTINCT job_id AS id FROM recruitment_applications WHERE run_id IS NOT NULL ORDER BY job_id")
+
+
+def _applicants(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    boards = [recruitment.pipeline(k, j["id"]) for j in _jobs(k)]
+    rows = sorted(({"group": b["job"]["job_id"], "label": b["job"]["title"], "people": b["total"]} for b in boards), key=lambda r: -r["people"])
+    return {"columns": [["label", "Job"], ["people", "Applicants"]], "chart": "people", "rows": rows,
+            "total": {"label": "Total", "people": sum(r["people"] for r in rows)}, "note": "All applications so far, whatever happened next."}
+
+
+def _signed_pay(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[tuple[str, list[dict[str, Any]]]]:
+    """Months Finance has signed, newest first, with the pay lines of the people this reader may see."""
+    seen = {p["person_id"]: p for p in people(k, user, spec["filters"])}
+    return [(r["month"], [{**seen[line["person_id"]], **line} for line in r["lines"] if line["person_id"] in seen]) for r in payroll.runs(k) if r["state"] == "signed"]
+
+
+def _by_group(k: Any, user: dict[str, Any], spec: dict[str, Any], field: str, title: str, unit: str) -> dict[str, Any]:
+    signed, dim = _signed_pay(k, user, spec), spec["group_by"]
+    month, lines = signed[0] if signed else (None, [])
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for line in lines:
+        groups[line[dim]].append(line)
+    rows = [{"group": g, "label": _group_label(spec, g), "people": len(ls), field: round(sum(line[field] for line in ls), 1)} if _show_number(k, spec["report"], len(ls))
+            else {"group": g, "label": _group_label(spec, g), "people": None, field: TOO_FEW, "suppressed": True} for g, ls in groups.items()]
+    hidden = any(r.get("suppressed") for r in rows)       # a total beside one hidden group would give that group away
+    return {"columns": [["label", _dim_title(dim)], ["people", "People"], [field, title]], "chart": field,
+            "rows": sorted(rows, key=lambda r: (bool(r.get("suppressed")), -(r[field] if not r.get("suppressed") else 0))),
+            "total": None if hidden else {"label": "Total", "people": len(lines), field: round(sum(line[field] for line in lines), 1)},
+            "note": f"{unit} {_month_label(month)}, as signed by Finance." if month else "No month has been signed yet."}
+
+
+def _pay_cost(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    return _by_group(k, user, spec, "gross", "Pay before deductions (₹)", "Pay for")
+
+
+def _unpaid_days(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    return _by_group(k, user, spec, "unpaid_days", "Unpaid days", "Days nobody was paid for in")
+
+
+def _pay_months(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    rows = [{"group": month, "label": _month_label(month), "people": len(lines), "gross": round(sum(x["gross"] for x in lines)), "net": round(sum(x["net"] for x in lines))}
+            for month, lines in reversed(_signed_pay(k, user, spec)) if _show_number(k, "pay_cost", len(lines))]
+    return {"columns": [["label", "Month"], ["people", "People"], ["gross", "Before deductions (₹)"], ["net", "Take-home (₹)"]], "chart": "gross", "rows": rows,
+            "total": None, "note": "Months signed by Finance." if rows else "No month to show yet."}
+
+
 REPORTS = {"headcount": _headcount, "movements": _movements, "attrition": _attrition, "leave_usage": _leave_usage,
            "exit_fnf": _exit_fnf, "onboarding_time": _onboarding_time, "open_approvals": _open_approvals,
            "automation_cost": _automation_cost, "length_of_service": _length_of_service, "helpdesk": _helpdesk,
-           "helpdesk_in_time": _helpdesk_in_time, "thanks": _thanks}
+           "helpdesk_in_time": _helpdesk_in_time, "thanks": _thanks, "hiring_stages": _hiring_stages, "applicants": _applicants,
+           "pay_cost": _pay_cost, "pay_months": _pay_months, "unpaid_days": _unpaid_days}
 
 
 def _dim_title(dim: str | None) -> str:
@@ -577,10 +649,16 @@ def _drill_thanks(k, user, spec, group):
     raise ReportError("Thanks are counted by group only. Who was thanked stays in the company feed.", 403)
 
 
+def _drill_on_its_page(k, user, spec, group):
+    page = "Hiring pipeline" if spec["report"] in ("hiring_stages", "applicants") else "Pay"
+    raise ReportError(f"This report shows totals. The people behind them are on the {page} page, for those who may see them there.", 403)
+
+
 DRILLS = {"headcount": _drill_headcount, "movements": _drill_movements, "attrition": _drill_attrition, "leave_usage": _drill_leave,
           "exit_fnf": _drill_fnf, "onboarding_time": _drill_onboarding, "open_approvals": _drill_approvals,
           "automation_cost": _drill_automation, "length_of_service": _drill_service, "helpdesk": _drill_helpdesk,
-          "helpdesk_in_time": _drill_helpdesk, "thanks": _drill_thanks}
+          "helpdesk_in_time": _drill_helpdesk, "thanks": _drill_thanks, **{r: _drill_on_its_page for r in
+          ("hiring_stages", "applicants", "pay_cost", "pay_months", "unpaid_days")}}
 
 
 # ── CSV ─────────────────────────────────────────────────────────────────────────
