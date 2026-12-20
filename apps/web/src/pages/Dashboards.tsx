@@ -22,8 +22,17 @@ export default function Dashboards() {
   const received = data.received.find((r: any) => r.id === copy);
   const change = async (body: any) => { try { await api.post(`/api/dashboards/${d.id}`, body); if (body.what === "delete") setOpen(""); reload(); return true; } catch (e: any) { toast(e.message); return false; } };
   const make = async () => { try { const r = await api.post<any>("/api/dashboards", { name }); setName(null); setCopy(""); setOpen(r.open.id); setPanel("add"); reload(); } catch (e: any) { toast(e.message); } };
+  // A copy holds the same questions, so it can be changed, shared and sent like any other.
+  const copyOver = async (from: any) => {
+    try {
+      const r = await api.post<any>("/api/dashboards", { name: `${from.name} (mine)` });
+      for (const spec of from.specs) await api.post(`/api/dashboards/${r.open.id}`, { what: "add", spec });
+      setOpen(r.open.id); reload(); toast("Copied. You can change this one.");
+    } catch (e: any) { toast(e.message); }
+  };
   return <>
-    <div className="page-head"><h1>{say("My dashboards")}</h1><p>Your charts on one page. Whoever you share with sees only the people and departments they look after.</p></div>
+    <div className="page-head"><h1>{say("My dashboards")}</h1><p>Open a ready-made one, or put your own charts on one page. Whoever you share with sees only the people and departments they look after.</p></div>
+    {!open && !received ? <Gallery data={data} open={setOpen} /> : <button className="btn small ghost" style={{ marginBottom: 12 }} onClick={() => { setOpen(""); setCopy(""); }}>All dashboards</button>}
     <div className="split handbook">
       <section className="panel"><nav aria-label="Dashboards">
         {data.dashboards.map((x: any) => <button key={x.id} className={!received && d?.id === x.id ? "active" : ""} aria-current={!received && d?.id === x.id} onClick={() => { setOpen(x.id); setCopy(""); setPanel(""); }}><span>{x.name}{!x.mine && <span className="small muted"> from {x.by_name}</span>}</span></button>)}
@@ -34,12 +43,18 @@ export default function Dashboards() {
       <div className="stack" style={{ gap: 16 }}>
         {received ? <><div><h2 style={{ margin: 0 }}>{received.name}</h2><p className="small muted" style={{ margin: "4px 0 0" }}>Sent by {received.by_name} for {nice(received.due_on)}. The numbers are from {nice(received.at)}.</p></div><Charts charts={received.charts} /></>
           : !d ? <div className="empty">No dashboards yet. Make one and add your first chart.</div> : <>
-            <div className="row"><div><h2 style={{ margin: 0 }}>{d.name}</h2><span className="small muted">{d.mine ? d.shared ? "Shared with everyone who may open reports" : "Only you see this" : `Made by ${d.by_name}`}{d.send && `. Sent ${d.send.every === "week" ? `every ${data.weekdays[d.send.day]}` : `on day ${d.send.day} of every month`}, next ${nice(d.send.next_on)}`}</span></div><span className="spacer" />
+            <div className="row"><div><h2 style={{ margin: 0 }}>{d.name}</h2><span className="small muted">{d.ready_made ? "Ready-made. It shows the people and departments you look after" : d.mine ? d.shared ? "Shared with everyone who may open reports" : "Only you see this" : `Made by ${d.by_name}`}{d.send && `. Sent ${d.send.every === "week" ? `every ${data.weekdays[d.send.day]}` : `on day ${d.send.day} of every month`}, next ${nice(d.send.next_on)}`}</span></div><span className="spacer" />
+              {d.ready_made && <button className="btn small" onClick={() => copyOver(d)}>Make my own copy</button>}
               {d.mine && <><button className="btn small" aria-expanded={panel === "add"} onClick={() => setPanel(panel === "add" ? "" : "add")}>Add a chart</button><button className="btn small" aria-expanded={panel === "send"} onClick={() => setPanel(panel === "send" ? "" : "send")}>Send regularly</button><button className="btn small" onClick={() => change({ what: "share", on: !d.shared })}>{d.shared ? "Stop sharing" : "Share"}</button><button className="btn small ghost" onClick={() => change({ what: "delete" })}>Delete</button></>}</div>
             {d.mine && panel === "add" && <AddChart data={data} change={change} />}
             {d.mine && panel === "send" && <Send key={d.id} data={data} d={d} change={change} done={() => setPanel("")} />}
             {d.charts.length ? <Charts charts={d.charts} remove={d.mine ? (chart) => change({ what: "remove", chart }) : undefined} /> : <div className="empty">No charts here yet.</div>}</>}
       </div></div></>;
+}
+
+function Gallery({ data, open }: { data: any; open: (id: string) => void }) {
+  return <section style={{ marginBottom: 20 }}><h2 style={{ margin: "0 0 10px" }}>Ready-made</h2><div className="journey-cards">{data.ready_made.map((r: any) =>
+    <button key={r.id} className="journey-card" onClick={() => open(r.id)}><b>{r.title}</b><span>{r.about}</span><span className="small">{r.charts} charts</span></button>)}</div><h2 style={{ margin: "22px 0 0" }}>Yours and shared with you</h2></section>;
 }
 
 function Charts({ charts, remove }: { charts: any[]; remove?: (n: number) => void }) {

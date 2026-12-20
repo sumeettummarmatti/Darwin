@@ -20,6 +20,8 @@ from typing import Any
 
 from apps.api.auth import role_label
 from apps.api.routes import _org_dimensions as org
+from apps.api.routes import _ticket_service as tickets
+from apps.api.routes import _together_service as together
 from core import metrics
 from core.clock import new_id, parse_ts
 from core.db import dumps, loads
@@ -371,9 +373,76 @@ def _automation_cost(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict
             "note": "Measured from workflow runs (the same numbers as the Overview page)."}
 
 
+def _service_rows(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    today, rules = date.fromisoformat(k.clock.today()), pack(k)
+    return [{**p, "band": rules.evaluate({"years": (today - date.fromisoformat(p["joined"])).days / 365.25}).outputs["service_band"]}
+            for p in people(k, user, spec["filters"]) if p["status"] == "active" and p["joined"]]
+
+
+def _length_of_service(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    bands = [p["band"] for p in _service_rows(k, user, spec)]
+    rows = [{"group": b, "label": label, "people": bands.count(b)} for b, label in pack(k).tables["service_labels"].items()]
+    return {"columns": [["label", "Time here"], ["people", "People"]], "chart": "people", "rows": rows,
+            "total": {"label": "Total", "people": len(bands)}, "note": "Counted from the joining date to today."}
+
+
+def _ticket_rows(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    """Tickets raised by people in view. Never the words of one: those are between the person and the team."""
+    tickets._ready(k)
+    seen = {p["person_id"] for p in people(k, user, spec["filters"])}
+    raised_by = {u["id"] for u in k.users() if u.get("person_id") in seen}
+    return [tickets._view(k, r) for r in k.store.query("SELECT * FROM tickets ORDER BY created_at DESC, id") if r["user_id"] in raised_by]
+
+
+def _by_topic(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    topics: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for t in rows:
+        topics[t["topic"]].append(t)
+    return topics
+
+
+def _helpdesk(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    topics = _by_topic(_ticket_rows(k, user, spec))
+    rows = [{"group": t, "label": ts[0]["topic_label"], "tickets": len(ts), "open": sum(x["state"] != "closed" for x in ts)} for t, ts in sorted(topics.items(), key=lambda kv: -len(kv[1]))]
+    return {"columns": [["label", "Topic"], ["tickets", "Tickets"], ["open", "Still open"]], "chart": "tickets", "rows": rows,
+            "total": {"label": "All", "tickets": sum(r["tickets"] for r in rows), "open": sum(r["open"] for r in rows)}, "note": "Every ticket raised so far."}
+
+
+def _helpdesk_in_time(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    closed = [t for t in _ticket_rows(k, user, spec) if t["state"] == "closed"]
+
+    def line(ts: list[dict[str, Any]]) -> dict[str, Any]:
+        scores = [t["score"] for t in ts if t["score"]]
+        return {"closed": len(ts), "in_time_pct": round(100 * sum(not t["late"] for t in ts) / len(ts), 1) if ts else None, "score": round(sum(scores) / len(scores), 1) if scores else None}
+    return {"columns": [["label", "Topic"], ["closed", "Closed"], ["in_time_pct", "Closed within the target %"], ["score", "Average score out of 5"]], "chart": "in_time_pct",
+            "rows": [{"group": t, "label": ts[0]["topic_label"], **line(ts)} for t, ts in _by_topic(closed).items()], "total": {"label": "All", **line(closed)},
+            "note": "Closed tickets only, against the target for their topic."}
+
+
+def _thanks_rows(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    together._ready(k)
+    seen = {p["person_id"]: p for p in people(k, user, spec["filters"])}
+    return [{**seen[r["to_person"]], "on": r["at"][:10]} for r in k.store.query("SELECT to_person, at FROM feed_posts WHERE kind='thanks' AND removed=0 ORDER BY at DESC") if r["to_person"] in seen]
+
+
+def _thanks(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    dim, given = spec["group_by"], _thanks_rows(k, user, spec)
+    size: dict[str, int] = defaultdict(int)
+    for p in people(k, user, spec["filters"]):
+        size[p[dim]] += p["status"] == "active"
+    rows = []
+    for g, n in sorted(size.items(), key=lambda kv: str(kv[0])):
+        shown = _show_number(k, "thanks", n)
+        rows.append({"group": g, "label": _group_label(spec, g), "suppressed": not shown, "thanks": sum(t[dim] == g for t in given) if shown else TOO_FEW})
+    hidden = any(r["suppressed"] for r in rows)        # a total beside one hidden group would give it away
+    return {"columns": [["label", _dim_title(dim)], ["thanks", "Thanks"]], "chart": "thanks", "rows": rows,
+            "total": {"label": "All", "thanks": TOO_FEW if hidden else len(given)}, "note": "Public thanks in the company feed, by who received them."}
+
+
 REPORTS = {"headcount": _headcount, "movements": _movements, "attrition": _attrition, "leave_usage": _leave_usage,
            "exit_fnf": _exit_fnf, "onboarding_time": _onboarding_time, "open_approvals": _open_approvals,
-           "automation_cost": _automation_cost}
+           "automation_cost": _automation_cost, "length_of_service": _length_of_service, "helpdesk": _helpdesk,
+           "helpdesk_in_time": _helpdesk_in_time, "thanks": _thanks}
 
 
 def _dim_title(dim: str | None) -> str:
@@ -491,9 +560,26 @@ def _drill_automation(k, user, spec, group):
             ["cost_inr", "₹"]], rows
 
 
+def _drill_service(k, user, spec, group):
+    rows = [{**_person_cells(p), "joined": p["joined"]} for p in _service_rows(k, user, spec) if group is None or p["band"] == group]
+    return PERSON_COLUMNS + [["joined", "Joined"]], sorted(rows, key=lambda r: r["joined"])
+
+
+def _drill_helpdesk(k, user, spec, group):
+    closed_only = spec["report"] == "helpdesk_in_time"
+    rows = [{"ticket": t["id"], "topic": t["topic_label"], "raised": t["created_at"][:10], "state": t["state"], "in_time": "No" if t["late"] else "Yes"}
+            for t in _ticket_rows(k, user, spec) if (group is None or t["topic"] == group) and (t["state"] == "closed" or not closed_only)]
+    return [["ticket", "Ticket"], ["topic", "Topic"], ["raised", "Raised"], ["state", "State"], ["in_time", "Within target"]], rows
+
+
+def _drill_thanks(k, user, spec, group):
+    return PERSON_COLUMNS + [["on", "Thanked on"]], [{**_person_cells(t), "on": t["on"]} for t in _thanks_rows(k, user, spec) if _in_group(spec, t, group)]
+
+
 DRILLS = {"headcount": _drill_headcount, "movements": _drill_movements, "attrition": _drill_attrition, "leave_usage": _drill_leave,
           "exit_fnf": _drill_fnf, "onboarding_time": _drill_onboarding, "open_approvals": _drill_approvals,
-          "automation_cost": _drill_automation}
+          "automation_cost": _drill_automation, "length_of_service": _drill_service, "helpdesk": _drill_helpdesk,
+          "helpdesk_in_time": _drill_helpdesk, "thanks": _drill_thanks}
 
 
 # ── CSV ─────────────────────────────────────────────────────────────────────────

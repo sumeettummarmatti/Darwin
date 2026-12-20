@@ -103,19 +103,29 @@ def send_due(k: Any) -> int:
     return made
 
 
+def _ready_made(k: Any) -> dict[str, dict[str, Any]]:
+    """The dashboards that come with the product, by the id that opens them."""
+    return {f"ready:{i}": {**r, "specs": [{"report": report, "group_by": by, "filters": {}} for report, by in r["charts"]]} for i, r in _pack(k).tables["ready_made"].items()}
+
+
 def page(k: Any, user: dict[str, Any], open_id: str | None = None) -> dict[str, Any]:
     _ready(k, user)
     send_due(k)
     rows = k.store.query("SELECT * FROM dashboards WHERE removed=0 AND (user_id=? OR shared=1) ORDER BY user_id!=?, name", (user["id"], user["id"]))
     row = next((r for r in rows if r["id"] == open_id), rows[0] if rows else None)
     tables, shown = _pack(k).tables, None
-    if row:
+    ready = _ready_made(k)
+    if open_id in ready:
+        one = ready[open_id]
+        shown = {"id": open_id, "name": one["title"], "by_name": "", "ready_made": True, "mine": False, "shared": False, "send": None, "specs": one["specs"],
+                 "charts": [_chart(k, user, s) for s in one["specs"]]}
+    elif row:
         mine, specs = row["user_id"] == user["id"], loads(row["charts"], [])
         send = k.store.one("SELECT every, day, people, next_on FROM dashboard_sends WHERE dashboard_id=?", (row["id"],)) if mine else None
         shown = {"id": row["id"], "name": row["name"], "by_name": row["by_name"], "mine": mine, "shared": bool(row["shared"]),
                  "charts": [_chart(k, user, s) for s in specs], "send": send and {**send, "people": loads(send["people"], [])}}
     copies = k.store.query("SELECT * FROM dashboard_copies WHERE user_id=? ORDER BY due_on DESC, rowid DESC LIMIT 12", (user["id"],))
-    return {"policy": _pack(k).ref, "dashboards": [{"id": r["id"], "name": r["name"], "mine": r["user_id"] == user["id"], "by_name": r["by_name"]} for r in rows], "open": shown,
+    return {"ready_made": [{"id": i, "title": r["title"], "about": r["about"], "charts": len(r["specs"])} for i, r in ready.items()], "policy": _pack(k).ref, "dashboards": [{"id": r["id"], "name": r["name"], "mine": r["user_id"] == user["id"], "by_name": r["by_name"]} for r in rows], "open": shown,
             "received": [{"id": f"{c['dashboard_id']}:{c['due_on']}", "name": c["name"], "by_name": c["by_name"], "due_on": c["due_on"], "at": c["at"], "charts": loads(c["charts"], [])} for c in copies],
             "reports": {i: {"title": r["title"], "dimensions": r["dimensions"]} for i, r in reports.allowed(k, user)["reports"].items()},
             "saved": [{"name": s["name"], "spec": s["spec"]} for s in reports.saved(k, user)], "every": tables["every"],

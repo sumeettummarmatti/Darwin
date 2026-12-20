@@ -78,3 +78,23 @@ def test_the_same_chart_is_added_once(kernel):
     for _ in range(3):
         shown = svc.change(kernel, deepa, made, {"what": "add", "spec": {"report": "open_approvals"}})["open"]
     assert len(shown["charts"]) == 1
+
+
+def test_every_ready_made_dashboard_opens_with_the_readers_own_view(kernel):
+    everyone, head = _user(kernel, DEEPA), _user(kernel, SAMEER)
+    for card in svc.page(kernel, everyone)["ready_made"]:
+        shown = svc.page(kernel, everyone, card["id"])["open"]
+        assert len(shown["charts"]) == card["charts"] and not any("do not look after" in c["note"] for c in shown["charts"]), card["id"]
+    assert _labels(svc.page(kernel, head, "ready:people")["open"]["charts"][0]) <= {"Engineering", "Data"}
+    with pytest.raises(reports.ReportError):
+        svc.page(kernel, _user(kernel, RAHUL), "ready:people")
+
+
+def test_the_new_reports_add_up_and_keep_small_groups_and_ticket_words_out(kernel):
+    hr = _user(kernel, DEEPA)
+    assert reports.run(kernel, hr, {"report": "length_of_service"})["total"]["people"] == reports.run(kernel, hr, {"report": "headcount"})["total"]["people"]
+    desk = reports.drill(kernel, hr, {"report": "helpdesk"}, None)
+    assert desk["rows"] and not {"title", "text", "name"} & set(desk["rows"][0])
+    thanks = reports.run(kernel, hr, {"report": "thanks", "group_by": "department"})
+    if any(r["suppressed"] for r in thanks["rows"]):
+        assert thanks["total"]["thanks"] == reports.TOO_FEW
