@@ -29,8 +29,8 @@ export default function Chat() {
   const employees = users.filter((u) => u.person_id);
   const speaker = employees.find((u) => u.id === user.id) || employees[0];
 
-  async function ask(text: string, sendTo?: string) {
-    const r = await api.post("/api/intent", { user_id: speaker.id, text, channel: "slack", send_to: sendTo });
+  async function ask(text: string, sendTo?: string, anonymous?: boolean) {
+    const r = await api.post("/api/intent", { user_id: speaker.id, text, channel: "slack", send_to: sendTo, anonymous });
     return { text: r.reply, choices: r.choices, card: r.draft_ticket && { kind: "ticket", values: r.draft_ticket }, extra: <Proof r={r} /> };
   }
 

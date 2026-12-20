@@ -79,7 +79,8 @@ def _leave_receipt(kernel: "Kernel", person_id: str, slots: dict[str, Any]) -> t
     return False, f"v1-again{again}" if again else "v1"
 
 
-def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send_to: str | None = None) -> dict[str, Any]:
+def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send_to: str | None = None,
+           anonymous: bool | None = None) -> dict[str, Any]:
     """Answer one message. ``send_to`` is set when the person pressed a button saying where their words should go:
     a private route, or HR policy answers."""
     user = kernel.principal(user_id)
@@ -98,11 +99,11 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send
         intent = base["intent"] = send_to
     elif send_to not in (None, "helpdesk.answer"):
         return {**base, "intent": "route_only", **_route_privately(kernel, user.id, text, channel, send_to,
-                                                                  "the person chose who should get it", base),
+                                                                  "the person chose who should get it", base, anonymous),
                 "noticed_by_matcher": True}
     elif intent == "route_only":
         return {**base, **_route_privately(kernel, user.id, text, channel, decision.outputs["action"],
-                                           "matched a route-only lexicon rule", base)}
+                                           "matched a route-only lexicon rule", base, anonymous)}
 
     look = second_look(kernel, user.label, text, decision) if send_to is None else {"do": "rule"}
     if look["do"] != "rule":        # said on screen: a small model on this server recognised the message
@@ -210,21 +211,34 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send
 
 
 def _route_privately(kernel: "Kernel", user_id: str, text: str, channel: str, action: str, why: str,
-                     base: dict[str, Any]) -> dict[str, Any]:
-    """Hand the person's own words to the one role that may see them. Nothing is classified or summarised."""
+                     base: dict[str, Any], anonymous: bool | None = None) -> dict[str, Any]:
+    """Hand the person's own words to the one role that may see them. Nothing is classified or summarised.
+
+    For the routes listed in the ``understanding`` pack (harassment, bullying), the person first chooses whether their
+    name goes with it. Until they choose, nothing is sent."""
     role = kernel.registry.reserved.route_only.get(action)
     if role is None:
         raise ValueError(f"{action} is not a private route")
+    who = role.replace("_", " ").replace("posh", "POSH")
+    asks = kernel.registry.pack("understanding", kernel.clock.today()).tables["ask_name_for"]
+    if anonymous is None and action in asks:
+        return {"intent": "private.name", "tier": 0, "queue_id": None, "reply": (
+            f"This will go to the {who}, as you wrote it. Should it carry your name? {asks[action]} Nothing has been sent yet."),
+            "choices": [{"label": "Send it with my name", "send_to": action, "anonymous": False},
+                        {"label": "Send it without my name", "send_to": action, "anonymous": True},
+                        {"label": "Don't send it", "close": "All right, nothing was sent to anyone."}]}
     item = kernel.queue.create(
         kind="route_only", title=f"Route only · {action}", action=action, approver_roles=[role],
         question=f"Acknowledge receipt by the {role.replace('_', ' ')}; the matter is handled outside the platform.",
         packet={"summary": "Route-only matter received through chat. The platform has not classified, scored or summarised it.",
-                "matter_text": text, "visible_to": [role], "reported_by": user_id, "channel": channel,
+                "matter_text": text, "visible_to": [role], "reported_by": None if anonymous else user_id,
+                "anonymous": bool(anonymous), "channel": channel,
                 "platform_did": [why, "stopped", "handed off"],
                 "platform_did_not": ["classify", "summarise", "recommend", "notify anyone named"],
                 "clauses": [{"pack": base["policy"], "rule_ids": base["rule_ids"]}]})
-    return {"reply": f"Thank you for telling us. This has been passed, as you wrote it, to the {role.replace('_', ' ').replace('posh', 'POSH')} — "
-                     "no one else, and no automated system has judged or summarised it. They will contact you directly.",
+    return {"reply": f"Thank you for telling us. This has been passed, as you wrote it, to the {who} — no one else, and no automated "
+                     "system has judged or summarised it. " + ("Your name was not sent, so they cannot contact you; you can add your name later "
+                     "from Speak up." if anonymous else "They will contact you directly."),
             "queue_id": item["id"]}
 
 

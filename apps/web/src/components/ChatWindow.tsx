@@ -8,7 +8,7 @@ import { Card, ChatCard, PolicyList } from "./ChatCards";
 // Microsoft Teams window, the way it looks once the app is pinned there.
 
 /** A button under a reply: it says something for the person, sends their own words to a named team, or opens a page. */
-export type Choice = { label: string; say?: string; send_to?: string; route?: string; close?: string };
+export type Choice = { label: string; say?: string; send_to?: string; anonymous?: boolean; route?: string; close?: string };
 export type Answer = { text?: string; card?: Card; extra?: ReactNode; choices?: Choice[]; about?: string };
 export type Said = Answer & { from: "me" | "bot"; at: string };
 type Tab = "chat" | "policies" | "waiting" | "about";
@@ -45,7 +45,7 @@ const RAIL = [
 ];
 
 export function ChatWindow({ name, ask, examples = [], waiting, picker, teams = false, note }: {
-  name: string; ask: (text: string, sendTo?: string) => Promise<Answer>; examples?: string[]; waiting?: { count: number; body: ReactNode };
+  name: string; ask: (text: string, sendTo?: string, anonymous?: boolean) => Promise<Answer>; examples?: string[]; waiting?: { count: number; body: ReactNode };
   picker?: ReactNode; teams?: boolean; note?: string;
 }) {
   const { go } = useApp();
@@ -71,19 +71,19 @@ export function ChatWindow({ name, ask, examples = [], waiting, picker, teams = 
   }, [tab]);
   useEffect(() => { if (tab === "policies" && !policies) api.get("/api/handbook").then(setPolicies).catch(() => setPolicies({ policies: [] })); }, [tab, policies]);
 
-  async function send(value: string, e?: FormEvent, sendTo?: string, shown?: string) {
+  async function send(value: string, e?: FormEvent, sendTo?: string, shown?: string, anonymous?: boolean) {
     e?.preventDefault();
     if (!value.trim() || busy) return;
     setText(""); setMenu(false); setTab("chat"); setBusy(true);
     add({ from: "me", text: shown || value });
-    try { add({ from: "bot", about: value, ...(await ask(value, sendTo)) }); }
+    try { add({ from: "bot", about: value, ...(await ask(value, sendTo, anonymous)) }); }
     catch (err: any) { add({ from: "bot", text: `That did not go through: ${err.message}` }); }
     finally { setBusy(false); }
   }
   const choose = (c: Choice, about: string) => {
     if (c.route) return go(c.route);
     if (c.close) return add({ from: "me", text: c.label }, { from: "bot", text: c.close });
-    return c.send_to ? send(about, undefined, c.send_to, c.label) : send(c.say!, undefined, undefined, c.label);
+    return c.send_to ? send(about, undefined, c.send_to, c.label, c.anonymous) : send(c.say!, undefined, undefined, c.label);
   };
   const open = (s: (typeof SUGGESTIONS)[number]) => {
     if (s.say) return send(s.say);

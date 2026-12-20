@@ -174,7 +174,8 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
         return {"text": text_out, "card": card}
 
     try:
-        result = intents.handle(k, user["id"], text, channel=CHANNEL, send_to=(activity.get("value") or {}).get("send_to"))
+        result = intents.handle(k, user["id"], text, channel=CHANNEL, send_to=(activity.get("value") or {}).get("send_to"),
+                                anonymous=(activity.get("value") or {}).get("anonymous"))
     except Exception as exc:   # an adapter never leaves the chat without an answer
         k.audit.append(AuditEntry(actor=actor, action="teams.activity", kind="step", outcome="failed",
                                   inputs={"channel": CHANNEL}, detail={"error": type(exc).__name__}))
@@ -304,7 +305,8 @@ def may_preview(k: Any, viewer: dict[str, Any], user_id: str) -> bool:
     return any(rules.evaluate({"role": role}).outputs.get("may_preview_others") for role in viewer.get("roles") or [])
 
 
-def preview_activity(user: dict[str, Any], text: str, activity_id: str, send_to: str | None = None) -> dict[str, Any]:
+def preview_activity(user: dict[str, Any], text: str, activity_id: str, send_to: str | None = None,
+                     anonymous: bool | None = None) -> dict[str, Any]:
     """The activity Teams would send if this person typed `text` to the bot — for the preview screen."""
     link = link_for(user["id"]) or {}
     return {
@@ -313,7 +315,7 @@ def preview_activity(user: dict[str, Any], text: str, activity_id: str, send_to:
         "from": {"id": link.get("teams_id") or f"unlinked:{user['id']}", "aadObjectId": link.get("aad_object_id"),
                  "name": user["name"]},
         "recipient": {"id": "hr-autopilot", "name": "HR Autopilot"},
-        "text": text, **({"value": {"send_to": send_to}} if send_to else {}),
+        "text": text, **({"value": {"send_to": send_to, "anonymous": anonymous}} if send_to else {}),
     }
 
 

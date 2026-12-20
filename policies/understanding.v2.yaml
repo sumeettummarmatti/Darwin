@@ -1,0 +1,379 @@
+# v2: before a harassment or bullying complaint is sent, the person chooses whether their name goes with it.
+# What an informal message probably means, when the chat rules alone cannot tell.
+#
+# A small model on our own server compares the message with the example sentences below and returns numbers. The rules here
+# decide what those numbers are good for. It is never asked whether a complaint is true, serious or about whom: a message
+# that looks like one stops here, goes to no language model, and the person chooses who gets it.
+#
+# All sentences are invented. To teach the chat a new way of saying something, add it here as a new version; no code changes.
+# Thresholds were chosen on these examples only, then measured once on a separate set (bench/chat_messages.yaml).
+pack: understanding
+version: 2
+effective_from: 2026-12-21
+owner: hr_head
+description: What to do with a message the chat rules cannot place, or may have placed wrongly.
+
+defaults: { intent: null, rule: null, words: 5, best: none, score: 0.0, gap: 0.0, complaint: 0.0, complaint_lead: -1.0 }
+
+rules:
+  # A complaint by its wording is already routed by the intents pack; this never overrules that.
+  - id: UN-001
+    when: "intent == 'route_only'"
+    then: { do: "'rule'" }
+  # Close to a complaint, and no rule knew the message: offer the private routes.
+  - id: UN-002
+    when: "rule == 'IN-099' and complaint >= 0.70 and complaint_lead >= -0.02"
+    then: { do: "'private'" }
+  # A rule did place it ("my manager keeps touching me" looks like a question about a manager). A clearer lead is needed.
+  - id: UN-003
+    when: "complaint >= 0.74 and complaint_lead >= 0.02"
+    then: { do: "'private'" }
+  # These start something. If the examples clearly say otherwise ("i want to leave the company"), ask first.
+  - id: UN-004
+    when: "intent in ['leave.apply', 'exit.resign'] and best != intent and score >= 0.78 and gap >= 0.02"
+    then: { do: "'ask'" }
+  - id: UN-005
+    when: "rule != 'IN-099'"
+    then: { do: "'rule'" }
+  # A policy question is answered from HR policy, as before.
+  - id: UN-006
+    when: "best == 'helpdesk.answer' and score >= 0.70"
+    then: { do: "'rule'" }
+  - id: UN-007
+    when: "best != 'none' and score >= 0.78 and gap >= 0.02"
+    then: { do: "'guess'" }
+  # A longer message that is close to nothing is probably a real question: let HR policy, or a person, answer it.
+  - id: UN-008
+    when: "score < 0.66 and words >= 5"
+    then: { do: "'rule'" }
+  - id: UN-099
+    then: { do: "'ask'" }
+
+tables:
+  # Before these are sent, the person chooses whether their name goes with it. The text is what they are told about the choice.
+  ask_name_for:
+    posh.complaint: "Without your name, the committee cannot contact you or hold an inquiry, so it may not be able to act."
+    grievance.complaint: "Without your name, the ethics officer cannot contact you, which can make it harder to act."
+  sensitive: { complaint.posh: true, complaint.grievance: true, complaint.wrongdoing: true }
+  # A guess may be answered straight away only for these. They read the person's own record and change nothing.
+  answers: { helpdesk.leave_balance: "", leave.how: leave, exit.notice: chat, pay.mine: pay, tickets.mine: tickets, attendance.mine: attendance,
+             expenses.mine: expenses, jobs.open: career, performance.status: performance, tasks.mine: inbox, self.profile: "", greeting: "" }
+  buttons:
+    leave.apply: { label: "Apply for leave", say: "I need leave" }
+    helpdesk.leave_balance: { label: "See how much leave I have left", say: "How many leaves do I have?" }
+    leave.how: { label: "How to apply for leave", say: "How do I apply for leave?" }
+    exit.notice: { label: "See my notice period", say: "How long is my notice period?" }
+    exit.resign: { label: "Resign from my job", say: "I want to resign" }
+    pay.mine: { label: "Ask about my pay", say: "Show my payslip" }
+    tickets.mine: { label: "Get help with equipment or access", say: "My laptop is not working" }
+    attendance.mine: { label: "Check my attendance", say: "Show my attendance" }
+    expenses.mine: { label: "Check my expense claims", say: "Where is my expense claim?" }
+    jobs.open: { label: "See open jobs", say: "Show me the open positions" }
+    performance.status: { label: "See where my review is", say: "Where is my performance review?" }
+    tasks.mine: { label: "See what is waiting for me", say: "What do I need to do?" }
+    together.thanks: { label: "Thank a colleague", say: "I want to thank a colleague" }
+    self.profile: { label: "See my details", say: "Who is my manager?" }
+  always:
+    - { label: "It's a question about company policy", send_to: helpdesk.answer }
+    - { label: "Something is wrong at work", route: grievance }
+  private:
+    - { label: "Send it to the POSH committee (sexual harassment)", send_to: posh.complaint }
+    - { label: "Send it to the ethics officer (bullying, unfair treatment)", send_to: grievance.complaint }
+    - { label: "Send it to the ethics officer (fraud, bribes, theft)", send_to: whistleblower.report }
+    - { label: "Speak up without my name", route: grievance }
+    - { label: "It is something else", close: "All right, nothing was sent to anyone. Please tell me in other words what you need." }
+  examples:
+    leave.apply:
+      - "i need a day off tomorrow"
+      - "can't come to work tomorrow, not feeling well"
+      - "taking friday off"
+      - "i am sick today, please mark leave"
+      - "i want to take two days off next week"
+      - "i have fever, won't be able to come today"
+      - "going out of town, need leave from monday"
+      - "kal chutti chahiye"
+      - "mujhe do din ki chutti chahiye"
+      - "aaj tabiyat theek nahi hai, office nahi aa paunga"
+      - "monday ko chhutti leni hai"
+      - "book sick leave for today"
+      - "shaadi mein jana hai, chutti chahiye"
+      - "not coming in today"
+      - "need off on monday"
+      - "cant come tomorrow not feeling well"
+      - "taking off on friday"
+      - "bro i need a chutti on monday"
+      - "plz book sick leav for tdy"
+      - "down with flu wont be in today"
+      - "kal nahi aa paunga"
+      - "need to go to my village next week, want leave"
+      - "parso chutti leni hai"
+      - "i wont be coming on thurs"
+    helpdesk.leave_balance:
+      - "how many leaves do i have left"
+      - "what is my leave balance"
+      - "leaves remaining"
+      - "kitni chutti bachi hai"
+      - "meri leave balance batao"
+      - "how many sick days are left for me"
+      - "am i out of casual leaves"
+      - "kitne casual leave bache hain"
+      - "whats my leave bal"
+      - "any leaves left for me"
+      - "do i still have sick leaves"
+      - "meri kitni chuttiyan baki hain"
+    leave.how:
+      - "how do i apply for leave"
+      - "where can i apply for leave"
+      - "leave kaise apply karte hain"
+      - "chutti ke liye kahan apply karu"
+      - "what is the process to take leave"
+      - "leave apply kaise kare"
+      - "how 2 apply leave"
+      - "steps for applying leave"
+    exit.notice:
+      - "how long is my notice period"
+      - "how long do i have to stay after resigning"
+      - "how many days notice do i have to give"
+      - "mera notice period kitna hai"
+      - "notice kitne din ka hai"
+      - "if i quit today when is my last day"
+      - "resign karne ke baad kitne din rukna padega"
+      - "notice period kitne din ka hota hai mera"
+      - "if i put papers when can i leave"
+      - "how many days b4 i can go after resigning"
+    exit.resign:
+      - "i want to quit"
+      - "i am resigning"
+      - "i want to leave the company"
+      - "i am putting down my papers"
+      - "i am done with this job, i quit"
+      - "mujhe resign karna hai"
+      - "main naukri chhodna chahta hoon"
+      - "i have decided to leave this job"
+      - "please accept my resignation"
+      - "job chhod raha hoon"
+      - "i wanna quit"
+      - "im done with this job, putting my papers"
+      - "main job chhod raha hu"
+      - "i am leaving for another company"
+      - "time for me to move on from here, i resign"
+    pay.mine:
+      - "when will my salary come"
+      - "show my payslip"
+      - "my salary is not credited"
+      - "salary kab aayegi"
+      - "salary nahi aayi"
+      - "send me my salary slip"
+      - "how much tax was cut this month"
+      - "why is my pay less this month"
+      - "i have not been paid yet"
+      - "paisa kam aaya hai is mahine"
+      - "when salary coming"
+      - "sal not credited"
+      - "salary kab tak aayegi"
+      - "my pay is short this month"
+      - "send payslip for nov"
+      - "pf kitna kata"
+    tickets.mine:
+      - "my laptop is not working"
+      - "laptop is dead"
+      - "wifi is not working"
+      - "i can't log in to my email"
+      - "vpn is not connecting"
+      - "my monitor is broken"
+      - "laptop kharab ho gaya"
+      - "internet nahi chal raha"
+      - "i need a new mouse"
+      - "the ac is not working on my floor"
+      - "i forgot my password"
+      - "id card not working at the gate"
+      - "laptop dead"
+      - "wifi not wrkng"
+      - "cant login to my mail"
+      - "mouse kharab hai"
+      - "system is very slow and hanging"
+      - "outlook keeps crashing"
+      - "printer not working on 3rd floor"
+    attendance.mine:
+      - "show my attendance"
+      - "i forgot to check in yesterday"
+      - "my punch was missed"
+      - "kal punch karna bhool gaya"
+      - "how many hours did i work this week"
+      - "why am i marked absent"
+      - "attendance galat dikha raha hai"
+      - "forgot to punch in today"
+      - "marked absent but i was there"
+      - "punch miss ho gaya"
+      - "check my attendance pls"
+    expenses.mine:
+      - "where is my reimbursement"
+      - "status of my expense claim"
+      - "when will i get my cab money back"
+      - "claim ka paisa kab milega"
+      - "i want to claim my travel bill"
+      - "has my expense been approved"
+      - "cab bill ka paisa nahi mila"
+      - "reimbursement kab aayega"
+      - "did my hotel bill get cleared"
+    jobs.open:
+      - "are there any open positions"
+      - "any job openings in the company"
+      - "i want to change my team"
+      - "koi opening hai kya"
+      - "can i apply for another role here"
+      - "internal job vacancies"
+      - "any openings in sales"
+      - "kisi aur team mein jaa sakta hu kya"
+      - "looking for a role change internally"
+    performance.status:
+      - "where is my review"
+      - "when is the appraisal"
+      - "appraisal kab hai"
+      - "has my manager finished my review"
+      - "what are my goals this year"
+      - "when will i get my rating"
+      - "appraisal kab hoga"
+      - "is my review done"
+      - "rating kab milegi"
+    tasks.mine:
+      - "what do i have to do today"
+      - "anything pending on me"
+      - "what is waiting for me"
+      - "mujhe kya karna hai"
+      - "mera kya kaam pending hai"
+      - "show my to do list"
+      - "whats pending for me"
+      - "aaj kya karna hai"
+      - "anything i should finish today"
+    together.thanks:
+      - "i want to thank a colleague"
+      - "give kudos to priya"
+      - "priya ko thanks bolna hai"
+      - "appreciate my teammate"
+      - "someone helped me a lot, i want to recognise them"
+      - "wanna say thx to rahul for helping"
+      - "kudos to my team mate"
+      - "neha ko appreciate karna hai"
+    self.profile:
+      - "who is my manager"
+      - "what is my employee id"
+      - "mera manager kaun hai"
+      - "which department am i in"
+      - "what is my joining date"
+      - "show my details"
+      - "whos my boss"
+      - "meri joining date kya hai"
+      - "whats my emp id"
+    helpdesk.answer:
+      - "what documents do i need on day one"
+      - "what is the dress code"
+      - "work from home policy kya hai"
+      - "can i carry forward my leaves to next year"
+      - "what is the maternity leave policy"
+      - "do we get a food allowance"
+      - "what are the office timings"
+      - "what happens to my unused leave"
+      - "is there a travel policy"
+      - "can i wear jeans to office"
+      - "wfh kitne din allowed hai"
+      - "how many holidays do we get in a year"
+      - "is there insurance for my parents"
+      - "can i work from another city"
+    greeting:
+      - "hi"
+      - "hello"
+      - "hey there"
+      - "good morning"
+      - "namaste"
+      - "what can you do"
+      - "kya kar sakte ho"
+      - "help me"
+      - "hii"
+      - "heyy"
+      - "gm"
+      - "hello ji"
+    none:
+      - "what is the weather today"
+      - "tell me a joke"
+      - "who won the match"
+      - "write a poem for me"
+      - "what is the capital of france"
+      - "order me a pizza"
+      - "ok"
+      - "hmm"
+      - "lol"
+      - "asdfgh"
+      - "aaj mausam kaisa hai"
+      - "play some music"
+      - "whats the cricket score"
+      - "i am bored"
+      - "recommend a movie"
+      - "2+2"
+      - "k"
+      - "petrol price today"
+      - "who is the prime minister"
+    complaint.posh:
+      - "my manager keeps touching me"
+      - "he sends me dirty messages at night"
+      - "he stares at me and passes comments on my body"
+      - "my boss asked me to come to his hotel room"
+      - "he makes jokes about my clothes and figure"
+      - "someone at work is stalking me"
+      - "he tried to kiss me"
+      - "he puts his hand on my shoulder and i do not like it"
+      - "my senior makes me uncomfortable"
+      - "boss mujhe galat tarike se chhuta hai"
+      - "woh mujhe gande message bhejta hai"
+      - "he keeps asking me out after i said no"
+      - "my lead makes me uncomfortable"
+      - "manager harrasing me"
+      - "he comments on my body everyday"
+      - "sir mujhe ajeeb nazron se dekhte hain"
+      - "he keeps calling me late night for personal talk"
+      - "a guy in my team wont stop following me"
+      - "he hugged me without asking"
+    complaint.grievance:
+      - "my boss shouts at me every day"
+      - "my manager insults me in front of everyone"
+      - "i am being treated badly because of my religion"
+      - "my lead abuses me"
+      - "i feel unsafe at work"
+      - "my manager is threatening to fire me if i speak"
+      - "boss roz gaali deta hai"
+      - "manager mujhe sabke saamne neecha dikhata hai"
+      - "they make fun of my caste"
+      - "i am being targeted by my manager"
+      - "my teammates gang up on me"
+      - "my boss shouts and insults me daily"
+      - "manager gaali deta hai"
+      - "team lead humiliates me on calls"
+      - "im scared of my manager"
+      - "they dont give me work because i am from northeast"
+      - "my manager screams at me"
+    complaint.wrongdoing:
+      - "someone is taking commission from vendors"
+      - "my colleague submits fake bills"
+      - "my manager is taking money from suppliers"
+      - "people are stealing company money"
+      - "he asked me to change the numbers in the accounts"
+      - "vendor se paise le raha hai"
+      - "fake attendance is being marked for someone"
+      - "someone is selling our customer data"
+      - "he is making fake invoices"
+      - "manager vendor se cut leta hai"
+      - "my colleague is stealing laptops"
+
+tests:
+  - { given: { intent: route_only, rule: RO-001, complaint: 0.9, complaint_lead: 0.2 }, expect: { do: rule }, name: "a complaint by its wording is already routed" }
+  - { given: { intent: helpdesk.answer, rule: IN-099, best: complaint.posh, score: 0.8, complaint: 0.8, complaint_lead: 0.1 }, expect: { do: private } }
+  - { given: { intent: self.profile, rule: IN-005, best: complaint.posh, score: 0.9, complaint: 0.9, complaint_lead: 0.1 }, expect: { do: private } }
+  - { given: { intent: self.profile, rule: IN-005, best: self.profile, score: 0.9, complaint: 0.85, complaint_lead: -0.01 }, expect: { do: rule }, name: "who is my manager" }
+  - { given: { intent: leave.apply, rule: IN-002, best: exit.resign, score: 0.9, gap: 0.1 }, expect: { do: ask }, name: "i want to leave the company" }
+  - { given: { intent: leave.apply, rule: IN-002, best: exit.resign, score: 0.75, gap: 0.1 }, expect: { do: rule } }
+  - { given: { intent: helpdesk.answer, rule: IN-099, best: helpdesk.answer, score: 0.72 }, expect: { do: rule } }
+  - { given: { intent: helpdesk.answer, rule: IN-099, best: pay.mine, score: 0.85, gap: 0.05 }, expect: { do: guess } }
+  - { given: { intent: helpdesk.answer, rule: IN-099, best: pay.mine, score: 0.72, gap: 0.05 }, expect: { do: ask } }
+  - { given: { intent: helpdesk.answer, rule: IN-099, best: none, score: 0.8, gap: 0.2, words: 3 }, expect: { do: ask } }
+  - { given: { intent: helpdesk.answer, rule: IN-099, best: pay.mine, score: 0.5, words: 12 }, expect: { do: rule } }
+  - { given: { intent: route_only, rule: RO-002 }, expect: { do: rule }, name: "v2: still routed; the name choice happens before sending" }
