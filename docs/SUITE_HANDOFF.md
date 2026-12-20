@@ -114,6 +114,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Talent demo**, first part walked (skills, career plan, 360 report, start of the development plan). Built from it: skill levels 1 to 5, where a skill was
   learned, and the level the next role needs (career v2). Not built: a chosen target role with a date, a chart of 360 scores. Still to see: manager,
   talent review, succession and skills topics.
+- **Engage demo**, index and action plan topic walked to the theme details; the Surveys topic not seen. Built from it: Engagement page
+  (index, trend, themes, heatmap, taking part, action plans with an owner) from closed pulse surveys. Left out on purpose: scores by job title and
+  length of service, and AI impact analysis. Press the demo keys one at a time, or the player goes blank.
 - **Journeys demo**, employee side walked to starting a journey. Built from it: card gallery, common questions, progress bar, four more journeys (journeys v2).
   Not built: reference files on a journey, writing your own journey. Manager side not seen.
 - **Succession** now sets the people named side by side (facts only, no score or ranking), from the talent demo.
