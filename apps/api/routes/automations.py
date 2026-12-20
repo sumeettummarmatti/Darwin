@@ -35,6 +35,11 @@ def check(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) 
     return _call(svc.check, user, body)
 
 
+@router.post("/try")
+def try_out(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.try_out, user, body)
+
+
 @router.post("/{automation_id}/switch")
 def switch(automation_id: str, body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
     return _call(svc.switch, user, automation_id, body.get("on") is True)

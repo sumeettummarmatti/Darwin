@@ -15,11 +15,13 @@ from typing import Any
 import yaml
 
 from apps.api import workflow_files
+from apps.api.routes import _org_dimensions as dims
 from core.audit import AuditEntry
 from core.db import dumps, loads
 
 SCHEMA = ("""CREATE TABLE IF NOT EXISTS automations (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, event TEXT NOT NULL, steps TEXT NOT NULL, user_id TEXT NOT NULL,
-             by_name TEXT NOT NULL, is_on INTEGER NOT NULL DEFAULT 1, last_seq INTEGER NOT NULL, at TEXT NOT NULL)""",)
+             by_name TEXT NOT NULL, is_on INTEGER NOT NULL DEFAULT 1, last_seq INTEGER NOT NULL, at TEXT NOT NULL)""",
+          "CREATE TABLE IF NOT EXISTS automation_conditions (id TEXT PRIMARY KEY, only_for TEXT NOT NULL)")
 _lock = threading.Lock()
 
 
@@ -63,6 +65,35 @@ def _step(n: int, kind: str, words: str, team: str, workflow: str) -> dict[str, 
             "args": {"task": "automation", "title": words[:80], "question": f"{words} (about {{{{subject.display_name}}}})", "summary": "An automation asks for this.", "fields": {}}}
 
 
+def _conditions(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, list[str]]:
+    """Which departments, offices and grades it is kept to. Anything else about a person is refused by the rules."""
+    said = body.get("only_for") if isinstance(body.get("only_for"), dict) else {}
+    for part in said:
+        _check(k, user, condition=str(part))
+    return {part: sorted({str(v) for v in values}) for part, values in said.items() if isinstance(values, list) and values}
+
+
+def _fits(person: dict[str, Any], only_for: dict[str, list[str]]) -> bool:
+    return all(dims.dimension_of(person, part) in values for part, values in only_for.items())
+
+
+def _words(only_for: dict[str, list[str]]) -> str:
+    return ", ".join(" or ".join(dims.label_of(part, v) for v in values) for part, values in only_for.items())
+
+
+def try_out(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """What would happen for one person. Nothing is sent, started or saved."""
+    _ready(k)
+    steps, only_for = _clicked(k, user, body)[2], _conditions(k, user, body)
+    person = k.sor.person(str(body.get("person_id") or ""))
+    if not person or person["kind"] != "employee":
+        raise AutomationError("Choose an employee to try it on.")
+    tables, manager = _pack(k).tables, k.sor.person(person["attrs"].get("manager_id") or "")
+    goes_to = lambda s: {"ticket": "IT", "message": manager["display_name"] if manager else "their manager"}.get(s["kind"], tables["teams"].get(s["team"]))  # noqa: E731
+    return {"person": person["display_name"], "starts": _fits(person, only_for), "only_for": _words(only_for),
+            "steps": [{"label": tables["steps"][s["kind"]]["label"], "to": goes_to(s), "words": s["words"]} for s in steps]}
+
+
 def _clicked(k: Any, user: dict[str, Any], body: dict[str, Any]) -> tuple[str, str, list[dict[str, Any]], str, str]:
     """Check what was clicked and write it as a workflow: name, event, steps, workflow id and its text."""
     tables = _pack(k).tables
@@ -93,6 +124,7 @@ def make(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     _ready(k)
     with _lock:
         name, event, steps, workflow, text = _clicked(k, user, body)
+        only_for = _conditions(k, user, body)
         live = workflow_files.make_live(k, workflow, text, current=0)
         if not live["ok"]:
             raise AutomationError(f"The checks refused it: {live['reason']}")
@@ -100,6 +132,7 @@ def make(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         with k.store.tx() as conn:
             conn.execute("INSERT INTO automations (id, name, event, steps, user_id, by_name, last_seq, at) VALUES (?,?,?,?,?,?,?,?)",
                          (workflow, name, event, dumps(steps), user["id"], user["name"], last, k.clock.now_iso()))
+            conn.execute("INSERT INTO automation_conditions VALUES (?,?)", (workflow, dumps(only_for)))
         _log(k, user, "made", workflow)
     return page(k, user)
 
@@ -118,6 +151,11 @@ def switch(k: Any, user: dict[str, Any], automation_id: str, on: bool) -> dict[s
     return page(k, user)
 
 
+def _only_for(k: Any, automation_id: str) -> dict[str, list[str]]:
+    row = k.store.one("SELECT only_for FROM automation_conditions WHERE id=?", (automation_id,))
+    return loads(row["only_for"], {}) if row else {}
+
+
 def start_due(k: Any) -> int:
     """Start a run for each new event. The place is saved after each start, so a crash repeats at most one run, with the same keys."""
     _ready(k)
@@ -127,9 +165,10 @@ def start_due(k: Any) -> int:
         for a in k.store.query("SELECT * FROM automations WHERE is_on=1"):
             if a["user_id"] not in makers:                                  # whoever set it up no longer may
                 continue
+            only_for = _only_for(k, a["id"])
             for e in k.store.query("SELECT seq, person_id FROM lifecycle_events WHERE event=? AND seq>? ORDER BY seq LIMIT 50", (a["event"], a["last_seq"])):
                 person = k.sor.person(e["person_id"])
-                if person and person["kind"] == "employee":
+                if person and person["kind"] == "employee" and _fits(person, only_for):
                     k.orchestrator.start(a["id"], subject_id=person["id"], principal=k.principal(a["user_id"]), inputs={"event_number": e["seq"]}, channel="automation")
                     started += 1
                 with k.store.tx() as conn:
@@ -156,13 +195,19 @@ def _systems(k: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _parts(k: Any) -> list[dict[str, Any]]:
+    people = [p for p in dims.employees(k) if dims.status_of(p) == "active"]
+    return [{"id": part, "label": label, "choices": [{"id": v, "name": dims.label_of(part, v)} for v in sorted({dims.dimension_of(p, part) for p in people} - {None, ""})]}
+            for part, label in _pack(k).tables["only_for"].items()]
+
+
 def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     _ready(k)
     _check(k, user)
     tables, rows = _pack(k).tables, []
     for a in k.store.query("SELECT * FROM automations ORDER BY rowid DESC"):
         runs = k.store.query("SELECT id, subject, status, created_at FROM workflow_runs WHERE workflow=? ORDER BY created_at DESC, id DESC", (a["id"],))
-        rows.append({"id": a["id"], "name": a["name"], "event": tables["events"].get(a["event"], a["event"]), "by_name": a["by_name"], "on": bool(a["is_on"]), "runs": len(runs),
+        rows.append({"id": a["id"], "name": a["name"], "event": tables["events"].get(a["event"], a["event"]), "by_name": a["by_name"], "on": bool(a["is_on"]), "only_for": _words(_only_for(k, a["id"])), "runs": len(runs),
                      "steps": [{**s, "label": tables["steps"][s["kind"]]["label"], "team": tables["teams"].get(s["team"])} for s in loads(a["steps"], [])],
                      "last": [{"id": r["id"], "who": k.sor.person(r["subject"])["display_name"], "state": r["status"], "at": r["created_at"]} for r in runs[:3]]})
-    return {"policy": _pack(k).ref, "automations": rows, "ready_made": list(tables["ready_made"].values()), "events": tables["events"], "steps": tables["steps"], "teams": tables["teams"], "limits": tables["limits"], "systems": _systems(k)}
+    return {"policy": _pack(k).ref, "automations": rows, "ready_made": list(tables["ready_made"].values()), "events": tables["events"], "steps": tables["steps"], "teams": tables["teams"], "parts": _parts(k), "people": [{"id": p["id"], "name": p["display_name"]} for p in sorted(dims.employees(k), key=lambda p: p["display_name"]) if dims.status_of(p) == "active"], "limits": tables["limits"], "systems": _systems(k)}

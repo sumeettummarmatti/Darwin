@@ -123,3 +123,24 @@ def test_every_ready_made_automation_passes_the_ordinary_checks(k):
     assert len(ready) >= 5
     for automation in ready:
         assert svc.check(k, hr_head, automation)["ok"], automation["name"]
+
+
+def test_it_can_be_kept_to_one_department_and_to_nothing_private(k):
+    _make(k, only_for={"department": ["SALES"]})
+    _event(k)                                                             # Rahul is in Engineering
+    background.tick(k)
+    settle(k)
+    shown = svc.page(k, _user(k, DEEPA))["automations"][0]
+    assert shown["runs"] == 0 and shown["only_for"] == "Sales"
+    for private in ("education_tier", "gender", "age"):
+        with pytest.raises(svc.AutomationError, match="nothing else about a person"):
+            _make(k, name=f"By {private}", only_for={private: ["1"]})
+
+
+def test_trying_it_changes_nothing(k):
+    before = (len(k.mocks.call_log()), k.store.one("SELECT COUNT(*) AS n FROM workflow_runs")["n"])
+    tried = svc.try_out(k, _user(k, DEEPA), {**CLICKED, "only_for": {"department": ["ENG"]}, "person_id": "EMP-3310"})
+    assert tried["starts"] and [s["to"] for s in tried["steps"]] == ["IT", "Rohan Das", "Office and travel"]
+    assert not svc.try_out(k, _user(k, DEEPA), {**CLICKED, "only_for": {"department": ["SALES"]}, "person_id": "EMP-3310"})["starts"]
+    assert (len(k.mocks.call_log()), k.store.one("SELECT COUNT(*) AS n FROM workflow_runs")["n"]) == before
+    assert not svc.page(k, _user(k, DEEPA))["automations"]
