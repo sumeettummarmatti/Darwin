@@ -151,15 +151,24 @@ def _group_label(spec: dict[str, Any], value: Any) -> str:
     return org.label_of(spec["group_by"], value) if spec.get("group_by") else str(value)
 
 
+def _working_on(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    """Who worked here on the day asked about, or who works here now when no day is given."""
+    day, everyone = spec["filters"].get("date_to"), people(k, user, spec["filters"])
+    if not day or day >= k.clock.today():
+        return [p for p in everyone if p["status"] == "active"]
+    return [p for p in everyone if p["joined"] and p["joined"] <= day and (p["status"] == "active" or (p["left"] and p["left"] >= day))]
+
+
 def _headcount(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
     dim = spec["group_by"]
-    active = [p for p in people(k, user, spec["filters"]) if p["status"] == "active"]
+    active, day = _working_on(k, user, spec), spec["filters"].get("date_to")
     counts: dict[str, int] = defaultdict(int)
     for p in active:
         counts[p[dim]] += 1
     rows = [{"group": g, "label": _group_label(spec, g), "people": n} for g, n in sorted(counts.items(), key=lambda kv: -kv[1])]
     return {"columns": [["label", _dim_title(dim)], ["people", "People"]], "chart": "people", "rows": rows,
-            "total": {"label": "Total", "people": len(active)}, "note": "People currently employed (not counting joiners who haven't started)."}
+            "total": {"label": "Total", "people": len(active)}, "note": f"People employed on {date.fromisoformat(day):%-d %B %Y}, shown in the department, office and grade they have now." if day and day < k.clock.today()
+            else "People currently employed (not counting joiners who haven't started)."}
 
 
 def _movements(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
@@ -566,8 +575,8 @@ def _in_group(spec: dict[str, Any], p: dict[str, Any], group: str | None) -> boo
 
 
 def _drill_headcount(k, user, spec, group):
-    rows = [{**_person_cells(p), "joined": p["joined"]} for p in people(k, user, spec["filters"])
-            if p["status"] == "active" and _in_group(spec, p, group)]
+    rows = [{**_person_cells(p), "joined": p["joined"]} for p in _working_on(k, user, spec)
+            if _in_group(spec, p, group)]
     return PERSON_COLUMNS + [["joined", "Joined"]], sorted(rows, key=lambda r: (r["department"], r["name"]))
 
 

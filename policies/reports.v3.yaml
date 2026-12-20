@@ -36,7 +36,7 @@ tables:
     pay_cost:        { title: "Pay in the last signed month",  dimensions: [department, location, grade], filters: [department, location, grade] }
     pay_months:      { title: "Pay month by month",            dimensions: [],                            filters: [department, location, grade] }
     unpaid_days:     { title: "Unpaid days in the last signed month", dimensions: [department, location, grade], filters: [department, location, grade] }
-    headcount:       { title: "Headcount",                     dimensions: [department, location, grade], filters: [department, location, grade] }
+    headcount:       { title: "Headcount",                     dimensions: [department, location, grade], filters: [department, location, grade, date_to] }
     movements:       { title: "Joiners and leavers by month",  dimensions: [],                            filters: [department, location, grade, date_from, date_to] }
     attrition:       { title: "Attrition",                     dimensions: [department, location, grade], filters: [department, location, grade, date_from, date_to] }
     leave_usage:     { title: "Leave taken",                   dimensions: [department, location, grade], filters: [department, location, grade, date_from, date_to] }

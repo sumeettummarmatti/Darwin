@@ -174,3 +174,12 @@ def test_saving_and_removing_a_report_is_in_the_history(kernel):
     saved = svc.save(kernel, user, "Mine", {"report": "movements"})
     svc.delete_saved(kernel, user, saved["id"])
     assert [r["action"] for r in kernel.store.query("SELECT action FROM audit WHERE action LIKE 'report.%' ORDER BY seq")][-2:] == ["report.saved", "report.removed"]
+
+
+def test_headcount_as_it_was_on_a_past_day(kernel):
+    user = next(u for u in kernel.users() if u["id"] == "USR-103")
+    count = lambda day: svc.run(kernel, user, {"report": "headcount", "group_by": "department", "filters": {"date_to": day} if day else {}})["total"]["people"]
+    everyone = [svc._person_row(p) for p in svc.org.employees(kernel)]
+    day = "2025-06-30"
+    assert count(day) == sum(bool(p["joined"]) and p["joined"] <= day and (p["status"] == "active" or bool(p["left"] and p["left"] >= day)) for p in everyone)
+    assert count(kernel.clock.today()) == count(None) and count("1990-01-01") == 0

@@ -117,7 +117,8 @@ function SpecWords({ spec, allowed }: { spec: Spec; allowed: any }) {
   const label = (dim: string, v: string) => allowed.labels?.[dim]?.[v] || v;
   const parts = ["department", "location", "grade"].filter((d) => (f[d] || []).length)
     .map((d) => `${DIM_WORDS[d]}: ${f[d].map((v: string) => label(d, v)).join(", ")}`);
-  if (f.date_from || f.date_to) parts.push(`From ${f.date_from || "the start"} to ${f.date_to || "today"}`);
+  if (f.date_to && spec.report === "headcount") parts.push(`As it was on ${f.date_to}`);
+  else if (f.date_from || f.date_to) parts.push(`From ${f.date_from || "the start"} to ${f.date_to || "today"}`);
   return (
     <div className="stack" style={{ gap: 2 }}>
       <span><b>{allowed.reports[spec.report]?.title}</b>{spec.group_by ? ` by ${DIM_WORDS[spec.group_by].toLowerCase()}` : ""}</span>
@@ -165,6 +166,9 @@ function Builder({ allowed, spec, setSpec }: { allowed: any; spec: Spec; setSpec
           {!(spec.filters[d] || []).length && <span className="muted">all</span>}
         </div>
       ))}
+      {entry.filters.includes("date_to") && !entry.filters.includes("date_from") && (
+        <label className="row small" style={{ gap: 8 }}>As it was on <input type="date" style={input} value={spec.filters.date_to || ""} onChange={(e) => setFilter("date_to", e.target.value)} />{!spec.filters.date_to && <span className="muted">today</span>}</label>
+      )}
       {entry.filters.includes("date_from") && (
         <div className="row small" style={{ gap: 6 }}>
           <span style={{ minWidth: 80 }}>Dates</span>
