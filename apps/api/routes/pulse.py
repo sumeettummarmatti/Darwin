@@ -43,3 +43,13 @@ def answer(survey_id: str, body: dict[str, Any] = Body(...), user: dict = Depend
 @router.get("/surveys/{survey_id}/results")
 def results(survey_id: str, user: dict = Depends(current_user)) -> Any:
     return _call(svc.results, kernel(), user, survey_id)
+
+
+@router.post("/surveys/{survey_id}/remind")
+def remind(survey_id: str, user: dict = Depends(current_user)) -> Any:
+    return _call(svc.remind, kernel(), user, survey_id)
+
+
+@router.post("/surveys/{survey_id}/stop")
+def stop(survey_id: str, user: dict = Depends(current_user)) -> Any:
+    return _call(svc.stop, kernel(), user, survey_id)

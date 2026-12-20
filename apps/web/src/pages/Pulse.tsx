@@ -20,41 +20,42 @@ export default function Pulse() {
         <p>Short surveys, answered once. Your answers are kept without your name, and results show only for groups of 5 or more. Rules from {data.policy}.</p>
       </div>
       <div className="stack" style={{ gap: 16 }}>
-        {data.for_me.map((s: any) => <Answer key={s.id} s={s} onDone={reload} />)}
+        {data.for_me.map((s: any) => <Answer key={s.id} s={s} words={data.limits.words} onDone={reload} />)}
         {!data.for_me.length && <section className="panel panel-pad small muted">No survey is open for your team right now. You'll see it here when HR starts one.</section>}
-        {data.may_run && <><Create data={data} onDone={reload} /><Groups onMade={reload} /><AllSurveys surveys={data.all} /></>}
+        {data.may_run && <><Create data={data} onDone={reload} /><Groups onMade={reload} /><AllSurveys surveys={data.all} onDone={reload} /></>}
       </div>
     </>
   );
 }
 
-function Answer({ s, onDone }: { s: any; onDone: () => void }) {
+// One question at a time, like a conversation. Any answer can be changed until everything is sent.
+function Answer({ s, words, onDone }: { s: any; words: Record<string, string>; onDone: () => void }) {
   const [answers, setAnswers] = useState<number[]>(s.questions.map(() => 0));
+  const [started, setStarted] = useState(false);
   const [comment, setComment] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   async function send() {
     try { const r = await api.post(`/api/pulse/surveys/${s.id}/answer`, { answers, comment }); setMsg(r.message); onDone(); }
     catch (e: any) { setMsg(e.message); }
   }
+  const next = answers.findIndex((a) => !a), shown = next < 0 ? s.questions.length : next + 1;
   return (
-    <section className="panel panel-pad stack" style={{ gap: 10 }}>
-      <div className="row"><h2 style={{ margin: 0 }}>{s.title}</h2><span className="spacer" /><span className="small muted">for {s.audience} · open until {s.closes_on}</span></div>
-      {s.answered ? <div className="notice small">You have answered this survey. Thank you.</div> : (
+    <section className="panel panel-pad stack" style={{ gap: 14 }}>
+      <div className="row"><h2 style={{ margin: 0 }}>{s.title}</h2><span className="spacer" /><span className="small muted">For {s.audience}, open until {new Date(s.closes_on).toLocaleDateString("en-IN", { day: "numeric", month: "long" })}</span></div>
+      {s.answered ? <div className="notice small">You have answered this survey. Thank you.</div> : !started ? (
+        <><p style={{ margin: 0 }}>{s.questions.length} {s.questions.length === 1 ? "question" : "questions"} and one open comment. Your answers are kept without your name, and cannot be changed once sent.</p>
+          <div><button className="btn primary" onClick={() => setStarted(true)}>Start</button></div></>
+      ) : (
         <>
-          {s.questions.map((q: string, i: number) => (
-            <div key={i} className="stack small" style={{ gap: 4 }}>
-              <span>{q}</span>
-              <div className="row" style={{ gap: 4 }}>
-                <span className="muted">Disagree</span>
-                {[1, 2, 3, 4, 5].map((v) => (
-                  <button key={v} className={`btn small ${answers[i] === v ? "primary" : ""}`} onClick={() => setAnswers(answers.map((a, j) => (j === i ? v : a)))}>{v}</button>
-                ))}
-                <span className="muted">Agree</span>
-              </div>
-            </div>
+          {s.questions.slice(0, shown).map((q: string, i: number) => (
+            <div key={i} className="survey-step"><div className="survey-question">{i + 1}. {q}</div>
+              <div className="survey-options" role="radiogroup" aria-label={q}>{Object.entries(words).map(([v, word]) =>
+                <button key={v} role="radio" aria-checked={answers[i] === +v} onClick={() => setAnswers(answers.map((a, j) => (j === i ? +v : a)))}>{word}</button>)}</div></div>
           ))}
-          <input style={input} value={comment} placeholder={s.comment_prompt} onChange={(e) => setComment(e.target.value)} />
-          <div><button className="btn primary" disabled={answers.some((a) => !a)} onClick={send}><Send size={14} /> Send answers</button></div>
+          {next < 0 && <div className="survey-step"><label className="survey-question" htmlFor={`comment-${s.id}`}>{s.comment_prompt}</label>
+            <textarea id={`comment-${s.id}`} rows={2} style={{ ...input, width: "100%" }} value={comment} placeholder="Leave this empty if you have nothing to add" onChange={(e) => setComment(e.target.value)} />
+            <div><button className="btn primary" onClick={send}><Send size={14} /> Send answers</button></div></div>}
+          <div className="small muted">{answers.filter(Boolean).length} of {s.questions.length} answered</div>
         </>
       )}
       {msg && <div className="small muted">{msg}</div>}
@@ -128,11 +129,13 @@ function Groups({ onMade }: { onMade: () => void }) {
     {msg && <div className="small muted">{msg}</div>}</section>;
 }
 
-function AllSurveys({ surveys }: { surveys: any[] }) {
+function AllSurveys({ surveys, onDone }: { surveys: any[]; onDone: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const act = async (id: string, what: "remind" | "stop") => { try { const r = await api.post(`/api/pulse/surveys/${id}/${what}`); setMsg(r.message || "Survey closed. The answers given are kept."); onDone(); } catch (e: any) { setMsg(e.message); } };
   return (
     <section className="panel">
-      <div className="panel-pad"><h2 style={{ margin: 0 }}>All surveys</h2></div>
+      <div className="panel-pad"><h2 style={{ margin: 0 }}>All surveys</h2>{msg && <p className="small muted" style={{ margin: "6px 0 0" }}>{msg}</p>}</div>
       <table className="t">
         <thead><tr><th>Survey</th><th>Group</th><th>Responses</th><th></th></tr></thead>
         <tbody>
@@ -142,7 +145,7 @@ function AllSurveys({ surveys }: { surveys: any[] }) {
                 <td><b>{s.title}</b><div className="small muted">{s.opens_on} to {s.closes_on} · {s.open ? "open" : "closed"}</div></td>
                 <td>{s.audience}</td>
                 <td>{s.responses}{!s.show_results && <div className="small muted">{s.responses_needed} more needed before results show</div>}</td>
-                <td><button className="btn small" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Hide" : "Results"}</button></td>
+                <td><button className="btn small" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Hide" : "Results"}</button>{s.open && <> <button className="btn small" onClick={() => act(s.id, "remind")}>Remind everyone</button> <button className="btn small" onClick={() => act(s.id, "stop")}>Close now</button></>}</td>
               </tr>
               {open === s.id && <tr><td colSpan={4}><Results id={s.id} /></td></tr>}
             </Fragment>
@@ -161,11 +164,12 @@ function Results({ id }: { id: string }) {
   if (!r.show_results) return <div className="notice small">{r.responses} of {r.k_min} responses so far. {r.responses_needed} more needed before results show.</div>;
   return (
     <div className="stack small" style={{ gap: 8 }}>
+      <div className="survey-sums"><div><b>{r.asked}</b>asked</div><div><b>{r.responses}</b>answered</div><div><b>{r.answered_pct}%</b>took part</div></div>
       {r.questions_results.map((q: any, i: number) => (
-        <div key={i} className="row" style={{ gap: 10 }}>
-          <span style={{ flex: 1 }}>{q.question}</span><b>{q.average}</b>
-          <span className="muted">{q.distribution.map((d: any) => `${d.score}: ${d.count}`).join("  ")}</span>
-        </div>
+        <div key={i} className="survey-result"><span>{q.question}</span><b title="Average out of 5">{q.average}</b>
+          <div className="survey-bar" role="img" aria-label={`${q.positive}% positive, ${100 - q.positive - q.negative}% neither, ${q.negative}% negative`}>
+            <i className="good" style={{ width: `${q.positive}%` }} /><i className="mid" style={{ width: `${100 - q.positive - q.negative}%` }} /><i className="bad" style={{ width: `${q.negative}%` }} /></div>
+          <span className="muted">{q.positive}% positive, {q.negative}% negative</span></div>
       ))}
       <div><b>Comment themes (grouped by AI, no quotes):</b> {r.comment_themes.themes.map((t: any) => `${t.label} (${t.count})`).join(" · ") || "no comments"}</div>
     </div>

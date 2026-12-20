@@ -87,3 +87,31 @@ def test_closed_survey_shows_results_and_ai_only_groups(kernel):
     run = kernel.store.one("SELECT summary_run FROM pulse_surveys WHERE id=?", (closed["id"],))["summary_run"]
     steps = kernel.orchestrator.steps(run)
     assert list(steps) == ["classify"]                     # the AI's run has one step: grouping. It decides nothing.
+
+
+def test_a_reminder_goes_to_the_whole_group_once_a_day(kernel):
+    hr, survey = _user(kernel, "USR-103"), _open_survey(kernel)
+    for _ in range(3):
+        svc.remind(kernel, hr, survey["id"])
+    sent = [m for m in kernel.mocks.records(system="mail", limit=500) if m["reference"].startswith(f"pulse:reminder:{survey['id']}")]
+    assert len(sent) == 1 and sent[0]["data"]["to"].startswith("Everyone in")       # names nobody
+    with pytest.raises(svc.PulseError):
+        svc.remind(kernel, _user(kernel, "USR-3310"), survey["id"])
+
+
+def test_results_show_how_many_took_part(kernel):
+    hr = _user(kernel, "USR-103")
+    done = next(s for s in svc.overview(kernel, hr)["all"] if s["show_results"])
+    shown = svc.results(kernel, hr, done["id"])
+    assert shown["asked"] >= shown["responses"] and 0 < shown["answered_pct"] <= 100
+    assert all(q["positive"] + q["negative"] <= 101 for q in shown["questions_results"])
+
+
+def test_closing_early_keeps_the_answers_and_takes_no_more(kernel):
+    hr, survey = _user(kernel, "USR-103"), _open_survey(kernel)
+    before = survey["responses"]
+    for _ in range(2):
+        card = svc.stop(kernel, hr, survey["id"])
+    assert not card["open"] and card["responses"] == before
+    with pytest.raises(svc.PulseError, match="closed"):
+        svc.answer(kernel, _user(kernel, "USR-3310"), survey["id"], {"answers": [3] * len(survey["questions"])})

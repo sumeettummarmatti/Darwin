@@ -23,6 +23,7 @@ from apps.api.routes import _grievance_service as grievance
 from core import org
 from core.audit import AuditEntry
 from core.db import dumps, loads
+from core.types import ProposedAction
 
 PACK = "pulse"
 SCHEMA = [
@@ -38,6 +39,7 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS pulse_taken (
         mark TEXT PRIMARY KEY, survey_id TEXT NOT NULL
     ) WITHOUT ROWID""",
+    "CREATE TABLE IF NOT EXISTS pulse_stopped (survey_id TEXT PRIMARY KEY, by_name TEXT NOT NULL, at TEXT NOT NULL)",
 ]
 _lock = threading.Lock()
 
@@ -103,6 +105,8 @@ def _survey(k: Any, survey_id: str) -> dict[str, Any]:
 
 
 def _is_open(k: Any, s: dict[str, Any]) -> bool:
+    if k.store.one("SELECT 1 AS x FROM pulse_stopped WHERE survey_id=?", (s["id"],)):
+        return False
     return s["opens_on"] <= k.clock.today() <= s["closes_on"]
 
 
@@ -137,7 +141,7 @@ def overview(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     mine = [_card(k, s, person) for s in surveys if _is_open(k, s) and _in_audience(k, s, person)]
     out: dict[str, Any] = {"for_me": mine, "may_run": may_run(k, user), "policy": pack(k).ref,
                            "limits": {"max_questions": pack(k).tables["max_questions"]["default"], "scale": pack(k).tables["scale"],
-                                      "open_days": pack(k).tables["open_days"],
+                                      "open_days": pack(k).tables["open_days"], "words": pack(k).tables["scale_words"],
                                       "frequencies": {c: v["label"] for c, v in pack(k).tables["frequency"].items()}}}
     if out["may_run"]:
         out["all"] = [_card(k, s) for s in surveys]
@@ -158,13 +162,18 @@ def results(k: Any, user: dict[str, Any], survey_id: str) -> dict[str, Any]:
                               f"(rule PL-002 in {pack(k).ref})."}
     responses = _responses(k, survey_id)
     scale = pack(k).tables["scale"]
-    per_q = []
+    counted, per_q = pack(k).tables["counted_as"], []
+    share = lambda some, scores: round(100 * len(some) / len(scores)) if scores else 0   # noqa: E731
     for i, q in enumerate(s["questions"]):
         scores = [r["answers"][i] for r in responses if i < len(r["answers"])]
         dist = Counter(scores)
         per_q.append({"question": q, "average": round(sum(scores) / len(scores), 2) if scores else None,
+                      "positive": share([x for x in scores if x >= counted["positive_from"]], scores),
+                      "negative": share([x for x in scores if x <= counted["negative_to"]], scores),
                       "distribution": [{"score": v, "count": dist.get(v, 0)} for v in range(scale["min"], scale["max"] + 1)]})
-    return {**card, "questions_results": per_q, "comment_themes": _comment_themes(k, user, s, responses)}
+    asked = _asked(k, s)
+    return {**card, "asked": asked, "answered_pct": min(100, round(100 * card["responses"] / asked)) if asked else None,
+            "questions_results": per_q, "comment_themes": _comment_themes(k, user, s, responses)}
 
 
 def _comment_themes(k: Any, user: dict[str, Any], s: dict[str, Any], responses: list[dict[str, Any]]) -> dict[str, Any]:
@@ -182,6 +191,11 @@ def _comment_themes(k: Any, user: dict[str, Any], s: dict[str, Any], responses: 
                          (dumps(summary), len(comments), grouped[0]["run_id"] if grouped else None, s["id"]))
         return summary
     return s["summary"]
+
+
+def _asked(k: Any, s: dict[str, Any]) -> int:
+    """How many people employed now the survey is for."""
+    return sum((p["attrs"].get("status") or "active") == "active" and _in_audience(k, s, p["id"]) for p in k.sor.people("employee", limit=100000))
 
 
 # ── writing ────────────────────────────────────────────────────────────────────
@@ -264,3 +278,31 @@ def record_response(k: Any, s: dict[str, Any], person_id: str, answers: list[Any
     return {"recorded": True, "already_answered": False, "comment_stored": clean,
             "message": "Thank you. Your answers are stored without your name; results appear only in groups of "
                        f"{pack(k).evaluate({}).outputs['k_min']} or more."}
+
+
+def remind(k: Any, user: dict[str, Any], survey_id: str) -> dict[str, Any]:
+    """One reminder a day, to the whole group. Writing only to those who have not answered would show who they are."""
+    _require_run(k, user)
+    s = _survey(k, survey_id)
+    if not _is_open(k, s):
+        raise PulseError("This survey is closed.", 409)
+    sent = k.executor.submit(ProposedAction(
+        action="mail.send", connector="mail", connector_action="send", idem_key=f"pulse:reminder:{s['id']}:{k.clock.today()}:v1", workflow="pulse",
+        args={"to": f"Everyone in {_audience_name(k, s['audience_kind'], s['audience_id'])}", "subject": f"Reminder: {s['title']}",
+              "body": f"This short survey closes on {s['closes_on']}. If you have already answered, thank you. Nobody can see who has."}), k.principal(user["id"]), None)
+    if not sent.done:
+        raise PulseError(f"Not sent: {sent.reason}", 409)
+    return {"message": "Reminder sent to the whole group, once for today. It does not say who has answered."}
+
+
+def stop(k: Any, user: dict[str, Any], survey_id: str) -> dict[str, Any]:
+    """Close a survey early. Answers already given are kept."""
+    _require_run(k, user)
+    s = _survey(k, survey_id)
+    with _lock:
+        if _is_open(k, s):
+            with k.store.tx() as conn:
+                conn.execute("INSERT OR IGNORE INTO pulse_stopped VALUES (?,?,?)", (s["id"], user["name"], k.clock.now_iso()))
+            k.audit.append(AuditEntry(actor=f"human:{user['id']}", action="pulse.survey.stopped", kind="human", outcome="ok",
+                                      inputs={"survey": s["id"]}, policy_versions=[pack(k).ref]))
+    return _card(k, _survey(k, survey_id))

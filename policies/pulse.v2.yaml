@@ -1,0 +1,97 @@
+# v2: the words for each answer, and which answers count as positive or negative.
+# Pulse surveys (Round 2, module `pulse`).
+#
+# Short, frequent surveys for one department or one legal entity: at most five questions on a 1–5 scale plus one
+# open comment. Answers are stored with no link to the person; a separate one-way mark records only that someone
+# took part, so nobody answers twice. Results for a question appear only once k_min people have answered; open
+# comments are grouped into themes by the same small model as anonymous feedback, and no quote is ever shown.
+pack: pulse
+version: 2
+effective_from: 2026-12-02
+owner: hr_head
+description: Pulse survey size, scale, frequency, small-group suppression (k_min) and who may run surveys.
+
+defaults:
+  question_count: null
+  responses: null
+  frequency: null
+  days_since_last: null
+  score: null
+  role: null
+  open_days: null
+
+tables:
+  k_min: { default: 5 }
+  max_questions: { default: 5 }
+  scale: { min: 1, max: 5 }
+  scale_words: { 1: "Strongly disagree", 2: Disagree, 3: "Neither", 4: Agree, 5: "Strongly agree" }
+  # Answers from this score up count as positive, and from the other one down as negative.
+  counted_as: { positive_from: 4, negative_to: 2 }
+  # How long a survey stays open, in days, and the most it may stay open.
+  open_days: { default: 7, max: 21 }
+  # How often the same group may be surveyed: days that must pass between two surveys for one audience.
+  frequency:
+    weekly:    { label: "Every week",    min_gap_days: 7 }
+    monthly:   { label: "Every month",   min_gap_days: 28 }
+    quarterly: { label: "Every quarter", min_gap_days: 84 }
+  may_run_surveys: { roles: [hr_head, hr_business_partner] }
+
+derive:
+  - id: PL-001
+    name: k_min
+    expr: "lookup('k_min', 'default')"
+  - id: PL-002
+    name: show_results
+    when: "responses != None"
+    expr: "responses >= k_min"
+  - id: PL-003
+    name: responses_needed
+    when: "responses != None"
+    expr: "max(k_min - responses, 0)"
+  - id: PL-004
+    name: may_run_surveys
+    when: "role != None"
+    expr: "role in lookup('may_run_surveys', 'roles')"
+  - id: PL-005
+    name: min_gap_days
+    when: "frequency != None"
+    expr: "get(lookup('frequency', frequency, None), 'min_gap_days', None)"
+
+guards:
+  - id: PL-101
+    when: "question_count != None"
+    assert: "question_count >= 1 and question_count <= lookup('max_questions', 'default')"
+    error: "A pulse survey has between 1 and 5 questions"
+  - id: PL-102
+    when: "frequency != None"
+    assert: "in_table('frequency', frequency)"
+    error: "Frequency must be weekly, monthly or quarterly"
+  - id: PL-103
+    when: "frequency != None and days_since_last != None"
+    assert: "days_since_last >= min_gap_days"
+    error: "This group was surveyed too recently for the chosen frequency"
+  - id: PL-104
+    when: "score != None"
+    assert: "score >= lookup('scale', 'min') and score <= lookup('scale', 'max')"
+    error: "Each answer is a number from 1 to 5"
+  - id: PL-105
+    when: "open_days != None"
+    assert: "open_days >= 1 and open_days <= lookup('open_days', 'max')"
+    error: "A survey stays open between 1 and 21 days"
+
+tests:
+  - { given: { responses: 2 }, expect: { show_results: false, responses_needed: 3 }, name: "two answers: results hidden, three more needed" }
+  - { given: { responses: 5 }, expect: { show_results: true, responses_needed: 0 }, name: "five answers: results shown" }
+  - { given: { responses: 4 }, expect: { show_results: false, responses_needed: 1 } }
+  - { given: { question_count: 5 }, expect: { k_min: 5 } }
+  - { given: { question_count: 6 }, expect_error: "between 1 and 5 questions", name: "six questions are refused" }
+  - { given: { question_count: 0 }, expect_error: "between 1 and 5 questions" }
+  - { given: { score: 6 }, expect_error: "number from 1 to 5", name: "an answer off the 1–5 scale is refused" }
+  - { given: { score: 0 }, expect_error: "number from 1 to 5" }
+  - { given: { score: 3 }, expect: { k_min: 5 } }
+  - { given: { frequency: monthly, days_since_last: 10 }, expect_error: "surveyed too recently", name: "a monthly survey ten days after the last one is refused" }
+  - { given: { frequency: monthly, days_since_last: 40 }, expect: { min_gap_days: 28 } }
+  - { given: { frequency: daily }, expect_error: "weekly, monthly or quarterly" }
+  - { given: { open_days: 30 }, expect_error: "between 1 and 21 days" }
+  - { given: { role: hr_business_partner }, expect: { may_run_surveys: true } }
+  - { given: { role: reporting_manager }, expect: { may_run_surveys: false }, name: "a manager cannot run a survey" }

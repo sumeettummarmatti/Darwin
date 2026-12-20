@@ -609,3 +609,9 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 @media (max-width: 760px) { .demo-panel { position: fixed; top: 120px; left: 16px; right: 16px; width: auto; } .app-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 12px; } .app-tile i svg { width: 38px; height: 38px; } }
 .journey-card.pictured { position: relative; } .journey-card.pictured > i { position: absolute; top: 0; left: 16px; height: 38px; display: grid; place-items: center; color: var(--agent); }
 .pip-button { width: 56px; height: 56px; }
+.survey-step { display: grid; gap: 10px; justify-items: start; } .survey-question { background: var(--paper, #f4f5f7); border-radius: 4px 14px 14px 14px; padding: 10px 14px; font-weight: 600; }
+.survey-options { display: flex; flex-wrap: wrap; gap: 8px; } .survey-options button { font: inherit; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--ink); padding: 7px 14px; cursor: pointer; }
+.survey-options button:hover { border-color: var(--agent); } .survey-options button[aria-checked="true"] { background: var(--agent); border-color: var(--agent); color: #fff; }
+.survey-sums { display: flex; gap: 28px; } .survey-sums b { display: block; font-size: 24px; } .survey-result { display: grid; grid-template-columns: minmax(180px, 1.4fr) 40px minmax(120px, 1fr) 170px; gap: 12px; align-items: center; }
+.survey-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--line); } .survey-bar .good { background: var(--agent); } .survey-bar .mid { background: #c9ced9; } .survey-bar .bad { background: var(--seal); }
+@media (max-width: 720px) { .survey-result { grid-template-columns: 1fr 40px; } }
