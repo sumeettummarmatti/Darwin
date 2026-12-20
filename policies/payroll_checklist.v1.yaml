@@ -1,0 +1,26 @@
+# What the payroll desk looks at before a month goes to Finance. SYNTHETIC.
+# Ticking does not change pay. Finance sees who looked at what, and what nobody looked at.
+pack: payroll_checklist
+version: 1
+effective_from: 2026-12-02
+owner: hr_head
+description: The payroll checklist and who may tick it.
+
+defaults:
+  item: null
+
+tables:
+  may_tick: { roles: [hr_ops, hr_head] }
+  items:
+    joiners: "New joiners and their first day are right"
+    leavers: "People who left are paid only up to their last day"
+    leave: "Leave and attendance corrections are decided"
+    claims: "Expenses, bonuses, arrears and loans are decided"
+    changes: "Big changes from last month have a reason"
+
+guards:
+  - { id: PC-G1, assert: "item == None or in_table('items', item)", error: "that is not on the checklist" }
+
+tests:
+  - { name: "on the list", given: { item: leave }, expect: {} }
+  - { name: "not on the list", given: { item: party }, expect_error: "not on the checklist" }

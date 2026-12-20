@@ -1,7 +1,7 @@
 import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, Printer } from "lucide-react";
-import { api } from "../api";
+import { fmtTime, api } from "../api";
 import { useApp } from "../context";
 import { downloadRows } from "../decisionSheet";
 import { usePoll } from "../hooks";
@@ -121,6 +121,18 @@ function Checks({ c }: { c: any }) {
     <div><b>Changes to pay</b>{changes.length ? changes.map((x: any) => <div key={x.label}>{x.label}: <span className="amt">{inr(x.amount)}</span>, {x.people} {x.people === 1 ? "person" : "people"}</div>) : <div>None this month</div>}</div></div>;
 }
 
+// The checklist for the month: who looked at what. Finance sees it too, and what nobody has looked at.
+function Checklist({ month, state }: { month: string; state: string }) {
+  const [c, setC] = useState<any>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { api.get<any>(`/api/payroll/run/${month}/checklist`).then(setC).catch((e: any) => setError(e.message)); }, [month, state]);
+  const tick = async (item: string, done: boolean) => { try { setC(await api.post(`/api/payroll/run/${month}/checklist`, { item, done })); setError(""); } catch (e: any) { setError(e.message); } };
+  if (!c) return error ? <div className="refusal small">{error}</div> : null;
+  return <section className="panel panel-pad stack" style={{ gap: 8 }}><div className="row"><h2 style={{ margin: 0 }}>Checklist</h2><span className="spacer" /><span className="small muted">{c.left ? `${c.left} of ${c.items.length} not looked at yet` : "Everything has been looked at"}</span></div>
+    {c.items.map((i: any) => <label key={i.id} className="row" style={{ gap: 10 }}><input type="checkbox" checked={!!i.by} disabled={!c.may_tick} onChange={(e) => tick(i.id, e.target.checked)} /><span>{i.text}</span><span className="spacer" />{i.by && <span className="small muted">{i.by}, {fmtTime(i.at)}</span>}</label>)}
+    <p className="small muted" style={{ margin: 0 }}>A tick records who looked. It does not change pay, and the Finance Controller still signs.</p>{error && <div className="refusal small">{error}</div>}</section>;
+}
+
 // This month beside the last one Finance signed.
 function Against({ a, month }: { a: any; month: string }) {
   const change = (then: number, now: number) => now === then ? "No change" : `${now > then ? "+" : "−"}${inr(Math.abs(now - then))}`;
@@ -157,6 +169,7 @@ function Run() {
         {answer && <div className="refusal small">{answer}</div>}{error && <div className="refusal small">{error}</div>}
         {!!d.blocked.length && <div className="refusal small"><b>Fix these before the run can go:</b>{d.blocked.map((b: any) => <div key={b.person_id}>{b.name}: {b.why}</div>)}</div>}
       </section>
+      <Checklist month={d.month} state={d.state} />
       {d.against && <Against a={d.against} month={d.month} />}
       <div className="row"><h2 style={{ margin: 0 }}>Everyone's pay</h2><span className="spacer" /><button className="btn small" onClick={() => downloadRows(`pay-${d.month}.csv`, [["Person", "Number", ...SHEET.map(([l]) => l)], ...d.lines.map((l: any) => [l.name, l.person_id, ...SHEET.map(([, f]) => (TAKEN.includes(f) ? -1 : 1) * (l[f] || 0))])])}>Download the list</button></div>
       <section className="panel" style={{ overflowX: "auto" }}><table className="t"><thead><tr><th>Person</th><th className="num">Pay</th><th className="num">Unpaid days</th><th className="num">PF</th><th className="num">Tax</th><th className="num">Expenses</th><th className="num">Take-home</th><th /></tr></thead>

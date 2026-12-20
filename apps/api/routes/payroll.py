@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, Response
 
 from apps.api.auth import current_user
 from apps.api.routes import _pay_extras_service as extras
+from apps.api.routes import _payroll_checklist_service as checklist
 from apps.api.routes import _payroll_service as svc
 from apps.api.routes import _tax_proofs_service as proofs
 from apps.api.routes import kernel
@@ -40,6 +41,16 @@ def office(month: str | None = None, user: dict = Depends(current_user)) -> Any:
 @router.post("/run")
 def prepare(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
     return _call(svc.prepare, user, str(body.get("month") or ""))
+
+
+@router.get("/run/{month}/checklist")
+def read_checklist(month: str, user: dict = Depends(current_user)) -> Any:
+    return _call(checklist.page, user, month)
+
+
+@router.post("/run/{month}/checklist")
+def tick(month: str, body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(checklist.tick, user, month, str(body.get("item") or ""), body.get("done") is True)
 
 
 @router.post("/run/{month}/ask-ai-to-sign")
