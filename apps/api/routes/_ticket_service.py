@@ -12,13 +12,17 @@ import threading
 from datetime import datetime
 from typing import Any
 
+from apps.api.routes import _files as files
 from apps.api.routes._private_words import sounds_private
+from core import org
 from core.audit import AuditEntry
 
 SCHEMA = ("""CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL, name TEXT NOT NULL,
              topic TEXT NOT NULL, title TEXT NOT NULL, urgent INTEGER NOT NULL, state TEXT NOT NULL, taken_by TEXT, score INTEGER,
              created_at TEXT NOT NULL, closed_at TEXT)""",
-          "CREATE TABLE IF NOT EXISTS ticket_messages (ticket_id TEXT NOT NULL, author TEXT NOT NULL, staff INTEGER NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL)")
+          "CREATE TABLE IF NOT EXISTS ticket_messages (ticket_id TEXT NOT NULL, author TEXT NOT NULL, staff INTEGER NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL)",
+          # A file sent with a message. Only the person and the team that answers can open it.
+          "CREATE TABLE IF NOT EXISTS ticket_files (message INTEGER PRIMARY KEY, ticket_id TEXT NOT NULL, file_id TEXT NOT NULL, name TEXT NOT NULL)")
 _lock = threading.Lock()
 
 
@@ -56,7 +60,33 @@ def _keep_private(k: Any, text: str) -> None:
 def _view(k: Any, row: dict[str, Any]) -> dict[str, Any]:
     ruled = _pack(k).evaluate({"topic": row["topic"], "urgent": bool(row["urgent"]), "hours_open": _hours(row["created_at"], row["closed_at"] or k.clock.now_iso())})
     return {**row, "urgent": bool(row["urgent"]), **{f: ruled.outputs[f] for f in ("team", "target_hours", "late")}, "topic_label": _pack(k).tables["topics"][row["topic"]],
-            "messages": k.store.query("SELECT author, staff, text, at FROM ticket_messages WHERE ticket_id=? ORDER BY rowid", (row["id"],))}
+            "messages": k.store.query("SELECT m.author, m.staff, m.text, m.at, f.file_id, f.name AS file_name FROM ticket_messages m LEFT JOIN ticket_files f ON f.message=m.rowid "
+                                      "WHERE m.ticket_id=? ORDER BY m.rowid", (row["id"],))}
+
+
+def _file_of(k: Any, user: dict[str, Any], body: dict[str, Any]) -> tuple[str, str] | None:
+    """Keep the file sent with a message, if there is one, and give its id and name."""
+    if not body.get("file"):
+        return None
+    try:
+        kept = files.keep(k, org.person_for_user(k, user) or user["id"], body["file"], "file")
+    except files.FileRefused as exc:
+        raise TicketError(str(exc), exc.status) from None
+    return kept["id"], kept["name"]
+
+
+def _say(conn: Any, ticket_id: str, author: str, staff: bool, text: str, at: str, kept: tuple[str, str] | None) -> None:
+    message = conn.execute("INSERT INTO ticket_messages VALUES (?,?,?,?,?)", (ticket_id, author, int(staff), text, at)).lastrowid
+    if kept:
+        conn.execute("INSERT INTO ticket_files VALUES (?,?,?,?)", (message, ticket_id, *kept))
+
+
+def file(k: Any, user: dict[str, Any], ticket_id: str, file_id: str) -> tuple[str, str, bytes]:
+    _ready(k)
+    row = k.store.one("SELECT t.* FROM tickets t JOIN ticket_files f ON f.ticket_id=t.id WHERE t.id=? AND f.file_id=?", (ticket_id, file_id))
+    if not row or not (row["user_id"] == user["id"] or _answers(k, user, _view(k, row))):
+        raise TicketError("There is no file like that for you to open.", 404)
+    return files.fetch(k, file_id)
 
 
 def _answers(k: Any, user: dict[str, Any], ticket: dict[str, Any]) -> bool:
@@ -94,6 +124,7 @@ def open_ticket(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str,
     ruled = k.pdp.evaluate("tickets", {"topic": str(body.get("topic") or "")}, actor=f"human:{user['id']}")
     if not ruled.ok:
         raise TicketError(f"{(ruled.error_rule and ruled.error or 'choose what it is about from the list').capitalize()} (rule TK-G1).", 422)
+    kept = _file_of(k, user, body)
     with _lock:
         _ready(k)
         if not k.store.one("SELECT 1 AS x FROM tickets WHERE idem_key=?", (f"{user['id']}:{key}",)):
@@ -101,7 +132,7 @@ def open_ticket(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str,
             with k.store.tx() as conn:
                 conn.execute("INSERT INTO tickets VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (ticket_id, f"{user['id']}:{key}", user["id"], user["name"], body["topic"], title[:120],
                                                                                       int(bool(body.get("urgent"))), "open", None, None, now, None))
-                conn.execute("INSERT INTO ticket_messages VALUES (?,?,?,?,?)", (ticket_id, user["name"], 0, text[:2000], now))
+                _say(conn, ticket_id, user["name"], False, text[:2000], now, kept)
             _log(k, user, "raised", ticket_id, ruled)
     return page(k, user)
 
@@ -128,10 +159,11 @@ def move(k: Any, user: dict[str, Any], ticket_id: str, body: dict[str, Any]) -> 
             raise TicketError(f"{ruled.error.capitalize()} (rule {ruled.error_rule}).", 409)
         change = {"take": ("state='open', taken_by=?", user["name"]), "close": ("state='closed', closed_at=?", now), "reopen": ("state='open', closed_at=?", None),
                   "score": ("score=?", body.get("score"))}.get(what)
+        kept = _file_of(k, user, body) if what in ("reply", "close") else None
         with k.store.tx() as conn:
             if change:
                 conn.execute(f"UPDATE tickets SET {change[0]} WHERE id=?", (change[1], ticket_id))
             if text and what in ("reply", "close"):
-                conn.execute("INSERT INTO ticket_messages VALUES (?,?,?,?,?)", (ticket_id, user["name"], int(staff), text, now))
+                _say(conn, ticket_id, user["name"], staff, text, now, kept)
         _log(k, user, what, ticket_id, ruled)
     return page(k, user)

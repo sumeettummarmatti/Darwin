@@ -81,3 +81,28 @@ def test_a_private_matter_never_becomes_a_draft(kernel):
     import apps.api.routes.chat_answers_daily  # noqa: F401
     said = handle(kernel, "USR-3310", "Raise a ticket, I was harassed by a colleague")
     assert "draft_ticket" not in said and said["queue_id"]
+
+
+def _pdf(name="error.pdf"):
+    import base64
+    return {"name": name, "kind": "application/pdf", "data": base64.b64encode(b"%PDF-1.4 the error").decode()}
+
+
+def test_a_file_is_for_the_person_and_the_team_only(kernel):
+    ticket = _raise(kernel, file=_pdf())
+    sent = ticket["messages"][0]
+    assert sent["file_name"] == "error.pdf"
+    for who in ("USR-3310", "USR-109"):
+        assert svc.file(kernel, _user(kernel, who), ticket["id"], sent["file_id"])[2] == b"%PDF-1.4 the error"
+    for who in ("USR-112", "USR-2207"):
+        with pytest.raises(svc.TicketError, match="no file like that"):
+            svc.file(kernel, _user(kernel, who), ticket["id"], sent["file_id"])
+    svc.move(kernel, _user(kernel, "USR-109"), ticket["id"], {"move": "reply", "text": "Follow this.", "file": _pdf("steps.pdf")})
+    assert svc.page(kernel, _user(kernel))["mine"][0]["messages"][1]["file_name"] == "steps.pdf"
+
+
+def test_a_file_that_is_not_what_it_says_stops_the_ticket(kernel):
+    before = kernel.store.one("SELECT COUNT(*) AS n FROM tickets")["n"]
+    with pytest.raises(svc.TicketError):
+        _raise(kernel, file={**_pdf(), "kind": "image/png"})
+    assert kernel.store.one("SELECT COUNT(*) AS n FROM tickets")["n"] == before
