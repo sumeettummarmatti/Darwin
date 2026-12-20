@@ -19,11 +19,14 @@ from datetime import date, timedelta
 from typing import Any
 
 from apps.api.auth import role_label
+from apps.api.routes import _attendance_service as attendance
+from apps.api.routes import _goal_progress_service as goal_progress
 from apps.api.routes import _org_dimensions as org
 from apps.api.routes import _payroll_service as payroll
 from apps.api.routes import _recruitment_service as recruitment
 from apps.api.routes import _ticket_service as tickets
 from apps.api.routes import _together_service as together
+from apps.api.routes import performance
 from core import metrics
 from core.audit import AuditEntry
 from core.clock import new_id, parse_ts
@@ -520,11 +523,78 @@ def _pay_months(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str,
             "total": None, "note": "Months signed by Finance." if rows else "No month to show yet."}
 
 
+DAY_WORDS = {"present": "Full day", "half_day": "Half day", "absent": "Nothing recorded", "incomplete": "Forgot to check out", "leave": "On leave"}
+
+
+def _attendance(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
+    """Each person with attendance on record, and their finished working days in the last thirty."""
+    on_record = {r["person_id"] for r in k.store.query("SELECT DISTINCT person_id FROM lifecycle_events WHERE event LIKE 'attendance.%'")}
+    return [(p, [d for d in attendance.recent_days(k, p["person_id"]) if d["status"] in DAY_WORDS])
+            for p in people(k, user, spec["filters"]) if p["status"] == "active" and p["person_id"] in on_record]
+
+
+def _attendance_days(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    everyone = _attendance(k, user, spec)
+    columns = [["label", "Kind of day"], ["days", "Days"]]
+    if not _show_number(k, "attendance_hours", len(everyone)):
+        return {"columns": columns, "chart": "days", "rows": [], "total": None, "note": "Too few people have attendance on record to show."}
+    counts: dict[str, int] = defaultdict(int)
+    for _, days in everyone:
+        for d in days:
+            counts[d["status"]] += 1
+    rows = [{"group": s, "label": word, "days": counts[s]} for s, word in DAY_WORDS.items() if counts[s]]
+    return {"columns": columns, "chart": "days", "rows": rows, "total": {"label": "Total", "days": sum(counts.values())},
+            "note": f"Finished working days of the {len(everyone)} people with attendance on record."}
+
+
+def _averages(k: Any, spec: dict[str, Any], groups: dict[str, list[dict[str, Any]]], columns: list[list[str]], note: str) -> dict[str, Any]:
+    """One row for each group of people, averaged over the people in it. Small groups show no figure."""
+    fields, rows = [c[0] for c in columns], []
+    for group, members in groups.items():
+        shown = _show_number(k, spec["report"], len(members))
+        figures = {f: round(sum(m[f] for m in members) / len(members), 1) if shown else TOO_FEW for f in fields}
+        rows.append({"group": group, "label": _group_label(spec, group), "people": len(members) if shown else None, **figures, **({} if shown else {"suppressed": True})})
+    rows.sort(key=lambda r: (bool(r.get("suppressed")), str(r["label"])))
+    return {"columns": [["label", _dim_title(spec["group_by"])], ["people", "People"], *columns], "chart": fields[0], "rows": rows, "total": None, "note": note}
+
+
+def _attendance_hours(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for p, days in _attendance(k, user, spec):
+        worked = [d for d in days if d["worked_minutes"]]
+        if worked:
+            groups[p[spec["group_by"]]].append({"hours": sum(d["worked_minutes"] for d in worked) / len(worked) / 60,
+                                                "late_pct": 100 * sum(d["late_minutes"] > 0 for d in worked) / len(worked)})
+    return _averages(k, spec, groups, [["hours", "Hours a day"], ["late_pct", "Late arrivals (%)"]],
+                     "Averages over the last thirty days, for people with attendance on record.")
+
+
+def _review_stages(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    in_view = {p["person_id"] for p in people(k, user, spec["filters"])}
+    counts: dict[str, int] = defaultdict(int)
+    for person_id, run in performance._latest_runs(k, performance.REVIEW).items():
+        if person_id in in_view:
+            counts[performance._review_row(k, run, {})["stage"]] += 1
+    rows = [{"group": s, "label": s, "people": n} for s, n in sorted(counts.items(), key=lambda kv: -kv[1])]
+    return {"columns": [["label", "Stage"], ["people", "Reviews"]], "chart": "people", "rows": rows,
+            "total": {"label": "Total", "people": sum(counts.values())}, "note": "Where each review is now. Ratings are never shown here."}
+
+
+def _goal_progress(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    agreed, rules = goal_progress._agreed(k), goal_progress._pack(k)
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for p in people(k, user, spec["filters"]):
+        if p["person_id"] in agreed:
+            groups[p[spec["group_by"]]].append({"percent": goal_progress._plan(k, p["person_id"], agreed[p["person_id"]], rules)["achievement"]})
+    return _averages(k, spec, groups, [["percent", "Done (%)"]], "For people whose goals are agreed. Each goal counts by its weight.")
+
+
 REPORTS = {"headcount": _headcount, "movements": _movements, "attrition": _attrition, "leave_usage": _leave_usage,
            "exit_fnf": _exit_fnf, "onboarding_time": _onboarding_time, "open_approvals": _open_approvals,
            "automation_cost": _automation_cost, "length_of_service": _length_of_service, "helpdesk": _helpdesk,
            "helpdesk_in_time": _helpdesk_in_time, "thanks": _thanks, "hiring_stages": _hiring_stages, "applicants": _applicants,
-           "pay_cost": _pay_cost, "pay_months": _pay_months, "unpaid_days": _unpaid_days}
+           "pay_cost": _pay_cost, "pay_months": _pay_months, "unpaid_days": _unpaid_days,
+           "attendance_days": _attendance_days, "attendance_hours": _attendance_hours, "review_stages": _review_stages, "goal_progress": _goal_progress}
 
 
 def _dim_title(dim: str | None) -> str:
@@ -659,8 +729,12 @@ def _drill_thanks(k, user, spec, group):
     raise ReportError("Thanks are counted by group only. Who was thanked stays in the company feed.", 403)
 
 
+PAGE_OF = {"hiring_stages": "Hiring pipeline", "applicants": "Hiring pipeline", "attendance_days": "Attendance", "attendance_hours": "Attendance",
+           "review_stages": "Performance", "goal_progress": "Goals"}
+
+
 def _drill_on_its_page(k, user, spec, group):
-    page = "Hiring pipeline" if spec["report"] in ("hiring_stages", "applicants") else "Pay"
+    page = PAGE_OF.get(spec["report"], "Pay")
     raise ReportError(f"This report shows totals. The people behind them are on the {page} page, for those who may see them there.", 403)
 
 
@@ -668,7 +742,7 @@ DRILLS = {"headcount": _drill_headcount, "movements": _drill_movements, "attriti
           "exit_fnf": _drill_fnf, "onboarding_time": _drill_onboarding, "open_approvals": _drill_approvals,
           "automation_cost": _drill_automation, "length_of_service": _drill_service, "helpdesk": _drill_helpdesk,
           "helpdesk_in_time": _drill_helpdesk, "thanks": _drill_thanks, **{r: _drill_on_its_page for r in
-          ("hiring_stages", "applicants", "pay_cost", "pay_months", "unpaid_days")}}
+          ("hiring_stages", "applicants", "pay_cost", "pay_months", "unpaid_days", "attendance_days", "attendance_hours", "review_stages", "goal_progress")}}
 
 
 # ── CSV ─────────────────────────────────────────────────────────────────────────

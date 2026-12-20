@@ -1,6 +1,6 @@
 import { t as say } from "../languages";
 import { useState } from "react";
-import { BriefcaseBusiness, CircleHelp, DoorOpen, HandHeart, PalmtreeIcon, Plus, UserPlus, UsersRound, Wallet, Workflow, X } from "lucide-react";
+import { BriefcaseBusiness, CircleHelp, Clock, Goal, DoorOpen, HandHeart, PalmtreeIcon, Plus, UserPlus, UsersRound, Wallet, Workflow, X } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
@@ -82,5 +82,5 @@ function Send({ data, d, change, done }: { data: any; d: any; change: (b: any) =
     <div className="row"><button className="btn primary" disabled={!form.people.length} onClick={async () => { if (await change({ what: "send", ...form })) done(); }}>Save</button>{d.send && <button className="btn" onClick={async () => { if (await change({ what: "stop" })) done(); }}>Stop sending</button>}</div></section>;
 }
 
-const PICTURES: Record<string, any> = { hiring: BriefcaseBusiness, pay: Wallet, people: UsersRound, turnover: DoorOpen, leave: PalmtreeIcon, joiners: UserPlus, helpdesk: CircleHelp, thanks: HandHeart, work: Workflow };
+const PICTURES: Record<string, any> = { hiring: BriefcaseBusiness, pay: Wallet, people: UsersRound, turnover: DoorOpen, leave: PalmtreeIcon, attendance: Clock, performance: Goal, joiners: UserPlus, helpdesk: CircleHelp, thanks: HandHeart, work: Workflow };
 function Picture({ id }: { id: string }) { const Icon = PICTURES[id.replace("ready:", "")] || UsersRound; return <i aria-hidden><Icon size={30} strokeWidth={1.6} /></i>; }

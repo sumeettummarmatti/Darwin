@@ -97,15 +97,19 @@ def _day_view(k: Any, rules: Any, shift: str, off: set[str], rec: dict[str, Any]
     return {"day": day, **rec, **out, "rule_ids": decision.rule_ids}
 
 
+def recent_days(k: Any, person_id: str) -> list[dict[str, Any]]:
+    """Up to thirty days, newest first, starting no earlier than the first day on record."""
+    today, rules, off = date.fromisoformat(k.clock.today()), pack(k), holidays_off(k, person_id)
+    recorded, leave = _recorded(k, person_id)
+    start = max(min([date.fromisoformat(d) for d in recorded] or [today]), today - timedelta(days=29))
+    return [_day_view(k, rules, shift_of(k, person_id, d), off, recorded.get(d, {}), d, leave)
+            for d in ((today - timedelta(days=n)).isoformat() for n in range((today - start).days + 1))]
+
+
 def month(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     person_id = _person(k, user)
-    rules, shift, today = pack(k), shift_of(k, person_id), date.fromisoformat(k.clock.today())
-    off = holidays_off(k, person_id)
-    recorded, leave = _recorded(k, person_id)
-    first = min([date.fromisoformat(d) for d in recorded] or [today])
-    start = max(first, today - timedelta(days=29))
-    days = [_day_view(k, rules, shift_of(k, person_id, d), off, recorded.get(d, {}), d, leave)
-            for d in ((today - timedelta(days=n)).isoformat() for n in range((today - start).days + 1))]
+    rules, shift, off = pack(k), shift_of(k, person_id), holidays_off(k, person_id)
+    days = recent_days(k, person_id)
     worked = [d["worked_minutes"] for d in days if d["worked_minutes"]]
     domains = k.registry.pack("rbac", k.clock.today()).tables["role_domains"]
     return {"may_record": any("self_service" in domains.get(r, []) for r in user["roles"]),

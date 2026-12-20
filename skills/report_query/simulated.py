@@ -15,6 +15,9 @@ REPORT_WORDS = [
     ("automation_cost", ("automation", "automated", "cost per", "cost of each", "rupee", "₹")),
     ("attrition", ("attrition", "turnover", "churn", "quit", "resign")),
     ("leave_usage", ("leave", "leaves", "time off", "holiday")),
+    ("attendance_hours", ("attendance", "arrive late", "late arrivals", "hours at work", "working hours")),
+    ("goal_progress", ("goals", "goal progress")),
+    ("review_stages", ("reviews", "review stage", "appraisals")),
     ("movements", ("joiner", "joiners", "joined", "leaver", "leavers", "left", "hired", "by month", "monthly")),
     ("headcount", ("headcount", "head count", "how many people", "how many employees", "staff", "people")),
 ]

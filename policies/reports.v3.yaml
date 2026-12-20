@@ -1,4 +1,5 @@
-# v3: hiring (people at each stage, applicants for each job) and pay (by group and by month), with pay kept to the payroll desk.
+# v3: attendance (kinds of day, hours by team), reviews by stage and progress on goals; headcount on a past day;
+# hiring (people at each stage, applicants for each job) and pay (by group and by month), with pay kept to the payroll desk.
 # v2: length of service, helpdesk tickets, tickets answered in time, and thanks received.
 # Reports (Round 2, module `reports`).
 #
@@ -26,7 +27,7 @@ tables:
   # The smallest group a suppressed report shows a number for.
   k_min: { default: 5 }
   # Reports whose numbers are about individual people's behaviour are suppressed for small groups.
-  suppress_small_groups: { attrition: true, leave_usage: true, thanks: true, pay_cost: true, unpaid_days: true, default: false }
+  suppress_small_groups: { attrition: true, leave_usage: true, thanks: true, pay_cost: true, unpaid_days: true, attendance_hours: true, goal_progress: true, default: false }
 
   # The report catalogue. `dimensions`: what it can be grouped by. `filters`: what can narrow it.
   # This is also the allow-list for "ask a question": the AI may only name what is here.
@@ -36,6 +37,10 @@ tables:
     pay_cost:        { title: "Pay in the last signed month",  dimensions: [department, location, grade], filters: [department, location, grade] }
     pay_months:      { title: "Pay month by month",            dimensions: [],                            filters: [department, location, grade] }
     unpaid_days:     { title: "Unpaid days in the last signed month", dimensions: [department, location, grade], filters: [department, location, grade] }
+    attendance_days: { title: "Attendance in the last 30 days", dimensions: [],                           filters: [department, location, grade] }
+    attendance_hours: { title: "Hours at work and late arrivals", dimensions: [department, location, grade], filters: [department, location, grade] }
+    review_stages:   { title: "Yearly reviews by stage",       dimensions: [],                            filters: [department, location, grade] }
+    goal_progress:   { title: "Progress on goals",             dimensions: [department, location, grade], filters: [department, location, grade] }
     headcount:       { title: "Headcount",                     dimensions: [department, location, grade], filters: [department, location, grade, date_to] }
     movements:       { title: "Joiners and leavers by month",  dimensions: [],                            filters: [department, location, grade, date_from, date_to] }
     attrition:       { title: "Attrition",                     dimensions: [department, location, grade], filters: [department, location, grade, date_from, date_to] }
@@ -53,6 +58,10 @@ tables:
   only_for:
     hiring_stages: [hr_head, hr_business_partner, dept_head]
     applicants: [hr_head, hr_business_partner, dept_head]
+    attendance_days: [hr_head, hr_business_partner, hr_ops, dept_head]
+    attendance_hours: [hr_head, hr_business_partner, hr_ops, dept_head]
+    review_stages: [hr_head, hr_business_partner, dept_head]
+    goal_progress: [hr_head, hr_business_partner, dept_head]
     pay_cost: [hr_head, hr_ops, finance_controller]
     pay_months: [hr_head, hr_ops, finance_controller]
     unpaid_days: [hr_head, hr_ops, finance_controller]
@@ -100,6 +109,8 @@ derive:
     expr: "'under_one' if years < lookup('service_years', 'under_one') else 'one_to_three' if years < lookup('service_years', 'one_to_three') else 'three_to_five' if years < lookup('service_years', 'three_to_five') else 'over_five'"
 
 tests:
+  - { given: { report: attendance_hours, group_size: 4 }, expect: { show_number: false }, name: "hours and lateness of four people would point at somebody" }
+  - { given: { report: goal_progress, group_size: 1 }, expect: { show_number: false }, name: "one person's progress is theirs" }
   - { given: { report: pay_cost, group_size: 2 }, expect: { show_number: false }, name: "the pay of two people would point at one of them" }
   - { given: { years: 0.5 }, expect: { service_band: under_one } }
   - { given: { years: 1 }, expect: { service_band: one_to_three }, name: "exactly a year is in the next band" }

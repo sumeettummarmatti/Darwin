@@ -26,6 +26,8 @@ tables:
     pay: { title: "Pay", about: "What pay costs by team and month, and days nobody was paid for", charts: [[pay_months, null], [pay_cost, department], [pay_cost, location], [unpaid_days, department]] }
     people: { title: "Headcount", about: "Who works here, where and at what grade", charts: [[headcount, department], [headcount, location], [headcount, grade], [length_of_service, null]] }
     turnover: { title: "Joining and leaving", about: "Who came, who left and from where", charts: [[movements, null], [attrition, department], [attrition, location], [attrition, grade]] }
+    attendance: { title: "Attendance", about: "Full days, late arrivals and hours at work", charts: [[attendance_days, null], [attendance_hours, department], [attendance_hours, location]] }
+    performance: { title: "Performance", about: "How far reviews have come and how goals are going", charts: [[review_stages, null], [goal_progress, department], [goal_progress, grade]] }
     leave: { title: "Leave", about: "Days booked across teams and places", charts: [[leave_usage, department], [leave_usage, location], [leave_usage, grade]] }
     joiners: { title: "Getting joiners ready", about: "How long it takes before everything works", charts: [[onboarding_time, department], [onboarding_time, location]] }
     helpdesk: { title: "Helpdesk", about: "What people ask for and how fast it is answered", charts: [[helpdesk, null], [helpdesk_in_time, null]] }

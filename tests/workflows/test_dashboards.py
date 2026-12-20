@@ -122,3 +122,25 @@ def test_a_small_groups_pay_is_hidden_and_so_is_the_total(kernel, monkeypatch):
 def test_hiring_counts_match_the_pipeline(kernel):
     stages, jobs = (reports.run(kernel, _user(kernel, DEEPA), {"report": r}) for r in ("hiring_stages", "applicants"))
     assert stages["total"]["people"] == jobs["total"]["people"] == sum(r["people"] for r in stages["rows"])
+
+
+def test_attendance_and_goals_show_no_figure_for_a_small_group(kernel):
+    hr = _user(kernel, DEEPA)
+    for report, figure in (("attendance_hours", "hours"), ("goal_progress", "percent")):
+        rows = reports.run(kernel, hr, {"report": report, "group_by": "department"})["rows"]
+        assert any(not r.get("suppressed") for r in rows)
+        assert all(r[figure] == reports.TOO_FEW if r.get("suppressed") else r["people"] >= 5 for r in rows)
+        with pytest.raises(reports.ReportError):
+            reports.drill(kernel, hr, {"report": report, "group_by": "department"}, "ENG")
+
+
+def test_one_persons_attendance_cannot_be_reached_by_filtering(kernel):
+    hr = _user(kernel, DEEPA)
+    few = reports.run(kernel, hr, {"report": "attendance_days", "filters": {"department": ["OPS"]}})
+    assert few["rows"] == [] and few["total"] is None
+
+
+def test_review_stages_count_every_review_and_no_ratings(kernel):
+    stages = reports.run(kernel, _user(kernel, DEEPA), {"report": "review_stages"})
+    people = kernel.store.one("SELECT count(DISTINCT subject) n FROM workflow_runs WHERE workflow='performance_review'")["n"]
+    assert stages["total"]["people"] == people and [c[0] for c in stages["columns"]] == ["label", "people"]
