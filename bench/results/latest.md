@@ -19,7 +19,7 @@ A second database with every module's sample cases, taken as far as simulated ap
 
 | Line | Version | Completed / runs | ₹/run p50 | ₹/run p95 | No human touch | Tier-0 steps |
 |---|---|---|---|---|---|---|
-| exit | 4 | 10 / 10 | ₹0.0049 | ₹0.0049 | 68% | 95% |
+| exit | 5 | 10 / 10 | ₹0.0049 | ₹0.0049 | 68% | 95% |
 | expense_claim | 2 | 2 / 2 | ₹0.0000 | ₹0.0000 | 67% | 100% |
 | feedback_theme | 1 | 2 / 2 | ₹0.0052 | ₹0.0212 | 100% | 0% |
 | leave | 3 | 10 / 10 | ₹0.0000 | ₹0.0000 | 100% | 100% |

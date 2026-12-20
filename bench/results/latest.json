@@ -78,7 +78,7 @@
       }
     },
     "exit": {
-      "workflow": "exit@v4",
+      "workflow": "exit@v5",
       "description": "Resignation or termination, through clearance by IT, Admin and HR Ops, to a final settlement signed by Payroll.",
       "runs": 8,
       "completed": 8,
@@ -92,8 +92,8 @@
       "steps_human": 44,
       "target_automation_rate": 0.6,
       "escalation_rate": 0.0,
-      "cycle_p50_s": 8640516.0,
-      "cycle_p95_s": 8640516.0,
+      "cycle_p50_s": 8640515.0,
+      "cycle_p95_s": 8640515.0,
       "tier_mix": {
         "0": 140,
         "1": 8,
@@ -717,7 +717,7 @@
     "checked": 1425,
     "broken_at": null,
     "reason": null,
-    "head": "sha256:7fb820e15e0b56ddd41b6d739822baa32be64083be29783579cb3f376ebe42db"
+    "head": "sha256:46f94fbaf7bc45426b1119e2cfd01a870a446ee8facf2a577fa14620056c90d5"
   },
   "devils_advocate": {
     "objections": 22,
@@ -1105,7 +1105,7 @@
   },
   "modules": {
     "exit": {
-      "workflow": "exit@v4",
+      "workflow": "exit@v5",
       "description": "Resignation or termination, through clearance by IT, Admin and HR Ops, to a final settlement signed by Payroll.",
       "runs": 10,
       "completed": 10,
@@ -1119,8 +1119,8 @@
       "steps_human": 55,
       "target_automation_rate": 0.6,
       "escalation_rate": 0.5,
-      "cycle_p50_s": 690935.0,
-      "cycle_p95_s": 8812841.0,
+      "cycle_p50_s": 692162.0,
+      "cycle_p95_s": 8814068.0,
       "tier_mix": {
         "0": 166,
         "1": 8,
@@ -1128,7 +1128,7 @@
         "3": 0
       },
       "versions": [
-        "4"
+        "5"
       ]
     },
     "expense_claim": {
@@ -1281,8 +1281,8 @@
       "steps_human": 87,
       "target_automation_rate": 0.7,
       "escalation_rate": 0.38461538461538464,
-      "cycle_p50_s": 86486.0,
-      "cycle_p95_s": 86491.0,
+      "cycle_p50_s": 86487.0,
+      "cycle_p95_s": 86492.0,
       "tier_mix": {
         "0": 147,
         "1": 10,
@@ -1335,7 +1335,7 @@
       "steps_human": 56,
       "target_automation_rate": 0.7,
       "escalation_rate": 0.04,
-      "cycle_p50_s": 86411.0,
+      "cycle_p50_s": 86410.0,
       "cycle_p95_s": 86411.0,
       "tier_mix": {
         "0": 134,
