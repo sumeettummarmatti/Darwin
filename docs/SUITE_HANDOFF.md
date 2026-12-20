@@ -161,6 +161,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   respondents from outside the company.
 - **Recognition and Studio Automation Hub tours seen.** Built: automations kept to a department, office or grade, and a trial run that sends nothing (`automations.v3`). Their own example
   shortlists by "Education Tier = 1"; rule AU-G8 refuses any condition like that, which is worth saying on stage. Not built: loops, code steps and other companies' apps in a flow.
+- **Travel and Expense tour seen** (its first choice never opens; use the step menu at the bottom left of the player). Built: an overview, a meal shared with colleagues that nobody can
+  claim twice (`expenses.v3`), travel preferences that reach the travel desk and not the manager (`travel.v3`). Not built: bills read from a photo, cost-centre splits, booking agents.
+  Every page now opens at its top, and the phone header takes two rows.
   **Next, in order:** the unseen tours (Surveys, Studio hub, rewards insights,
   travel), full checks, the detailed narrated video of every feature, then merge to `main` and deploy (the owner has said yes, once everything passes and the video is made).
 - **After the strategist's review (20 Dec):** `settlement.in.v5` + `exit.v5` (gratuity after one year on a fixed term), `org.v2` (fixed_term type), `leave_page.v2` and `expenses.v2`
