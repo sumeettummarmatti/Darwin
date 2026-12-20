@@ -120,8 +120,10 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   Documents. The Desktop copy is brought up to date with `git pull`.
 - **Helpdesk demo**, chat topic walked to checking a ticket's status; the Helpdesk module topic not seen. Built from it: the chat drafts a ticket (topic by
   rule, no AI) and the person sends it.
-- **People analytics demo**: menus and the first headcount steps seen. Its topics: five process dashboards, five leadership dashboards, storyboards,
-  plain-language search, own dashboards. Ours has stories, search and own dashboards; the dashboards are not compared one by one yet.
+- **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
+  Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
+  Missing: ready-made recruitment, pay cost, attendance and performance dashboards; the demo data has only two tickets. Left out: headcount by gender,
+  nationality and age (we do not hold them for reporting).
 - **Engage demo**, index and action plan topic walked to the theme details; the Surveys topic not seen. Built from it: Engagement page
   (index, trend, themes, heatmap, taking part, action plans with an owner) from closed pulse surveys. Left out on purpose: scores by job title and
   length of service, and AI impact analysis. Press the demo keys one at a time, or the player goes blank.
