@@ -159,6 +159,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Surveys tour seen to the end** (demo page is `/interactive-demos/employee-experience-suite`). Built from it: one question at a time in words, how many took part, positive and negative
   bars, a reminder to the whole group (never only to those who have not answered), closing early (`pulse.v2`). Left out on purpose: aiming a survey by gender, naming who answered, and
   respondents from outside the company.
+- **Recognition and Studio Automation Hub tours seen.** Built: automations kept to a department, office or grade, and a trial run that sends nothing (`automations.v3`). Their own example
+  shortlists by "Education Tier = 1"; rule AU-G8 refuses any condition like that, which is worth saying on stage. Not built: loops, code steps and other companies' apps in a flow.
   **Next, in order:** the unseen tours (Surveys, Studio hub, rewards insights,
   travel), full checks, the detailed narrated video of every feature, then merge to `main` and deploy (the owner has said yes, once everything passes and the video is made).
 - **After the strategist's review (20 Dec):** `settlement.in.v5` + `exit.v5` (gratuity after one year on a fixed term), `org.v2` (fixed_term type), `leave_page.v2` and `expenses.v2`
