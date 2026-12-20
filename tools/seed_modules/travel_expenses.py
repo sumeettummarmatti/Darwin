@@ -20,6 +20,7 @@ def seed(kernel: Any) -> dict[str, Any]:
         return svc.add_receipt(kernel, user, {"name": f"{name}.pdf", "kind": "application/pdf", "data": base64.b64encode(raw).decode()})["id"]
 
     rahul, tanvi = users["USR-3310"], users["USR-2207"]
+    svc.save_preferences(kernel, rahul, {"seat": "window", "meal": "vegetarian", "room": "quiet"})
     svc.ask_trip(kernel, rahul, {"title": "Customer workshop", "origin": "Bengaluru", "destination": "Pune", "start": (today + timedelta(days=17)).isoformat(),
                                  "end": (today + timedelta(days=19)).isoformat(), "mode": "flight", "travel_class": "economy", "estimate": 24000,
                                  "advance": 10000, "idempotency_key": "seed-trip"})

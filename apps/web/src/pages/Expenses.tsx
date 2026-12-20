@@ -20,17 +20,20 @@ const Tag = ({ s, map = STATE }: { s: string; map?: typeof STATE }) => <span cla
 export default function Expenses() {
   const { toast } = useApp();
   const [data, reload, error] = usePoll<any>("/api/expenses", 6000);
-  const [tab, setTab] = useState("mine");
+  const [tab, setTab] = useState("overview");
   if (error) return <div className="refusal">{error}</div>;
   if (!data) return <div className="empty">Loading your expenses…</div>;
-  const tabs: [string, string][] = [["mine", "My claims"], ["new", "New claim"], ["trips", "Trips"]];
+  const tabs: [string, string][] = [["overview", "Overview"], ["mine", "My claims"], ["new", "New claim"], ["trips", "Trips"]];
   if (data.to_decide.length) tabs.push(["decide", `For me to decide (${data.to_decide.length})`]);
+  if (data.to_book) tabs.push(["book", `To book (${data.to_book.length})`]);
   if (data.everyone) tabs.push(["all", "Everyone's claims"]);
   const done = (next: string, text: string) => { setTab(next); reload(); toast(text); };
   return (
     <>
       <div className="page-head"><h1>Expenses and trips</h1><p>Get back what you spent for work. Your manager decides, and Finance too for larger claims. Approved claims are paid with your salary.</p></div>
       <div className="tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}</div>
+      {tab === "overview" && <Overview data={data} go={setTab} onSaved={() => { reload(); toast("Saved."); }} />}
+      {tab === "book" && <ToBook data={data} />}
       {tab === "mine" && (data.claims.length ? data.claims.map((c: any) => <Claim key={c.id} c={c} mine />)
         : <div className="empty">No claims yet. <button className="btn small" onClick={() => setTab("new")}>Start one</button></div>)}
       {tab === "new" && <NewClaim data={data} onSent={() => done("mine", "Sent to your manager.")} />}
@@ -39,6 +42,32 @@ export default function Expenses() {
       {tab === "all" && (data.everyone || []).map((c: any) => <Claim key={c.id} c={c} />)}
     </>
   );
+}
+
+function Overview({ data, go, onSaved }: { data: any; go: (tab: string) => void; onSaved: () => void }) {
+  const { trips, money } = data.overview, p = data.preferences;
+  const save = async (part: string, value: string) => { await api.post("/api/expenses/preferences", { ...p.chosen, [part]: value }); onSaved(); };
+  const sum = (value: any, label: string, note = "") => <div key={label}><b className="big-sum">{value}</b><div className="small">{label}</div>{note && <div className="small muted">{note}</div>}</div>;
+  const claims = (n: number) => `${n} ${n === 1 ? "claim" : "claims"}`;
+  return (
+    <div className="split main-first">
+      <div className="stack" style={{ gap: 16 }}>
+        <section className="panel panel-pad"><div className="row"><h2 style={{ margin: 0 }}>My trips</h2><span className="spacer" /><button className="btn small" onClick={() => go("trips")}>Ask to travel</button></div>
+          <div className="sum-row">{sum(trips.ahead, "approved and ahead")}{sum(trips.waiting, "waiting for a decision")}{sum(trips.not_claimed, "finished, nothing claimed yet")}</div></section>
+        <section className="panel panel-pad"><div className="row"><h2 style={{ margin: 0 }}>My expenses</h2><span className="spacer" /><button className="btn small" onClick={() => go("new")}>Claim an expense</button></div>
+          <div className="sum-row">{sum(inr(money.waiting.amount), "waiting for a decision", claims(money.waiting.claims))}{sum(inr(money.approved.amount), "approved, paid with salary", claims(money.approved.claims))}{sum(inr(money.paid.amount), "paid", claims(money.paid.claims))}</div></section>
+      </div>
+      <section className="panel panel-pad time-fix"><h2>When I travel, I like</h2>
+        {Object.entries(p.choices).map(([part, list]: any) => <label key={part}>{p.names[part]}<select value={p.chosen[part]} onChange={(e) => save(part, e.target.value)}>{Object.entries(list).map(([id, l]) => <option key={id} value={id}>{l as string}</option>)}</select></label>)}
+        <p className="small muted">Only you and the travel desk see this. The manager who decides your trip does not.</p></section>
+    </div>);
+}
+
+function ToBook({ data }: { data: any }) {
+  const p = data.preferences;
+  if (!data.to_book.length) return <div className="empty">No approved trips are waiting to be booked.</div>;
+  return <div className="stack" style={{ gap: 12 }}>{data.to_book.map((t: any) => { const liked = Object.entries(t.preferences).filter(([, v]) => v !== "any").map(([part, v]: any) => p.choices[part][v]); return (
+    <section key={t.id} className="panel panel-pad row"><Plane size={18} /><div><b>{t.person}, {t.title}</b><div className="small muted">{route(t)}, {nice(t.start)} to {nice(t.end)}. {data.modes[t.mode]}, {data.classes[t.travel_class].toLowerCase()}.{also(t)}</div><div className="small">{liked.length ? `Likes: ${liked.join(", ").toLowerCase()}` : "No preferences given"}</div></div></section>); })}</div>;
 }
 
 function Claim({ c, mine, action }: { c: any; mine?: boolean; action?: any }) {
@@ -66,7 +95,7 @@ function Lines({ lines }: { lines: any[] }) {
 }
 
 function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
-  const empty = { category: "meals", day: data.today, amount: "", currency: "INR", quantity: 1, merchant: "", reason: "", receipt_id: "", receipt_name: "" };
+  const empty = { category: "meals", day: data.today, amount: "", currency: "INR", quantity: 1, merchant: "", reason: "", receipt_id: "", receipt_name: "", with: [] as string[] };
   const [title, setTitle] = useState("");
   const [trip, setTrip] = useState("");
   const [lines, setLines] = useState<any[]>([]);
@@ -95,6 +124,8 @@ function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
             <label>Currency<select value={line.currency} onChange={set("currency")}>{Object.keys(data.currencies).map((c) => <option key={c}>{c}</option>)}</select></label>
             <label>Paid to<input value={line.merchant} onChange={set("merchant")} /></label>
             <label>Receipt<input key={lines.length} type="file" accept="image/png,image/jpeg,application/pdf" onChange={(e) => attach(e.target.files?.[0])} />{line.receipt_name && <span className="small muted">{line.receipt_name} attached</span>}</label></>}
+          {data.shared.includes(line.category) && <label>Shared with<select value="" onChange={(e) => e.target.value && setLine({ ...line, with: [...line.with, e.target.value] })}><option value="">Add a colleague</option>{data.colleagues.filter((p: any) => !line.with.includes(p.id)).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+          {data.shared.includes(line.category) && !!line.with.length && <div className="wide row">{line.with.map((id: string) => { const name = data.colleagues.find((p: any) => p.id === id)?.name; return <button key={id} type="button" className="btn small" aria-label={`Remove ${name}`} onClick={() => setLine({ ...line, with: line.with.filter((x: string) => x !== id) })}>{name} ×</button>; })}<span className="small muted">The limit counts {line.with.length + 1} people. They can't claim this meal again.</span></div>}
           <label className="wide">Reason, if it is over the limit<input value={line.reason} onChange={set("reason")} /></label>
           <p className="small muted wide">{kind.rate ? `Paid at ${inr(kind.rate)} a ${kind.unit.replace(/s$/, "")}. No receipt needed.` : `Your limit is ${inr(kind.limit)}${kind.unit ? ` a ${kind.unit.replace(/s$/, "")}` : ""}. Attach a receipt above ${inr(data.receipt_above)}.`} From {data.policy}.</p>
           {error && <div className="refusal small wide">{error}</div>}
@@ -105,7 +136,7 @@ function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
         <label>What was it for?<input value={title} placeholder="Client visit in Pune" onChange={(e) => setTitle(e.target.value)} /></label>
         {!!approved.length && <label>Trip (optional)<select value={trip} onChange={(e) => setTrip(e.target.value)}><option value="">Not for a trip</option>{approved.map((t: any) => <option key={t.id} value={t.id}>{t.title}, {nice(t.start)}</option>)}</select></label>}
         {lines.length ? lines.map((l, i) => (
-          <div key={i} className="row small"><div><b>{l.label}</b>, {nice(l.day)}{l.receipt_name && <div className="muted">{l.receipt_name}</div>}{l.over_by > 0 && <div className="muted">{inr(l.over_by)} over the limit</div>}</div><span className="spacer" />{inr(l.amount_inr)}
+          <div key={i} className="row small"><div><b>{l.label}</b>, {nice(l.day)}{l.receipt_name && <div className="muted">{l.receipt_name}</div>}{!!l.with_names?.length && <div className="muted">Shared with {l.with_names.join(", ")}</div>}{l.over_by > 0 && <div className="muted">{inr(l.over_by)} over the limit</div>}</div><span className="spacer" />{inr(l.amount_inr)}
             <button className="btn small ghost" aria-label={`Remove ${l.label}`} onClick={() => setLines(lines.filter((_, n) => n !== i))}><Trash2 size={14} /></button></div>)) : <p className="small muted" style={{ margin: 0 }}>Expenses you add appear here.</p>}
         <div className="row"><b>{inr(lines.reduce((s, l) => s + l.amount_inr, 0))}</b><span className="spacer" /><button className="btn primary" disabled={busy || !lines.length || !title.trim()} onClick={send}>Send the claim</button></div>
       </section>

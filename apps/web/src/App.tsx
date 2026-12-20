@@ -81,7 +81,7 @@ export default function App() {
   const signedInAs = session?.user.id;
   useEffect(() => { if (signedInAs) reloadBoot(); }, [signedInAs, reloadBoot]);
   const [menuOpen, setMenuOpen] = useState(false);          // phones only; the menu is always open on a wide screen
-  useEffect(() => setMenuOpen(false), [page]);
+  useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [page]);
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
     window.addEventListener("hashchange", onHash);

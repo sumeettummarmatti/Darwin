@@ -29,6 +29,7 @@ SCHEMA = (
        details TEXT NOT NULL, run_id TEXT, created_at TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS expense_receipts (id TEXT PRIMARY KEY, person_id TEXT NOT NULL, name TEXT NOT NULL,
        kind TEXT NOT NULL, sha256 TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL)""",
+    "CREATE TABLE IF NOT EXISTS travel_preferences (person_id TEXT PRIMARY KEY, chosen TEXT NOT NULL, updated_at TEXT NOT NULL)",
 )
 _lock = threading.RLock()
 
@@ -124,6 +125,8 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     all_claims, all_trips = claims(k), trips(k)
     mine_to_decide = {run for run, item in waiting.items() if _may_decide(item, user)}
     my_trips = [t for t in all_trips if t["person_id"] == person_id]
+    my_claims = [c for c in all_claims if c["person_id"] == person_id]
+    desk = bool(set(user["roles"]) & set(travel.tables["travel_desk"]["roles"]))
     return {
         "person": k.sor.person(person_id)["display_name"], "band": _band(k, person_id), "today": k.clock.today(), "policy": rules.ref,
         "kinds": [{"id": c, "label": label, "unit": rules.tables["unit"].get(c), "rate": rules.tables["set_rate"].get(c),
@@ -133,11 +136,43 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
         "trip_kinds": travel.tables["trip_kinds"],
         "colleagues": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != person_id and p["attrs"].get("status") == "active"), key=lambda p: p["name"]),
         "modes": travel.tables["modes"], "classes": travel.tables["classes"], "advance_share": travel.tables["advance_share"]["default"],
-        "claims": [c for c in all_claims if c["person_id"] == person_id], "trips": my_trips,
+        "claims": my_claims, "trips": my_trips, "overview": _overview(k.clock.today(), my_claims, my_trips), "shared": list(rules.tables["shared"]),
+        "preferences": {"choices": travel.tables["preferences"], "names": travel.tables["preference_names"], "chosen": preferences(k, person_id)},
+        "to_book": [{**t, "preferences": preferences(k, t["person_id"])} for t in all_trips if t["state"] == "approved" and t["end"] >= k.clock.today()] if desk else None,
         "to_decide": [{"kind": "claim", **c} for c in all_claims if c["run_id"] in mine_to_decide]
                      + [{"kind": "trip", **t} for t in all_trips if t["run_id"] in mine_to_decide],
         "everyone": [c for c in all_claims if c["person_id"] != person_id] if everyone else None,
     }
+
+
+def _overview(today: str, claims_: list[dict[str, Any]], trips_: list[dict[str, Any]]) -> dict[str, Any]:
+    """The numbers at the top of the page, counted from the person's own claims and trips."""
+    by = lambda state: [c for c in claims_ if c["state"] == state]  # noqa: E731
+    claimed = {c["trip_id"] for c in claims_ if c["state"] != "turned_down"}
+    approved = [t for t in trips_ if t["state"] == "approved"]
+    return {
+        "trips": {"ahead": sum(t["end"] >= today for t in approved), "waiting": sum(t["state"] == "waiting" for t in trips_),
+                  "not_claimed": sum(t["end"] < today and t["id"] not in claimed for t in approved)},
+        "money": {state: {"claims": len(by(state)), "amount": sum(c["amount"] for c in by(state))} for state in ("waiting", "approved", "paid")},
+    }
+
+
+def preferences(k: Any, person_id: str) -> dict[str, str]:
+    _ready(k)
+    row = k.store.one("SELECT chosen FROM travel_preferences WHERE person_id=?", (person_id,))
+    return {**{part: "any" for part in _pack(k, "travel").tables["preferences"]}, **(loads(row["chosen"], {}) if row else {})}
+
+
+def save_preferences(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    person_id, choices = _person(k, user), _pack(k, "travel").tables["preferences"]
+    chosen = {part: str(body.get(part) or "any") for part in choices}
+    if any(value not in choices[part] for part, value in chosen.items()):
+        raise ExpenseError("Choose from the list.", 422)
+    _ready(k)
+    with k.store.tx() as conn:
+        conn.execute("INSERT INTO travel_preferences VALUES (?,?,?) ON CONFLICT(person_id) DO UPDATE SET chosen=excluded.chosen, updated_at=excluded.updated_at",
+                     (person_id, dumps(chosen), k.clock.now_iso()))
+    return page(k, user)
 
 
 def _may_decide(item: dict[str, Any], user: dict[str, Any]) -> bool:
@@ -195,7 +230,7 @@ def check_line(k: Any, user: dict[str, Any], body: dict[str, Any], others: list[
     line = {"category": category, "day": str(body["day"]), "amount": _number(body.get("amount"), "The amount"), "currency": currency,
             "quantity": _number(body.get("quantity") or 1, "The number") if rules.tables["unit"].get(category) else 1,
             "merchant": str(body.get("merchant") or "").strip()[:80], "reason": str(body.get("reason") or "").strip()[:200],
-            "receipt_id": None, "receipt_name": None}
+            "receipt_id": None, "receipt_name": None, "with": _colleagues(k, person_id, body)}
     sha = None
     if body.get("receipt_id"):
         _ready(k)
@@ -206,10 +241,27 @@ def check_line(k: Any, user: dict[str, Any], body: dict[str, Any], others: list[
     ruled = k.pdp.evaluate("expenses", {
         "category": category, "band": _band(k, person_id), "amount": line["amount"], "currency": currency, "quantity": line["quantity"],
         "days_ago": days_ago, "has_receipt": bool(sha), "duplicate": _claimed_before(k, person_id, line, sha, others or []),
-        "reason": line["reason"]}, actor=f"human:{user['id']}")
+        "people": 1 + len(line["with"]), "claimed_by_colleague": _paid_by_colleague(k, person_id, line), "reason": line["reason"]}, actor=f"human:{user['id']}")
     if not ruled.ok:
         raise _rupee_rule(ruled)
+    line["with_names"] = [k.sor.person(p)["display_name"] for p in line["with"]]
     return {**line, **{f: ruled.outputs[f] for f in ("amount_inr", "limit_inr", "over_by")}, "rule_ids": ruled.rule_ids}
+
+
+def _colleagues(k: Any, person_id: str, body: dict[str, Any]) -> list[str]:
+    """The people named in a form, each once and never the person filling it in."""
+    asked = body.get("with") if isinstance(body.get("with"), list) else []
+    named = [p for p in dict.fromkeys(str(x) for x in asked) if p != person_id]
+    if any(not (who := k.sor.person(p)) or who["attrs"].get("status") != "active" for p in named):
+        raise ExpenseError("Choose your colleagues from the list.", 422)
+    return named
+
+
+def _paid_by_colleague(k: Any, person_id: str, line: dict[str, Any]) -> bool:
+    """Somebody else has claimed a meal for this person, or for someone in this line, on the same day."""
+    eating = {person_id, *line["with"]}
+    return any(c["person_id"] != person_id and c["state"] != "turned_down" and old["category"] == line["category"] and old["day"] == line["day"] and eating & set(old.get("with") or [])
+               for c in claims(k) for old in c["lines"])
 
 
 def _claimed_before(k: Any, person_id: str, line: dict[str, Any], sha: str | None, others: list[dict[str, Any]]) -> bool:
@@ -253,6 +305,7 @@ def send_claim(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, 
         if row["run_id"] is None:
             lines, labels = loads(row["lines"], []), _pack(k).tables["categories"]
             over = [f"{labels[line['category']]} is ₹{line['over_by']:,.0f} over the limit: \"{line['reason']}\"." for line in lines if line["over_by"]]
+            over += [f"{labels[line['category']]} shared with {', '.join(line['with_names'])}." for line in lines if line.get("with_names")]
             run_id = k.orchestrator.start(CLAIM, subject_id=person_id, principal=acting(k, user, person_id), inputs={
                 "claim_id": row["id"], "title": row["title"], "amount": row["amount"], "advance": row["advance"], "trip_id": row["trip_id"] or "",
                 "items": len(lines), "cost": rupees(row["amount"]), "flags": " ".join(over)})
@@ -295,11 +348,9 @@ def ask_trip(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, An
              "estimate": _number(body.get("estimate"), "The estimate"), "advance": _number(body.get("advance"), "The advance"),
              "trip_days": (end - start).days + 1, "reason": text["reason"], "trip_kind": str(body.get("trip_kind") or "return"),
              "hotel_nights": int(_number(body.get("hotel_nights"), "The number of nights"))}
-    listed = lambda f: body.get(f) if isinstance(body.get(f), list) else []  # noqa: E731
-    stops = [s for s in (str(x).strip()[:120] for x in listed("stops")) if s] if facts["trip_kind"] == "several" else []
-    going = [p for p in dict.fromkeys(str(x) for x in listed("with")) if p != person_id]
-    if any(not (who := k.sor.person(p)) or who["attrs"].get("status") != "active" for p in going):
-        raise ExpenseError("Choose the people travelling with you from the list.", 422)
+    asked = body.get("stops") if isinstance(body.get("stops"), list) else []
+    stops = [s for s in (str(x).strip()[:120] for x in asked) if s] if facts["trip_kind"] == "several" else []
+    going = _colleagues(k, person_id, body)
     names = [k.sor.person(p)["display_name"] for p in going]
     facts |= {"stops": len(stops), "companions": len(going)}
     tables = _pack(k, "travel").tables

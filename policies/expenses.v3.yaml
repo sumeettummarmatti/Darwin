@@ -1,0 +1,130 @@
+# v3: one person may pay for a shared meal; the limit counts each person, and nobody claims it twice.
+# v2: the most expenses one claim may hold is set here, not in code.
+# Expense claims: what may be claimed, the limit for each kind, when a receipt is needed, and what is refused outright.
+# One line of a claim is judged at a time (EX-001..EX-005); the claim's total is worked out by EX-010 and EX-011.
+# Over the limit is not refused: the person says why, and whoever decides sees it.
+# SYNTHETIC: limits, rates and exchange rates are demo values. Finance confirms the real ones.
+pack: expenses
+version: 3
+effective_from: 2026-12-02
+owner: finance_controller
+description: Expense limits by kind and grade, fixed rates for distance and days away, receipts, deadlines and duplicates.
+
+defaults:
+  category: null
+  band: default
+  amount: 0
+  currency: INR
+  quantity: 1
+  people: 1                 # how many ate, the person claiming included
+  claimed_by_colleague: false
+  days_ago: null
+  has_receipt: false
+  duplicate: false
+  reason: ""
+  total: null
+  advance: 0
+
+tables:
+  limits: { most_lines: 30, most_people: 10 }
+  # Kinds one person may pay for on behalf of colleagues. The limit counts each of them.
+  shared: { meals: true }
+  # Who sees every claim, not only those waiting for them.
+  see_all: { roles: [finance_controller, hr_head] }
+  categories:
+    hotel: "Hotel"
+    flight: "Flight"
+    local_travel: "Taxi, train or bus"
+    meals: "Meals"
+    client: "Client meeting"
+    phone: "Phone and internet"
+    mileage: "Own vehicle"
+    day_allowance: "Day allowance"
+    other: "Something else"
+  # What the quantity counts. Kinds not listed are claimed one at a time.
+  unit: { hotel: nights, meals: days, mileage: km, day_allowance: days }
+  # The most we pay for one unit, in rupees, before the grade factor.
+  limit: { hotel: 6000, flight: 15000, local_travel: 1500, meals: 1200, client: 5000, phone: 1000, other: 2000, default: 0 }
+  grade_factor: { Associate: 1, Professional: 1, Lead: 1.25, Manager: 1.5, Leadership: 2, default: 1 }
+  # Paid at a set rate, so no amount or receipt is asked for.
+  set_rate: { mileage: 12, day_allowance: 900 }
+  receipt_above: { default: 500 }
+  claim_within_days: { default: 60 }
+  to_inr: { INR: 1, AED: 23, USD: 84, EUR: 91 }
+
+derive:
+  - id: EX-001
+    name: amount_inr
+    when: "category != None"
+    expr: "round(quantity * lookup('set_rate', category)) if in_table('set_rate', category) else round(amount * lookup('to_inr', currency))"
+  - id: EX-002
+    name: limit_inr
+    when: "category != None"
+    expr: "amount_inr if in_table('set_rate', category) else round(quantity * people * lookup('limit', category) * lookup('grade_factor', band))"
+  - id: EX-003
+    name: over_by
+    when: "category != None"
+    expr: "max(amount_inr - limit_inr, 0)"
+  - id: EX-004
+    name: receipt_needed
+    when: "category != None"
+    expr: "not in_table('set_rate', category) and amount_inr > lookup('receipt_above', 'default')"
+  - id: EX-010
+    name: to_pay
+    when: "total != None"
+    expr: "max(total - advance, 0)"
+  - id: EX-011
+    name: to_return
+    when: "total != None"
+    expr: "max(advance - total, 0)"
+
+guards:
+  - id: EX-G1
+    assert: "category == None or in_table('categories', category)"
+    error: "choose one of the listed kinds of expense"
+  - id: EX-G2
+    when: "category != None"
+    assert: "quantity > 0 and amount_inr > 0"
+    error: "the amount must be more than zero"
+  - id: EX-G3
+    assert: "days_ago == None or days_ago >= 0"
+    error: "an expense can only be claimed after you have spent the money"
+  - id: EX-G4
+    assert: "days_ago == None or days_ago <= lookup('claim_within_days', 'default')"
+    error: "expenses must be claimed within 60 days"
+  - id: EX-G5
+    assert: "duplicate == False"
+    error: "this expense or receipt has been claimed before"
+  - id: EX-G6
+    when: "category != None"
+    assert: "has_receipt == True or receipt_needed == False"
+    error: "attach a receipt for anything above ₹500"
+  - id: EX-G7
+    when: "category != None"
+    assert: "over_by == 0 or reason != ''"
+    error: "this is over the limit, so say why"
+  - id: EX-G8
+    when: "people > 1"
+    assert: "in_table('shared', category) and people <= lookup('limits', 'most_people')"
+    error: "only a meal can be shared, and by 10 people at most"
+  - id: EX-G9
+    assert: "claimed_by_colleague == False"
+    error: "a colleague has already claimed a meal they paid for you on that day"
+
+tests:
+  - { name: "a meal for three has three limits", given: { category: meals, amount: 3300, people: 3, has_receipt: true }, expect: { limit_inr: 3600, over_by: 0 } }
+  - { name: "a hotel room is not shared", given: { category: hotel, amount: 5000, people: 2, has_receipt: true }, expect_error: "only a meal" }
+  - { name: "a colleague already claimed your meal", given: { category: meals, amount: 300, claimed_by_colleague: true }, expect_error: "already claimed" }
+  - { name: "a hotel night within the limit", given: { category: hotel, amount: 5500, has_receipt: true, days_ago: 3 }, expect: { amount_inr: 5500, limit_inr: 6000, over_by: 0 } }
+  - { name: "two nights double the limit", given: { category: hotel, amount: 11000, quantity: 2, has_receipt: true }, expect: { limit_inr: 12000, over_by: 0 } }
+  - { name: "over the limit with a reason goes to the manager", given: { category: hotel, amount: 7200, has_receipt: true, reason: "only room left" }, expect: { over_by: 1200 } }
+  - { name: "over the limit without a reason", given: { category: hotel, amount: 7200, has_receipt: true }, expect_error: "say why" }
+  - { name: "a senior person has a higher limit", given: { category: hotel, band: Leadership, amount: 11000, has_receipt: true }, expect: { limit_inr: 12000, over_by: 0 } }
+  - { name: "distance is paid at the set rate, with no receipt", given: { category: mileage, quantity: 40 }, expect: { amount_inr: 480, over_by: 0, receipt_needed: false } }
+  - { name: "a large amount without a receipt", given: { category: meals, amount: 900 }, expect_error: "attach a receipt" }
+  - { name: "a small amount needs no receipt", given: { category: meals, amount: 300 }, expect: { receipt_needed: false } }
+  - { name: "dirhams become rupees", given: { category: meals, amount: 40, currency: AED, has_receipt: true }, expect: { amount_inr: 920 } }
+  - { name: "too late", given: { category: meals, amount: 300, days_ago: 61 }, expect_error: "within 60 days" }
+  - { name: "the same receipt twice", given: { category: meals, amount: 300, duplicate: true }, expect_error: "claimed before" }
+  - { name: "an advance is taken off what we pay", given: { total: 8000, advance: 5000 }, expect: { to_pay: 3000, to_return: 0 } }
+  - { name: "an unspent advance is owed back", given: { total: 4000, advance: 5000 }, expect: { to_pay: 0, to_return: 1000 } }

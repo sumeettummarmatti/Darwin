@@ -149,3 +149,31 @@ def test_the_manager_sees_every_city_the_hotel_and_who_is_going(kernel):
 def test_trips_outside_the_rules_are_refused(kernel, change, says):
     with pytest.raises(svc.ExpenseError, match=says):
         _trip(kernel, **change)
+
+
+def test_a_shared_meal_counts_everyone_and_is_claimed_once(kernel):
+    claim = _claim(kernel, _line(kernel, amount=2300, receipt_id=_receipt(kernel), **{"with": ["EMP-2207"]}))
+    assert claim["lines"][0]["limit_inr"] == 3000 and claim["lines"][0]["with_names"] == ["Tanvi Kulkarni"]
+    with pytest.raises(svc.ExpenseError, match="already claimed"):
+        svc.check_line(kernel, _user(kernel, "USR-2207"), _line(kernel))
+    assert svc.check_line(kernel, _user(kernel, "USR-2207"), _line(kernel, day=_day(kernel, 5)))["amount_inr"] == 300
+    with pytest.raises(svc.ExpenseError, match="Only a meal"):
+        svc.check_line(kernel, _user(kernel), _line(kernel, category="phone", **{"with": ["EMP-2207"]}))
+
+
+def test_preferences_reach_the_travel_desk_and_not_the_manager(kernel):
+    svc.save_preferences(kernel, _user(kernel), {"seat": "window", "meal": "vegetarian"})
+    with pytest.raises(svc.ExpenseError, match="from the list"):
+        svc.save_preferences(kernel, _user(kernel), {"seat": "wing"})
+    start = (date.fromisoformat(kernel.clock.today()) + timedelta(days=9)).isoformat()
+    svc.ask_trip(kernel, _user(kernel), {"title": "Workshop", "origin": "Bengaluru", "destination": "Pune", "start": start, "end": start,
+                                         "mode": "flight", "travel_class": "economy", "estimate": 9000, "idempotency_key": "t1"})
+    settle(kernel)
+    manager = svc.page(kernel, _user(kernel, "USR-111"))
+    assert manager["to_book"] is None and "window" not in str(manager["to_decide"])
+    item = next(i for i in kernel.queue.list("open") if i.get("action") == "travel.approve")
+    kernel.decide(item["id"], "USR-111", "approve", context_hash=item["context_hash"])
+    settle(kernel)
+    booked = svc.page(kernel, _user(kernel, "USR-112"))["to_book"]
+    assert [t["preferences"]["seat"] for t in booked] == ["window"]
+    assert svc.page(kernel, _user(kernel))["overview"]["trips"]["ahead"] == 1

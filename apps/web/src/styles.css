@@ -617,3 +617,7 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 @media (max-width: 720px) { .survey-result { grid-template-columns: 1fr 40px; } }
 /* Phones: a wide table scrolls inside its own box, so the page itself never moves sideways. */
 @media (max-width: 720px) { main table.t { display: block; overflow-x: auto; max-width: 100%; } main select, main input { max-width: 100%; } }
+/* Phones: the icons sit on one row and the search below them. */
+@media (max-width: 760px) { .topbar { gap: 8px 10px; padding: 8px 16px; justify-content: flex-end; } .topbar > .top-icon:first-child { margin-right: auto; } .topbar .finder { order: 9; flex: 1 0 100%; } }
+.sum-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin-top: 16px; } .big-sum { font-size: 24px; }
+@media (max-width: 760px) { .topbar { gap: 8px 4px; } .topbar select.language { width: auto; max-width: 92px; } }

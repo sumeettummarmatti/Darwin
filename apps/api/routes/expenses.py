@@ -30,6 +30,11 @@ def check_line(body: dict[str, Any] = Body(...), user: dict = Depends(current_us
     return _call(svc.check_line, user, body, body.get("others") if isinstance(body.get("others"), list) else [])
 
 
+@router.post("/preferences")
+def save_preferences(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.save_preferences, user, body)
+
+
 @router.post("/claims")
 def send_claim(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
     return _call(svc.send_claim, user, body)
