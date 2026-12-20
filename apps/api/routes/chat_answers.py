@@ -114,6 +114,34 @@ def exit_status(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
             "citations": [{"clause": f"exit clearance rules ({', '.join(view['rule_ids'])})", "pack": view["policy"]}]}
 
 
+# ── "How long is my notice?" ────────────────────────────────────────────────────
+
+@record_reader("exit.notice")
+def notice_period(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
+    """The notice rules, worked out for the person asking. Asking starts nothing."""
+    person = _person(k, profile)
+    if not person:
+        return {"reply": "I can only work out notice for someone with an employee record.", "link": None}
+    attrs = k.sor.person(person)["attrs"]
+    facts = {f: attrs.get(f) for f in ("grade", "employment_type", "contract_notice_days")} | {"state": attrs.get("location")}
+    ruled = k.pdp.evaluate("notice_period", facts, actor=f"human:{profile['id']}")
+    days = ruled.outputs.get("notice_days") if ruled.ok else None
+    if not days:
+        return {"reply": "I can't work out your notice from your record. Please ask HR; nothing has been started.", "link": None}
+    return {"reply": f"Your notice period is {days} days, counted from the day you resign. You can ask to leave sooner: the days you "
+                     "don't serve may have to be paid for, and people decide that, not me. Asking has not started anything.",
+            "link": None, "citations": [{"clause": f"notice rules ({', '.join(ruled.rule_ids[:1])})", "pack": ruled.pack_ref}]}
+
+
+# ── "How do I apply for leave?" ─────────────────────────────────────────────────
+
+@record_reader("leave.how")
+def how_to_take_leave(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
+    return {"reply": "Tell me here, for example \"I need leave next Monday and Tuesday\", or pick the days on the Leave page. "
+                     "You'll see what is left and who decides. Asking has not booked anything.",
+            "link": {"route": "#/leave", "label": "Open Leave"}}
+
+
 # ── "What do I need to do?" ─────────────────────────────────────────────────────
 
 def _their_turn(k: Any, item: dict[str, Any], profile: dict[str, Any]) -> bool:

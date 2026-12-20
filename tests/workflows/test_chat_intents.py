@@ -32,7 +32,7 @@ def test_balance_still_answers_when_ai_helpdesk_is_paused(kernel):
     kernel.killswitch.set("workflow", "helpdesk", True, "kernel:circuit_breaker", "escalation rate crossed")
     r = intents.handle(kernel, "USR-3310", "How many casual leaves do I have?")
     assert "Your current balance" in r["reply"]
-    paused = intents.handle(kernel, "USR-3310", "What is the notice period?")
+    paused = intents.handle(kernel, "USR-3310", "What documents do I need on day one?")
     assert "paused" in paused["reply"]
 
 
@@ -49,7 +49,7 @@ def test_balance_still_answers_when_ai_helpdesk_is_paused(kernel):
     kernel.killswitch.set("workflow", "helpdesk", True, "kernel:circuit_breaker", "escalation rate crossed")
     r = intents.handle(kernel, "USR-3310", "How many casual leaves do I have?")
     assert "Your current balance" in r["reply"]
-    paused = intents.handle(kernel, "USR-3310", "What is the notice period?")
+    paused = intents.handle(kernel, "USR-3310", "What documents do I need on day one?")
     assert "paused" in paused["reply"]
 
 

@@ -61,7 +61,6 @@ tables:
 
   # Words that open a card, matched as whole words.
   card_words:
-    leave: ["how do i apply for leave", "how can i apply for leave", "how to apply for leave", "where do i apply for leave"]   # asking how: show the form
     checkin: ["check in", "check me in", "clock in", "check out", "check me out", "clock out", "mark attendance", "mark my attendance"]
     attendance: ["update attendance", "update my attendance", "correct attendance", "correct my attendance", "fix my attendance", "forgot to check in", "forgot to check out"]
     thanks: ["thank a colleague", "thank someone", "recognise a colleague", "recognize a colleague", "recognise someone", "appreciate a colleague", "say thank you to"]
@@ -92,7 +91,7 @@ derive:
 
   - id: TM-006
     name: card_leave
-    expr: "not refuse_in_chat and (intent == 'leave.apply' or (intent == 'helpdesk.answer' and contains_any(text, lookup('card_words', 'leave'))))"
+    expr: "not refuse_in_chat and intent in ['leave.apply', 'leave.how']"
   - id: TM-007
     name: card_checkin
     expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'checkin'))"
@@ -121,7 +120,7 @@ derive:
 tests:
   - { given: { text: "book leave tomorrow", intent: leave.apply }, expect: { card_leave: true } }
   - { given: { text: "can I take leave during my notice", intent: helpdesk.answer }, expect: { card_leave: false }, name: "a question about leave opens no form" }
-  - { given: { text: "how do I apply for leave?", intent: helpdesk.answer }, expect: { card_leave: true }, name: "asking how shows the form" }
+  - { given: { text: "how do I apply for leave?", intent: leave.how }, expect: { card_leave: true }, name: "asking how shows the form" }
   - { given: { text: "approve my leave", intent: leave.apply }, expect: { card_leave: false }, name: "a decision never becomes a card" }
   - { given: { text: "recognise a colleague" }, expect: { card_thanks: true } }
   - { given: { text: "I need help, a colleague is harassing me", intent: route_only }, expect: { card_menu: false }, name: "a complaint is never answered with a menu" }
