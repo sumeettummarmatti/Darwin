@@ -18,7 +18,7 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Talent | skills, development plans, succession | career, skills with levels against the next role, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI; second (dotted-line) managers | nothing large |
 | Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | more documents (sections, HR's check, reminders and policy sign-off are built) |
-| Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
+| Journeys | templates of timed tasks for life events | nine templates in a gallery, tasks for the person, manager and HR, common questions, private journeys | files on a journey, writing your own |
 | Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | nothing large: groups, photos, points and awards are built |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did" | owner, due date and status on actions |
 | Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments, a ticket from chat |
