@@ -111,6 +111,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Dates in tests**: a full check failed on a Sunday because a test used tomorrow's date. Run checks with that in mind.
 - **Travel demo**: it stops at its Employee/Manager choice; the buttons do not respond in Chrome, even after a reload. Built from its first screen and
   the gaps list: several cities, hotel nights, fellow travellers (travel v2, travel_request v2). Try the demo again later.
+- **Talent demo**, first part walked (skills, career plan, 360 report, start of the development plan). Built from it: skill levels 1 to 5, where a skill was
+  learned, and the level the next role needs (career v2). Not built: a chosen target role with a date, a chart of 360 scores. Still to see: manager,
+  talent review, succession and skills topics.
 - **Languages**: `languages.ts` and one JSON file per language; wrap words in `t("…")` and add them to every file. Rules, questions to
   approvers and the history stay in English on purpose. The Hindi and Tamil need reading by a native speaker.
 - **Second managers** (`second_managers.v1.yaml`, `_second_manager_service.py`): see days away, offered first for feedback, approve nothing.

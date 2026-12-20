@@ -15,7 +15,7 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips to several cities, hotel nights, fellow travellers, advances | reading bills, booking |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget, moving budget between managers, place in the pay range before and after | variable pay, pay equity, total rewards |
 | Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | choosing who gives feedback (goal progress and handing work down are built) |
-| Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI; second (dotted-line) managers | nothing large |
+| Talent | skills, development plans, succession | career, skills with levels against the next role, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI; second (dotted-line) managers | nothing large |
 | Recruitment | requisition, jobs, screening, offers, insights | yes, with referrals | hiring insights, referral bonus |
 | Onboarding | digital offer, smart forms, document checks, welcome page, bulk | onboarding workflow, page for new joiners, bulk start | more documents (sections, HR's check, reminders and policy sign-off are built) |
 | Journeys | templates of timed tasks for life events | five templates, tasks for the person, manager and HR, private journeys | more templates, writing your own |
