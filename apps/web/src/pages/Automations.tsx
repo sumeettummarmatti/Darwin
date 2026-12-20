@@ -11,11 +11,6 @@ import { usePoll } from "../hooks";
 type Step = { kind: string; words: string; team: string };
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const RUN: Record<string, string> = { completed: "Done", running: "Running", waiting: "Waiting for a person" };
-const EXAMPLES: { name: string; event: string; steps: Step[] }[] = [
-  { name: "Trip kit", event: "trip.approved", steps: [{ kind: "ticket", words: "Lend a travel router", team: "hr_ops" }, { kind: "task", words: "Book the airport cab", team: "admin_ops" }] },
-  { name: "Ready for day one", event: "onboarding.ready_for_day_one", steps: [{ kind: "message", words: "Your new joiner is ready. Please plan lunch with the team on the first day.", team: "hr_ops" }] },
-  { name: "Someone is leaving", event: "exit.clearance_opened", steps: [{ kind: "task", words: "Plan who takes over their work", team: "reporting_manager" }] },
-];
 
 export default function Automations() {
   const { go, toast } = useApp();
@@ -27,13 +22,13 @@ export default function Automations() {
   const flip = async (a: any) => { try { await api.post(`/api/automations/${a.id}/switch`, { on: !a.on }); reload(); } catch (e: any) { toast(e.message); } };
   return <>
     <div className="page-head"><h1>{say("Automations")}</h1><p>When something happens, do the next thing without being asked. An automation never approves, rejects or rates anyone.</p></div>
-    <Tabs tabs={[["automations", "Automations"], ["systems", "Connected systems"]]} at={tab} pick={setTab} />
-    {tab === "systems" ? <Systems systems={data.systems} /> : form ? <Builder data={data} start={form} done={(made) => { setForm(null); if (made) { toast("It is on. It starts with the next event."); reload(); } }} /> : <div className="stack" style={{ gap: 16 }}>
+    <Tabs tabs={[["automations", "Automations"], ["ready", "Ready-made"], ["systems", "Connected systems"]]} at={tab} pick={setTab} />
+    {tab === "systems" ? <Systems systems={data.systems} /> : tab === "ready" ? <Ready data={data} use={(x) => { setForm(x); setTab("automations"); }} /> : form ? <Builder data={data} start={form} done={(made) => { setForm(null); if (made) { toast("It is on. It starts with the next event."); reload(); } }} /> : <div className="stack" style={{ gap: 16 }}>
       <div><button className="btn primary" onClick={() => setForm({ name: "", event: "", steps: [{ kind: "ticket", words: "", team: "hr_ops" }] })}><Plus size={15} aria-hidden /> New automation</button></div>
       {data.automations.map((a: any) => <section key={a.id} className="panel panel-pad stack"><div className="row"><div><h2 style={{ margin: 0 }}>{a.name}</h2><span className="small muted">Made by {a.by_name}</span></div><span className="spacer" /><span className={`tag ${a.on ? "ok" : ""}`}>{a.on ? "On" : "Off"}</span><button className="btn small" onClick={() => flip(a)}>{a.on ? "Turn off" : "Turn on"}</button></div>
         <p style={{ margin: 0 }}><b>When:</b> {a.event}</p><ol className="auto-steps">{a.steps.map((s: any, n: number) => <li key={n}><b>{s.label}{s.kind === "task" && ` (${s.team})`}:</b> {s.words}</li>)}</ol>
         {a.last.length ? <div className="row small"><span className="muted">{a.runs} {a.runs === 1 ? "run" : "runs"}. Latest:</span>{a.last.map((r: any) => <button key={r.id} className="btn small ghost" onClick={() => go(`runs/${r.id}`)}>{r.who}, {when(r.at)}: {RUN[r.state] || humanize(r.state)}</button>)}</div> : <span className="small muted">It has not run yet.</span>}</section>)}
-      {!data.automations.length && <section className="panel panel-pad stack"><h2 style={{ margin: 0 }}>Start from an example</h2>{EXAMPLES.map((x) => <div key={x.name} className="row"><div><b>{x.name}</b><div className="small muted">{data.events[x.event]}: {x.steps.map((s) => s.words.toLowerCase().replace(/\.$/, "")).join(", then ")}</div></div><span className="spacer" /><button className="btn small" onClick={() => setForm(x)}>Use this</button></div>)}</section>}</div>}
+      {!data.automations.length && <section className="panel panel-pad row"><span>None yet. Build your own, or start from a ready-made one.</span><span className="spacer" /><button className="btn small" onClick={() => setTab("ready")}>See ready-made ones</button></section>}</div>}
   </>;
 }
 
@@ -57,8 +52,15 @@ function Builder({ data, start, done }: { data: any; start: any; done: (made: bo
     <div className="row"><button className="btn" onClick={async () => setResult(await send("/api/automations/check"))}>Check it</button><button className="btn primary" onClick={async () => { if (await send("/api/automations")) done(true); }}>Turn it on</button><button className="btn ghost" onClick={() => done(false)}>Cancel</button></div></section>;
 }
 
-function Systems({ systems }: { systems: any[] }) {
-  return <><p className="small muted">In this demo every system is a stand-in. Nothing leaves the app. A real one is added as one folder under <code>connectors/</code>.</p>
+function Ready({ data, use }: { data: any; use: (x: any) => void }) {
+  return <div className="story-cards">{data.ready_made.map((x: any) => <section key={x.name} className="panel panel-pad stack"><h2 style={{ margin: 0 }}>{x.name}</h2><p className="small" style={{ margin: 0 }}><b>When:</b> {data.events[x.event]}</p>
+    <ol className="auto-steps small">{x.steps.map((s: Step, n: number) => <li key={n}><b>{data.steps[s.kind].label}:</b> {s.words}</li>)}</ol><div><button className="btn small" onClick={() => use(x)}>Use this</button></div></section>)}</div>;
+}
+
+function Systems({ systems: all }: { systems: any[] }) {
+  const [find, setFind] = useState("");
+  const systems = all.filter((s) => `${s.name} ${s.about} ${s.actions.map((a: any) => a.name).join(" ")}`.replace(/[._]/g, " ").toLowerCase().includes(find.trim().toLowerCase()));
+  return <><div className="time-fix" style={{ maxWidth: 420, marginBottom: 12 }}><input type="search" aria-label="Find a system or something it can do" placeholder="Find a system or something it can do" value={find} onChange={(e) => setFind(e.target.value)} /></div>{!systems.length && <div className="empty">No system matches that.</div>}<p className="small muted">In this demo every system is a stand-in. Nothing leaves the app. A real one is added as one folder under <code>connectors/</code>.</p>
     <div className="story-cards">{systems.map((s) => <section key={s.name} className="panel panel-pad stack"><div className="row"><Plug size={18} aria-hidden /><h2 style={{ margin: 0 }}>{humanize(s.name.replace(/[._]/g, " "))}</h2><span className="spacer" /><span className={`tag ${s.state === "closed" ? "ok" : "warn"}`}>{s.state === "closed" ? "Working" : "Paused after failures"}</span></div>
       <p className="small" style={{ margin: 0 }}>{s.about}</p><ul className="auto-actions">{s.actions.map((a: any) => <li key={a.name}>{humanize(a.name)}<span className="small muted">{!a.changes ? " reads only" : a.undo ? " can be undone" : a.final ? " cannot be undone" : ""}</span></li>)}</ul>
       <p className="small muted" style={{ margin: 0 }}>{s.calls} {s.calls === 1 ? "call" : "calls"}{s.failed ? `, ${s.failed} failed` : ""}. {s.used_by.length ? `Used by ${s.used_by.filter((u: string) => !u.startsWith("auto_")).map((u: string) => humanize(u).toLowerCase()).join(", ")}.` : "Used directly by pages."}</p></section>)}</div></>;

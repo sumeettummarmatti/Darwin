@@ -1,0 +1,65 @@
+# Automations HR sets up by clicking: when this happens, do that. SYNTHETIC.
+# Each one is written as an ordinary workflow, so the same checks and the same kernel apply to it.
+# Only the events and steps listed here can be chosen. None of them decides anything about a person.
+pack: automations
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: What can start an automation, what it can do, and who may set one up.
+
+defaults:
+  can_make: true
+  name_length: null
+  name_taken: false
+  event: null
+  steps: null
+  words_length: null
+  has_codes: false
+
+tables:
+  makers: { roles: [hr_head] }
+  # Left out on purpose: complaints, ratings, improvement plans and confidential opinions never start an automation.
+  events:
+    onboarding.ready_for_day_one: "A new joiner is ready for day one"
+    trip.approved: "A work trip is approved"
+    expense.approved: "An expense claim is approved"
+    attendance.corrected: "A missed check-in is corrected"
+    overtime.planned: "Overtime is approved"
+    form.approved: "A form is approved"
+    handbook.signed: "Somebody signs a company policy"
+    career.move_approved: "A move to another team is approved"
+    exit.clearance_opened: "Somebody is leaving and their exit has started"
+  steps:
+    ticket: { label: "Open an IT ticket", words: "What IT should do" }
+    message: { label: "Send the manager a message", words: "The message" }
+    task: { label: "Give a colleague a task", words: "What they should do" }
+  # Who a task can be given to.
+  teams: { hr_ops: "HR operations", hr_business_partner: "HR business partner", it_lead: "IT lead", admin_ops: "Office and travel", reporting_manager: "Their manager" }
+  # Automations ready to use. A person still reads each one, changes the words and turns it on.
+  ready_made:
+    trip_kit: { name: "Trip kit", event: trip.approved, steps: [{ kind: ticket, words: "Lend a travel router", team: hr_ops }, { kind: task, words: "Book the airport cab", team: admin_ops }] }
+    day_one: { name: "Ready for day one", event: onboarding.ready_for_day_one, steps: [{ kind: message, words: "Your new joiner is ready. Please plan lunch with the team on the first day.", team: hr_ops }] }
+    leaving: { name: "Someone is leaving", event: exit.clearance_opened, steps: [{ kind: task, words: "Plan who takes over their work", team: reporting_manager }] }
+    first_week: { name: "First week check", event: onboarding.ready_for_day_one, steps: [{ kind: task, words: "Call them at the end of the first week and ask what is missing", team: hr_business_partner }] }
+    team_move: { name: "Moving to a new team", event: career.move_approved, steps: [{ kind: ticket, words: "Check which systems they need in the new team", team: hr_ops }, { kind: task, words: "Agree a handover date", team: reporting_manager }] }
+    late_evening: { name: "Late evening at the office", event: overtime.planned, steps: [{ kind: task, words: "Arrange dinner and a cab home", team: admin_ops }] }
+    big_claim: { name: "Claim approved", event: expense.approved, steps: [{ kind: message, words: "An expense claim from your team was approved. Please check it against your budget.", team: hr_ops }] }
+  limits: { most_steps: 4, longest_words: 300 }
+
+guards:
+  - { id: AU-G1, assert: "can_make == True", error: "only the HR head sets up automations" }
+  - { id: AU-G2, assert: "name_length == None or (name_length >= 4 and name_length <= 40)", error: "give it a name of four to forty letters" }
+  - { id: AU-G3, assert: "name_taken == False", error: "there is already an automation with that name" }
+  - { id: AU-G4, assert: "event == None or in_table('events', event)", error: "choose what starts it" }
+  - { id: AU-G5, assert: "steps == None or (steps >= 1 and steps <= lookup('limits', 'most_steps'))", error: "add one to four steps" }
+  - { id: AU-G6, assert: "words_length == None or (words_length >= 5 and words_length <= lookup('limits', 'longest_words'))", error: "say in a few words what each step does" }
+  - { id: AU-G7, assert: "has_codes == False", error: "write plain words; codes in double brackets are not allowed" }
+
+tests:
+  - { name: "a good one", given: { name_length: 18, event: trip.approved, steps: 2 }, expect: {} }
+  - { name: "made by somebody else", given: { can_make: false }, expect_error: "only the HR head" }
+  - { name: "started by a rating", given: { event: performance.final_rating }, expect_error: "what starts it" }
+  - { name: "no steps", given: { steps: 0 }, expect_error: "one to four" }
+  - { name: "an empty message", given: { words_length: 0 }, expect_error: "a few words" }
+  - { name: "a code that reads private data", given: { words_length: 30, has_codes: true }, expect_error: "plain words" }
+  - { name: "the same name", given: { name_length: 9, name_taken: true }, expect_error: "already an automation" }

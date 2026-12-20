@@ -115,3 +115,11 @@ def test_a_failing_job_does_not_stop_the_next_one(k, monkeypatch):
 def test_systems_show_what_each_may_do(k):
     systems = {s["name"]: s for s in svc.page(k, _user(k, DEEPA))["systems"]}
     assert "onboarding" in systems["it.ticketing"]["used_by"] and any(a["undo"] == "close_ticket" for a in systems["it.ticketing"]["actions"])
+
+
+def test_every_ready_made_automation_passes_the_ordinary_checks(k):
+    hr_head = _user(k, "USR-103")
+    ready = svc.page(k, hr_head)["ready_made"]
+    assert len(ready) >= 5
+    for automation in ready:
+        assert svc.check(k, hr_head, automation)["ok"], automation["name"]

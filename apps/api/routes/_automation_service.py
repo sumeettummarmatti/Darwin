@@ -165,4 +165,4 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
         rows.append({"id": a["id"], "name": a["name"], "event": tables["events"].get(a["event"], a["event"]), "by_name": a["by_name"], "on": bool(a["is_on"]), "runs": len(runs),
                      "steps": [{**s, "label": tables["steps"][s["kind"]]["label"], "team": tables["teams"].get(s["team"])} for s in loads(a["steps"], [])],
                      "last": [{"id": r["id"], "who": k.sor.person(r["subject"])["display_name"], "state": r["status"], "at": r["created_at"]} for r in runs[:3]]})
-    return {"policy": _pack(k).ref, "automations": rows, "events": tables["events"], "steps": tables["steps"], "teams": tables["teams"], "limits": tables["limits"], "systems": _systems(k)}
+    return {"policy": _pack(k).ref, "automations": rows, "ready_made": list(tables["ready_made"].values()), "events": tables["events"], "steps": tables["steps"], "teams": tables["teams"], "limits": tables["limits"], "systems": _systems(k)}
