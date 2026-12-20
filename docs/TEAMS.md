@@ -11,10 +11,11 @@ protocol it needs with FastAPI and the standard library.
 |---|---|
 | `apps/api/routes/teams.py` | `POST /api/teams/messages` (the bot endpoint), `GET /api/teams/cards/{user_id}`, `GET /api/teams/linked`, `POST /api/teams/preview` |
 | `apps/api/routes/_teams_service.py` | Secret check, Teams user → demo user, activity in → reply activity out, Adaptive Cards |
-| `policies/teams.v1.yaml` | Channel rules: no decisions from Teams (TM-001..003), which page a card opens (TM-004), who may preview others' cards (TM-005) |
+| `policies/teams.v3.yaml` | Channel rules: no decisions from Teams (TM-001..003), which page a card opens (TM-004), who may preview others' cards (TM-005), which card a sentence opens (TM-006 on) |
 | `data/seed/teams_users.yaml` | Teams identity → demo user. Synthetic object IDs only |
 | `teams/manifest.json` | Teams app manifest template with `{{placeholders}}` |
-| `apps/web/src/pages/TeamsPreview.tsx` | "Teams preview" screen: a simulated Teams chat and the cards a person would get |
+| `apps/web/src/pages/TeamsPreview.tsx` | "Teams preview" screen: HR Autopilot inside a Teams window, with the cards a person would get |
+| `apps/web/src/components/ChatWindow.tsx`, `ChatCards.tsx` | The conversation and its cards, shared with the Chat page |
 | `tests/workflows/test_teams.py` | Secret, not-linked, same answer as web, no approvals, cards, redelivery |
 
 ## What it does
@@ -40,6 +41,14 @@ protocol it needs with FastAPI and the standard library.
   stores the reply per `conversation.id` + `activity.id` and returns the stored reply for a repeat,
   without running anything again. A retyped message with a new id still books leave once, because the
   leave workflow's own idempotency key holds.
+
+## Cards inside the conversation
+
+Leave, check in or out, attendance correction, thanks, holidays, finding a colleague, a ticket and company policies
+open as a card in the chat. `POST /api/teams/card` applies rules TM-006 on and only says which card to open, filled in
+from the sentence; nothing is booked or sent until the person presses the button, and then the card calls the same
+service as the page. A complaint, a resignation or a decision never opens a card. In the preview the cards act through
+the signed-in web session; a real Teams tenant would need them built as Adaptive Cards that submit.
 
 ## Security
 

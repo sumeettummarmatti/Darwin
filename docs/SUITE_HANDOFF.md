@@ -167,6 +167,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Attendance manager tour seen** (step menu). Built: a manager plans shifts for several of their own people from the weekly table, and a day off for working on a day off (`hours.v2`,
   event `day_off.given`). Left out on purpose: approving many requests with one click, because each of our approvals shows its facts.
 - **Every demo now opened; features closed on 20 Dec.** Leave manager, API management and succession tours held nothing new.
+- **Teams look and alignment (20 Dec, evening).** Chat and Teams share `ChatWindow.tsx`; Teams adds the purple bar, app strip and tabs. Nine cards work inside the chat
+  (`ChatCards.tsx`, rules in `teams.v3`). All controls are one height. `align.mjs` measured 53 pages. After this: full check, deploy, re-record the chat and Teams chapters of the video.
 - **Live since 20 Dec, 19:11.** `main`, `deploy` and the server were at `6e28330`. Video: `~/Desktop/HR_Autopilot_full_walkthrough.mp4`. Testing the live site found that asking "If I resign, how long is
   my notice?" started a resignation, and "How do I apply for leave?" booked a day. Fixed in `intents.v7`: a question starts nothing (`test_chat_questions.py`).
   Roll back on the server: container `setu-old`, image `setu:before-suite`, data in the newest `/opt/setu/var.bak-*`.

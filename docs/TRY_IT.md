@@ -660,7 +660,9 @@ Open **Performance** in the menu.
 
 1. **You are: Rahul Menon** (employee) → **Teams preview**. Click *How many casual leaves do I have?*: the same answer as the Chat page, with a card citing the source and an **Open in HR Autopilot** link.
 2. Click *approve my leave*: "I can't approve … from Teams, and nothing has been changed", with a link to Approvals. The refusal is in the History log with rule TM-003.
-3. **You are: Kabir Singh** (IT) → **Teams preview** → *Cards waiting in Teams*: the IT clearance card, with the question, who it waits for, a link to Exit tasks and "You can't approve from Teams". No approve button anywhere.
+   Then type *I need leave next Monday and Tuesday*: a card opens filled in, with the days left and who decides. Nothing is booked until you press **Apply**.
+   The same works for *recognise a colleague*, *update my attendance*, *find a colleague*, *raise a ticket* and *holiday list*.
+3. **You are: Kabir Singh** (IT) → **Teams preview** → *Waiting for you* → *Cards waiting in Teams*: the IT clearance card, with the question, who it waits for, a link to Exit tasks and "You can't approve from Teams". No approve button anywhere.
 4. Real Teams / Bot Framework Emulator: see `docs/TEAMS.md` (needs `SETU_TEAMS_SECRET`).
 
 ## More to try (added 20 December)
