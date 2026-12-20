@@ -3,6 +3,14 @@
 **Updated:** 19 December 2026. **Branch:** `feature/suite-parity`. `main` is the stable version that is live; leave it alone.
 To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and docs/SUITE_PARITY.md, then continue."
 
+## To do later, only after the user authorises it: the bot in real Microsoft Teams
+Asked for on 20 December; the user said to leave it until all other work is over. **Do not start it without their yes.**
+1. The user starts a Microsoft 365 Business Basic trial (one month, needs a card, charges unless cancelled) under their own demo name, never TBO's or
+   Darwinbox's. First check that the trial allows uploading a custom app; that is not confirmed.
+2. With approval, a small `core/` change: check Microsoft's signed token, and send replies to Teams through a connector with a key per message.
+3. Rebuild the chat cards as Adaptive Cards that submit, register the bot, upload `teams/manifest.json`, link the demo people, test.
+The built-in Teams preview stays as the fallback.
+
 ## What the user asked for
 - Cover every feature a suite like Darwinbox has, on top of what we have. Remove nothing.
 - Study their interactive demos in Chrome, including the Microsoft Teams one. Made-up form details are fine.
@@ -168,7 +176,7 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   event `day_off.given`). Left out on purpose: approving many requests with one click, because each of our approvals shows its facts.
 - **Every demo now opened; features closed on 20 Dec.** Leave manager, API management and succession tours held nothing new.
 - **Teams look and alignment (20 Dec, evening).** Chat and Teams share `ChatWindow.tsx`; Teams adds the purple bar, app strip and tabs. Nine cards work inside the chat
-  (`ChatCards.tsx`, rules in `teams.v3`). All controls are one height. `align.mjs` measured 53 pages. After this: full check, deploy, re-record the chat and Teams chapters of the video.
+  (`ChatCards.tsx`, rules in `teams.v3`). All controls are one height. `align.mjs` measured 53 pages. Checked and live at `ccdbbda`. The video is being re-recorded on this version.
 - **Live since 20 Dec, 19:11.** `main`, `deploy` and the server were at `6e28330`. Video: `~/Desktop/HR_Autopilot_full_walkthrough.mp4`. Testing the live site found that asking "If I resign, how long is
   my notice?" started a resignation, and "How do I apply for leave?" booked a day. Fixed in `intents.v7`: a question starts nothing (`test_chat_questions.py`).
   Roll back on the server: container `setu-old`, image `setu:before-suite`, data in the newest `/opt/setu/var.bak-*`.

@@ -6,6 +6,11 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## 20 December, night
+- **Shipped and live:** the assistant inside a Teams window with nine working cards (`teams.v3`), one size for every control, and chat answers for the notice period and how to take leave, worked out by rule (`intents.v8`).
+- **Found on the live site and fixed:** a question about resigning started a resignation, and a question about leave booked a day.
+- **Open:** the bot in a real Teams account, waiting for the user's approval. Steps are in `docs/SUITE_HANDOFF.md`.
+
 ## 20 December 2026: suite, continued (branch `feature/suite-parity`, not on `main`)
 
 **Shipped on the branch.** Payroll with loans, bonuses, tax proofs and signed runs. Exit v4. Shifts, overtime and swaps. 360 feedback,
