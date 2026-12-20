@@ -138,6 +138,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Studio demo** has three parts: API Management (649,578), Connector Library (785,578), Automation Hub (920,578). Library seen to recipes; built a
   ready-made automations tab and system search. **To build next: API access** (HR admin gives an outside system its own read-only key, sees its calls, and
   can switch it off; store only a hash of the key). Automation Hub and the rest of API Management not seen yet.
+- **Employee experience demo** only bundles others; new in it were Rewards & Recognition (883,547) and Surveys (576,509). Rewards seen to "Recognise"; Awards now
+  has points earned, used and left, the quarter's thanks and the latest ones. Left to see: its Insights tab, and Surveys.
 - **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
