@@ -130,6 +130,10 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   It advised dropping VibeX, travel and bills from a photo. **Sumeet decided on 20 Dec: every Darwinbox feature and the matching layout stay in, no compromise.**
   The two kernel fixes still wait for a clear yes.
 - **One tab style** on every page (`Tabs` in `components/Pretty.tsx`). Hiring and all apps compared: structure matches.
+- **VibeX demo** plays (start at (901,558), then Right with 5 s waits). Employee side seen up to Groups. Built on Together: three columns, saved posts,
+  my activity, following, kinds of post, ideas to start from, see more, pin, report to HR, welcome and congratulate. Birthdays stay out on purpose (a date
+  of birth is private). Left to see: group pages, notice board, awards column, the Admin side. Not built: emoji picker, translating a post, followers list.
+- **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
   Missing: ready-made recruitment, pay cost, attendance and performance dashboards; the demo data has only two tickets. Left out: headcount by gender,
