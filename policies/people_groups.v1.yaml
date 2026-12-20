@@ -1,0 +1,30 @@
+# Named groups of people, made from where they work and their grade. SYNTHETIC.
+# A group is a rule, not a list: someone who moves team joins or leaves it by themselves.
+pack: people_groups
+version: 1
+effective_from: 2026-12-02
+owner: hr_head
+description: Who may make a group of people, what it may be made from, and the fewest people it may hold.
+
+defaults:
+  name_length: null
+  people: null
+  choices: null
+
+tables:
+  may_make: { roles: [hr_head, hr_business_partner] }
+  # Only these. Age, gender, religion, health and the like are not offered, so no group can be made from them.
+  made_from: { department: "Department", location: "Office", grade: "Grade" }
+  limits: { fewest_people: 8, longest_name: 60 }
+
+guards:
+  - { id: PG-G1, assert: "name_length == None or (name_length >= 3 and name_length <= lookup('limits', 'longest_name'))", error: "give the group a name of three to sixty letters" }
+  - { id: PG-G2, assert: "choices == None or choices >= 1", error: "choose at least one department, office or grade" }
+  - { id: PG-G3, assert: "people == None or people >= lookup('limits', 'fewest_people')", error: "a group needs at least eight people, so nobody in it can be picked out" }
+
+tests:
+  - { name: "a good group", given: { name_length: 14, choices: 2, people: 12 }, expect: {} }
+  - { name: "exactly eight people", given: { name_length: 14, choices: 1, people: 8 }, expect: {} }
+  - { name: "seven people", given: { name_length: 14, choices: 1, people: 7 }, expect_error: "at least eight" }
+  - { name: "nothing chosen", given: { name_length: 14, choices: 0, people: 60 }, expect_error: "at least one" }
+  - { name: "no name", given: { name_length: 0, choices: 1, people: 12 }, expect_error: "three to sixty" }

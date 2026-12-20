@@ -18,6 +18,7 @@ from collections import Counter
 from datetime import date, timedelta
 from typing import Any
 
+from apps.api.routes import _people_groups_service as people_groups
 from apps.api.routes import _grievance_service as grievance
 from core import org
 from core.audit import AuditEntry
@@ -77,6 +78,8 @@ def _check(k: Any, facts: dict[str, Any]) -> dict[str, Any]:
 
 
 def _audience_name(k: Any, kind: str, audience_id: str) -> str:
+    if kind == "group":
+        return (people_groups.find(k, audience_id) or {}).get("name", audience_id)
     unit = org.department(k, audience_id) if kind == "department" else org.entity(k, audience_id)
     return (unit or {}).get("name", audience_id)
 
@@ -84,6 +87,9 @@ def _audience_name(k: Any, kind: str, audience_id: str) -> str:
 def _in_audience(k: Any, survey: dict[str, Any], person_id: str | None) -> bool:
     if not person_id:
         return False
+    if survey["audience_kind"] == "group":
+        group = people_groups.find(k, survey["audience_id"])
+        return group is not None and person_id in people_groups.members(k, group["made_from"])
     unit = org.department_of(k, person_id) if survey["audience_kind"] == "department" else org.entity_of(k, person_id)
     return bool(unit) and unit["id"] == survey["audience_id"]
 
@@ -136,7 +142,8 @@ def overview(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     if out["may_run"]:
         out["all"] = [_card(k, s) for s in surveys]
         out["audiences"] = ([{"kind": "department", "id": d["id"], "name": d["name"]} for d in org.departments(k)] +
-                            [{"kind": "entity", "id": e["id"], "name": e["name"]} for e in org.entities(k)])
+                            [{"kind": "entity", "id": e["id"], "name": e["name"]} for e in org.entities(k)] +
+                            [{"kind": "group", "id": g["id"], "name": g["name"]} for g in people_groups.groups(k)])
     return out
 
 
@@ -187,8 +194,9 @@ def create(k: Any, user: dict[str, Any], body: dict[str, Any], *, opens_on: str 
         raise PulseError("Give the survey a title.", 422)
     kind = str(body.get("audience_kind") or "")
     audience_id = str(body.get("audience_id") or "")
-    if kind not in ("department", "entity") or not (org.department(k, audience_id) if kind == "department" else org.entity(k, audience_id)):
-        raise PulseError("Choose a department or a legal entity.", 422)
+    find = {"department": org.department, "entity": org.entity, "group": people_groups.find}.get(kind)
+    if find is None or not find(k, audience_id):
+        raise PulseError("Choose a department, a legal entity or a group of people.", 422)
     questions = [str(q).strip()[:200] for q in body.get("questions") or [] if str(q).strip()]
     frequency = str(body.get("frequency") or "monthly")
     try:

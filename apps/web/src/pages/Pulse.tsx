@@ -22,7 +22,7 @@ export default function Pulse() {
       <div className="stack" style={{ gap: 16 }}>
         {data.for_me.map((s: any) => <Answer key={s.id} s={s} onDone={reload} />)}
         {!data.for_me.length && <section className="panel panel-pad small muted">No survey is open for your team right now. You'll see it here when HR starts one.</section>}
-        {data.may_run && <><Create data={data} onDone={reload} /><AllSurveys surveys={data.all} /></>}
+        {data.may_run && <><Create data={data} onDone={reload} /><Groups onMade={reload} /><AllSurveys surveys={data.all} /></>}
       </div>
     </>
   );
@@ -83,7 +83,7 @@ function Create({ data, onDone }: { data: any; onDone: () => void }) {
       <input style={input} value={title} placeholder="Title, e.g. January pulse" onChange={(e) => setTitle(e.target.value)} />
       <div className="row" style={{ gap: 8 }}>
         <select style={input} value={audience} onChange={(e) => setAudience(e.target.value)}>
-          {data.audiences.map((a: any) => <option key={`${a.kind}:${a.id}`} value={`${a.kind}:${a.id}`}>{a.name} ({a.kind === "entity" ? "company" : "department"})</option>)}
+          {data.audiences.map((a: any) => <option key={`${a.kind}:${a.id}`} value={`${a.kind}:${a.id}`}>{a.name} ({a.kind === "entity" ? "company" : a.kind})</option>)}
         </select>
         <select style={input} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
           {Object.entries(data.limits.frequencies).map(([c, l]: any) => <option key={c} value={c}>{l}</option>)}
@@ -102,6 +102,30 @@ function Create({ data, onDone }: { data: any; onDone: () => void }) {
       {msg && <div className="small muted">{msg}</div>}
     </section>
   );
+}
+
+// A group is a rule, not a list, so people join and leave it as they move.
+function Groups({ onMade }: { onMade: () => void }) {
+  const [d, reload, error] = usePoll<any>("/api/people-groups", 0);
+  const [name, setName] = useState("");
+  const [chosen, setChosen] = useState<Record<string, string[]>>({});
+  const [covers, setCovers] = useState<any>(null);
+  const [msg, setMsg] = useState("");
+  if (!d) return error ? <div className="refusal small">{error}</div> : null;
+  const picked = Object.values(chosen).some((c) => c.length);
+  const pick = async (part: string, id: string) => {
+    const now = chosen[part] || [], next = { ...chosen, [part]: now.includes(id) ? now.filter((x) => x !== id) : [...now, id] };
+    setChosen(next); setMsg("");
+    try { setCovers(Object.values(next).some((c) => c.length) ? await api.post("/api/people-groups/count", { made_from: next }) : null); } catch (e: any) { setMsg(e.message); }
+  };
+  const make = async () => { try { await api.post("/api/people-groups", { name, made_from: chosen }); setName(""); setChosen({}); setCovers(null); setMsg("Group made. You can now choose it above."); reload(); onMade(); } catch (e: any) { setMsg(e.message); } };
+  return <section className="panel panel-pad stack" style={{ gap: 10 }}><h2 style={{ margin: 0 }}>Groups of people</h2>
+    <p className="small muted" style={{ margin: 0 }}>Choose who a survey is for by department, office and grade. People join and leave a group as they move.</p>
+    {!!d.groups.length && <table className="t"><thead><tr><th>Group</th><th>Who is in it</th><th className="num">People now</th><th>Made by</th></tr></thead><tbody>{d.groups.map((g: any) => <tr key={g.id}><td>{g.name}</td><td>{g.who}</td><td className="num">{g.people}</td><td>{g.by}</td></tr>)}</tbody></table>}
+    {d.parts.map((p: any) => <div key={p.id} className="row" style={{ gap: 6, flexWrap: "wrap" }}><b className="small" style={{ width: 90 }}>{p.label}</b>{p.choices.map((c: any) => <button key={c.id} className="btn small" aria-pressed={(chosen[p.id] || []).includes(c.id)} style={(chosen[p.id] || []).includes(c.id) ? { background: "var(--ink)", color: "var(--surface)" } : undefined} onClick={() => pick(p.id, c.id)}>{c.name}</button>)}</div>)}
+    {covers && <div className="small">{covers.people ? `${covers.people} people today.` : `Too few. A group needs at least ${covers.fewest_people} people.`}</div>}
+    <div className="row" style={{ gap: 8 }}><input style={input} value={name} placeholder="Name, e.g. Bengaluru engineers" aria-label="Group name" onChange={(e) => setName(e.target.value)} /><button className="btn" disabled={!name.trim() || !picked || !covers?.people} onClick={make}>Make the group</button></div>
+    {msg && <div className="small muted">{msg}</div>}</section>;
 }
 
 function AllSurveys({ surveys }: { surveys: any[] }) {
