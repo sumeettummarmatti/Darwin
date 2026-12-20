@@ -28,3 +28,8 @@ def page(user: dict = Depends(current_user)) -> Any:
 @router.post("")
 def ask(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
     return _call(svc.ask, user, body)
+
+
+@router.post("/plan")
+def plan(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.plan_shifts, user, body)

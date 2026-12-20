@@ -26,8 +26,10 @@ def chosen_holidays(k: Any, person_id: str) -> set[str]:
 
 
 def holidays_off(k: Any, person_id: str) -> set[str]:
-    """Holidays this person does not work: the fixed ones, and the optional ones they chose."""
-    return {h["day"] for h in holidays(k, person_id) if h["kind"] == "fixed"} | chosen_holidays(k, person_id)
+    """Holidays this person does not work: the fixed ones, and the optional ones they chose,
+    and days given back for working on a day off."""
+    given = {loads(r["payload"], {})["detail"]["from"] for r in k.store.query("SELECT payload FROM lifecycle_events WHERE person_id=? AND event='day_off.given'", (person_id,))}
+    return {h["day"] for h in holidays(k, person_id) if h["kind"] == "fixed"} | chosen_holidays(k, person_id) | given
 
 
 def is_working(k: Any, day: date, off: set[str]) -> bool:

@@ -16,10 +16,11 @@ from apps.api.routes._private_words import sounds_private
 from apps.api.routes._work_calendar import holidays_off, is_working, leave_days
 from core import org
 from core.db import dumps, loads
+from core.types import ProposedAction
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS hours_requests (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, person_id TEXT NOT NULL, kind TEXT NOT NULL,
             first_day TEXT NOT NULL, last_day TEXT NOT NULL, detail TEXT NOT NULL, run_id TEXT, at TEXT NOT NULL)"""
-EVENTS = {"shift": "shift.changed", "overtime": "overtime.planned", "timesheet": "timesheet.approved"}
+EVENTS = {"shift": "shift.changed", "overtime": "overtime.planned", "timesheet": "timesheet.approved", "day_off": "day_off.given"}
 _lock = threading.Lock()
 
 
@@ -77,7 +78,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     me, tables, today = _me(k, user), _pack(k).tables, k.clock.today()
     mine = _requests(k, me)
     return {"policy": _pack(k).ref, "today": today, "shift": attendance.shift_of(k, me, today), "shifts": {s: v["label"] for s, v in attendance.pack(k).tables["shifts"].items()},
-            "projects": tables["projects"], "week": _week_of(date.fromisoformat(today)), "requests": mine, "team": _team(k, me),
+            "projects": tables["projects"], "week": _week_of(date.fromisoformat(today)), "requests": mine, "team": _team(k, me), "worked_off": _worked_off(k, me, mine),
             "overtime_left": tables["limits"]["overtime_a_month"] - _planned(mine, today[:7])}
 
 
@@ -117,6 +118,13 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         facts |= {"minutes": minutes}
         detail["minutes"] = minutes
         summary = f"Let {name} work {minutes / 60:g} extra hours on {first}? Reason: {reason}"
+    elif kind == "day_off":
+        worked = _day(body.get("worked_day")).isoformat()
+        off, record = holidays_off(k, me), next((d for d in attendance.recent_days(k, me) if d["day"] == worked), {})
+        facts |= {"worked_on_day_off": not is_working(k, date.fromisoformat(worked), off), "worked_minutes": record.get("worked_minutes") or 0,
+                  "worked_days_ago": (today - date.fromisoformat(worked)).days, "wanted_is_working_day": is_working(k, first, off)}
+        detail["worked_day"] = worked
+        summary = f"Give {name} {first} off, for working {facts['worked_minutes'] / 60:.1f} hours on {worked}, a day off? Reason: {reason}"
     else:
         week = _week_of(first)
         first, last = date.fromisoformat(week[0]), date.fromisoformat(week[-1])
@@ -135,6 +143,7 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         if row and row["run_id"]:
             return page(k, user)
         facts |= {"planned_this_month": _planned(mine, first.isoformat()[:7]),
+                  "already_given": kind == "day_off" and any(r["detail"].get("worked_day") == detail["worked_day"] and r["state"] != "turned_down" for r in mine),
                   "overlap": any(r["kind"] == kind and r["state"] != "turned_down" and r["first_day"] <= last.isoformat() and first.isoformat() <= r["last_day"] for r in mine)}
         ruled = k.pdp.evaluate("hours", facts, actor=f"human:{user['id']}")
         if not ruled.ok:
@@ -148,4 +157,38 @@ def ask(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
             "request_id": row["id"], "event": EVENTS[kind], "summary": summary, "facts": facts, "detail": {**detail, "from": first.isoformat(), "to": last.isoformat()}})
         with k.store.tx() as conn:
             conn.execute("UPDATE hours_requests SET run_id=? WHERE id=?", (run_id, row["id"]))
+    return page(k, user)
+
+
+def _worked_off(k: Any, me: str, mine: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Days off this person worked on and has not asked anything for yet."""
+    off, asked = holidays_off(k, me), {r["detail"].get("worked_day") for r in mine if r["state"] != "turned_down"}
+    return [{"day": d["day"], "minutes": d["worked_minutes"]} for d in attendance.recent_days(k, me)
+            if d["worked_minutes"] and d["day"] not in asked and not is_working(k, date.fromisoformat(d["day"]), off)]
+
+
+def plan_shifts(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """A manager sets the shift of their own people. The manager is the one who decides, so nobody else is asked."""
+    me, key, shift = _me(k, user), str(body.get("idempotency_key") or ""), str(body.get("shift") or "")
+    first, last, reason = _day(body.get("from")), _day(body.get("to")), str(body.get("reason") or "").strip()[:200]
+    people = list(dict.fromkeys(str(p) for p in body.get("people") or []))
+    if not key:
+        raise HoursError("Please try that again.", 422)
+    if not people:
+        raise HoursError("Choose at least one person.", 422)
+    if set(people) - set(org.reports_of(k, me)):
+        raise HoursError("You can plan shifts only for people who report to you.", 403)
+    ruled = k.pdp.evaluate("hours", {"kind": "shift", "shift": shift, "starts_in_days": (first - date.fromisoformat(k.clock.today())).days,
+                                     "length_days": (last - first).days + 1, "reason_length": len(reason), "private_words": sounds_private(k, reason)}, actor=f"human:{user['id']}")
+    if not ruled.ok:
+        raise HoursError(f"{ruled.error[0].upper()}{ruled.error[1:]} (rule {ruled.error_rule}).", 422)
+    for person_id in people:
+        result = k.executor.submit(ProposedAction(
+            action="hr.self.record_event", connector="hr.self", connector_action="record_event", subject_id=person_id,
+            idem_key=f"shiftplan:{me}:{key}:{person_id}:v1", workflow="attendance",
+            args={"person_id": person_id, "event": "shift.changed", "payload": {"request_id": f"PLAN-{key[:8]}", "approved_by": user["id"],
+                  "detail": {"shift": shift, "from": first.isoformat(), "to": last.isoformat(), "reason": reason}}}),
+            acting(k, user, person_id), k.sor.subject_view(person_id))
+        if not result.done:
+            raise HoursError(f"Not recorded: {result.reason}", result.status)
     return page(k, user)

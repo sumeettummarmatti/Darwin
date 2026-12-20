@@ -84,3 +84,37 @@ def test_requests_that_are_refused(kernel, change, says):
     first = d[0] if change.get("kind") == "timesheet" else d[1]          # on a Sunday, tomorrow is next week's timesheet
     with pytest.raises(svc.HoursError, match=f"(?i){says}"):
         _ask(kernel, **{"from": first, "to": d[2], **change})
+
+
+def test_a_manager_plans_shifts_for_their_own_people_only(kernel):
+    d = _days(kernel)
+    body = {"people": ["EMP-3310"], "shift": "early", "from": d[1], "to": d[3], "reason": "Release week", "idempotency_key": "p1"}
+    for _ in range(3):
+        svc.plan_shifts(kernel, _user(kernel, ROHAN), body)
+    assert [attendance.shift_of(kernel, "EMP-3310", d[n]) for n in (0, 2, 4)] == ["general", "early", "general"]
+    assert kernel.store.one("SELECT COUNT(*) AS n FROM lifecycle_events WHERE event='shift.changed'")["n"] == 1
+    for user, change, why in ((RAHUL, {}, "report to you"), (ROHAN, {"people": ["EMP-1103"]}, "report to you"), (ROHAN, {"shift": "lazy"}, "choose a shift"), (ROHAN, {"reason": ""}, "say why")):
+        with pytest.raises(svc.HoursError, match=f"(?i){why}"):
+            svc.plan_shifts(kernel, _user(kernel, user), {**body, **change, "idempotency_key": "p2"})
+
+
+def _worked_on_a_sunday(kernel):
+    from datetime import date, timedelta
+    today = date.fromisoformat(kernel.clock.today())
+    sunday = (today - timedelta(days=today.weekday() + 1)).isoformat()
+    kernel.sor.event("EMP-3310", "attendance.corrected", {"day": sunday, "time_in": "10:00", "time_out": "16:00", "place": "home"}, "test")
+    monday = today + timedelta(days=7 - today.weekday())
+    return sunday, monday.isoformat()
+
+
+def test_a_day_worked_on_a_day_off_is_given_back_once(kernel):
+    sunday, monday = _worked_on_a_sunday(kernel)
+    assert sunday in [d["day"] for d in svc.page(kernel, _user(kernel, RAHUL))["worked_off"]]
+    _ask(kernel, kind="day_off", worked_day=sunday, reason="Covered the outage", **{"from": monday})
+    item = next(i for i in kernel.queue.list("open") if "for working" in i["question"])
+    assert monday not in attendance.holidays_off(kernel, "EMP-3310")
+    kernel.decide(item["id"], ROHAN, "approve", context_hash=item["context_hash"])
+    settle(kernel)
+    assert monday in attendance.holidays_off(kernel, "EMP-3310")
+    with pytest.raises(svc.HoursError, match="already asked"):
+        _ask(kernel, key="k2", kind="day_off", worked_day=sunday, reason="Covered the outage", **{"from": monday})

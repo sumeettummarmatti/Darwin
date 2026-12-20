@@ -1,0 +1,84 @@
+# v2: a day off for working on a day off.
+# Hours: changing a shift, planning overtime and filling in a timesheet. Each one can change pay, so the person's own
+# manager decides every request. SYNTHETIC: limits are demo values; counsel and HR confirm the real ones for each state.
+pack: hours
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: What can be asked for about shifts, overtime and timesheets, and the limits on each.
+
+defaults:
+  kind: null
+  starts_in_days: null
+  length_days: null
+  shift: null
+  same_shift: false
+  minutes: null
+  planned_this_month: 0
+  week_minutes: null
+  longest_day_minutes: 0
+  unknown_project: false
+  reason_length: null
+  private_words: false
+  overlap: false
+  wanted_is_working_day: true
+  worked_on_day_off: null
+  worked_minutes: 0
+  worked_days_ago: null
+  already_given: false
+
+tables:
+  kinds: { shift: "Change my shift", overtime: "Plan overtime", timesheet: "Timesheet", day_off: "A day off for a day worked" }
+  shifts: { general: 1, early: 1, night: 1 }
+  projects:
+    booking: "Booking engine"
+    payments: "Payments"
+    data: "Data platform"
+    support: "Customer support"
+    inside: "Internal work"
+  limits: { furthest_days: 60, longest_change_days: 31, overtime_a_day: 180, overtime_a_month: 1200, timesheet_weeks_back: 35, day_minutes: 960, shortest_reason: 5, day_off_for_minutes: 240, day_off_within_days: 60 }
+
+derive:
+  - { id: HR-001, name: overtime_left, when: "kind == 'overtime'", expr: "lookup('limits', 'overtime_a_month') - planned_this_month - minutes" }
+
+guards:
+  - { id: HR-G1, assert: "in_table('kinds', kind)", error: "choose what to ask for" }
+  - { id: HR-G2, assert: "kind == 'timesheet' or (starts_in_days != None and starts_in_days >= 0 and starts_in_days <= lookup('limits', 'furthest_days'))", error: "choose a day from today up to sixty days ahead" }
+  - { id: HR-G3, assert: "kind != 'shift' or in_table('shifts', shift)", error: "choose a shift" }
+  - { id: HR-G4, assert: "kind != 'shift' or same_shift == False", error: "you are already on that shift" }
+  - { id: HR-G5, assert: "kind != 'shift' or (length_days != None and length_days >= 1 and length_days <= lookup('limits', 'longest_change_days'))", error: "a shift change can last up to thirty-one days" }
+  - { id: HR-G6, assert: "kind != 'overtime' or (minutes != None and minutes >= 30 and minutes <= lookup('limits', 'overtime_a_day'))", error: "plan between half an hour and three hours in a day" }
+  - { id: HR-G7, assert: "kind != 'overtime' or minutes == None or planned_this_month + minutes <= lookup('limits', 'overtime_a_month')", error: "that would pass twenty hours of overtime this month" }
+  - { id: HR-G8, assert: "kind != 'timesheet' or (starts_in_days != None and starts_in_days <= 0 and 0 - starts_in_days <= lookup('limits', 'timesheet_weeks_back'))", error: "fill in this week or one of the last few" }
+  - { id: HR-G9, assert: "kind != 'timesheet' or (week_minutes != None and week_minutes > 0)", error: "add some hours first" }
+  - { id: HR-G10, assert: "longest_day_minutes <= lookup('limits', 'day_minutes')", error: "one day has more than sixteen hours" }
+  - { id: HR-G11, assert: "unknown_project == False", error: "choose a listed project" }
+  - { id: HR-G12, assert: "kind == 'timesheet' or (reason_length != None and reason_length >= lookup('limits', 'shortest_reason'))", error: "say why, in a few words" }
+  - { id: HR-G13, assert: "private_words == False", error: "leave out health, family and complaints; your manager reads this" }
+  - { id: HR-G14, assert: "overlap == False", error: "you have already asked for those days" }
+  - { id: HR-G15, assert: "kind != 'day_off' or worked_on_day_off == True", error: "that was a normal working day, so there is no day off to give back" }
+  - { id: HR-G16, assert: "kind != 'day_off' or worked_minutes >= lookup('limits', 'day_off_for_minutes')", error: "your record shows less than four hours of work that day" }
+  - { id: HR-G17, assert: "kind != 'day_off' or (worked_days_ago != None and worked_days_ago >= 0 and worked_days_ago <= lookup('limits', 'day_off_within_days'))", error: "ask within sixty days of the day you worked" }
+  - { id: HR-G18, assert: "already_given == False", error: "you have already asked for a day off for that day" }
+  - { id: HR-G19, assert: "kind != 'day_off' or wanted_is_working_day == True", error: "that day is already a day off" }
+
+tests:
+  - { name: "worked a Sunday, wants a Monday", given: { kind: day_off, starts_in_days: 3, reason_length: 20, worked_on_day_off: true, worked_minutes: 300, worked_days_ago: 4 }, expect: {} }
+  - { name: "worked a normal Tuesday", given: { kind: day_off, starts_in_days: 3, reason_length: 20, worked_on_day_off: false, worked_minutes: 480, worked_days_ago: 4 }, expect_error: "normal working day" }
+  - { name: "an hour on a Sunday", given: { kind: day_off, starts_in_days: 3, reason_length: 20, worked_on_day_off: true, worked_minutes: 60, worked_days_ago: 4 }, expect_error: "less than four hours" }
+  - { name: "a Sunday in the summer", given: { kind: day_off, starts_in_days: 3, reason_length: 20, worked_on_day_off: true, worked_minutes: 300, worked_days_ago: 90 }, expect_error: "sixty days" }
+  - { name: "the same Sunday twice", given: { kind: day_off, starts_in_days: 3, reason_length: 20, worked_on_day_off: true, worked_minutes: 300, worked_days_ago: 4, already_given: true }, expect_error: "already asked for a day off" }
+  - { name: "a week on the early shift", given: { kind: shift, starts_in_days: 2, length_days: 7, shift: early, reason_length: 20 }, expect: {} }
+  - { name: "the shift they have", given: { kind: shift, starts_in_days: 2, length_days: 7, shift: early, same_shift: true, reason_length: 20 }, expect_error: "already on that shift" }
+  - { name: "two months of nights", given: { kind: shift, starts_in_days: 2, length_days: 60, shift: night, reason_length: 20 }, expect_error: "thirty-one" }
+  - { name: "a made-up shift", given: { kind: shift, starts_in_days: 2, length_days: 2, shift: lazy, reason_length: 20 }, expect_error: "choose a shift" }
+  - { name: "yesterday", given: { kind: overtime, starts_in_days: -1, minutes: 60, reason_length: 20 }, expect_error: "from today" }
+  - { name: "two hours of overtime", given: { kind: overtime, starts_in_days: 1, minutes: 120, reason_length: 20 }, expect: { overtime_left: 1080 } }
+  - { name: "five hours in a day", given: { kind: overtime, starts_in_days: 1, minutes: 300, reason_length: 20 }, expect_error: "three hours" }
+  - { name: "past the month", given: { kind: overtime, starts_in_days: 1, minutes: 120, planned_this_month: 1140, reason_length: 20 }, expect_error: "twenty hours" }
+  - { name: "no reason", given: { kind: overtime, starts_in_days: 1, minutes: 60, reason_length: 0 }, expect_error: "say why" }
+  - { name: "a week's timesheet", given: { kind: timesheet, starts_in_days: -5, week_minutes: 2400, longest_day_minutes: 480 }, expect: {} }
+  - { name: "next week's timesheet", given: { kind: timesheet, starts_in_days: 2, week_minutes: 60 }, expect_error: "this week" }
+  - { name: "an empty timesheet", given: { kind: timesheet, starts_in_days: -5, week_minutes: 0 }, expect_error: "some hours" }
+  - { name: "a twenty-hour day", given: { kind: timesheet, starts_in_days: -5, week_minutes: 1200, longest_day_minutes: 1200 }, expect_error: "sixteen" }
+  - { name: "the same days again", given: { kind: overtime, starts_in_days: 1, minutes: 60, reason_length: 20, overlap: true }, expect_error: "already asked" }

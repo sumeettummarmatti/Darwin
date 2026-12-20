@@ -26,4 +26,7 @@ def seed(kernel: Any) -> dict[str, Any]:
             if not forgot:
                 payload["time_out"] = f"{end // 60:02d}:{end % 60:02d}"
             kernel.sor.event(person_id, "attendance.in", payload, "seed")
+    # One Sunday of work for Rahul, so there is a day off to ask for.
+    sunday = today - timedelta(days=today.weekday() + 8)
+    kernel.sor.event("EMP-3310", "attendance.in", {"day": sunday.isoformat(), "time_in": "10:05", "time_out": "15:40", "place": "home"}, "seed")
     return {"people": len(people), "days": len(days), "policy": svc.pack(kernel).ref}

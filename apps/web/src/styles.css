@@ -621,3 +621,4 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 @media (max-width: 760px) { .topbar { gap: 8px 10px; padding: 8px 16px; justify-content: flex-end; } .topbar > .top-icon:first-child { margin-right: auto; } .topbar .finder { order: 9; flex: 1 0 100%; } }
 .sum-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin-top: 16px; } .big-sum { font-size: 24px; }
 @media (max-width: 760px) { .topbar { gap: 8px 4px; } .topbar select.language { width: auto; max-width: 92px; } }
+.plan-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
