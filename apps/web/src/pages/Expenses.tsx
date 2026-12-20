@@ -113,8 +113,11 @@ function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
   );
 }
 
+const route = (t: any) => [t.origin, ...(t.stops || []), t.destination].join(" to ") + (t.trip_kind === "return" ? " and back" : "");
+const also = (t: any) => `${t.hotel_nights ? ` Hotel for ${t.hotel_nights} ${t.hotel_nights === 1 ? "night" : "nights"}.` : ""}${t.with?.length ? ` With ${t.with.join(", ")}.` : ""}`;
+
 function Trips({ data, onSent }: { data: any; onSent: () => void }) {
-  const [form, setForm] = useState<any>({ title: "", origin: "", destination: "", start: data.today, end: data.today, mode: "flight", travel_class: "economy", estimate: "", advance: "", reason: "" });
+  const [form, setForm] = useState<any>({ title: "", origin: "", destination: "", start: data.today, end: data.today, mode: "flight", travel_class: "economy", estimate: "", advance: "", reason: "", trip_kind: "return", stops: [""], hotel_nights: "", with: [] });
   const [error, setError] = useState("");
   const [key, setKey] = useState(newKey);
   const set = (f: string) => (e: any) => setForm({ ...form, [f]: e.target.value });
@@ -124,17 +127,24 @@ function Trips({ data, onSent }: { data: any; onSent: () => void }) {
     <div className="split main-first">
       <section className="stack" style={{ gap: 12 }}>
         {!data.trips.length && <div className="empty">No trips yet. Ask for one before you travel.</div>}
-        {data.trips.map((t: any) => <div key={t.id} className="panel panel-pad row"><Plane size={18} /><div><b>{t.title}</b><div className="small muted">{t.origin} to {t.destination}, {nice(t.start)} to {nice(t.end)}. About {inr(t.estimate)}{t.advance > 0 && `, ${inr(t.advance)} in advance`}.</div></div><span className="spacer" /><Tag s={t.state} map={TRIP_STATE} /></div>)}
+        {data.trips.map((t: any) => <div key={t.id} className="panel panel-pad row"><Plane size={18} /><div><b>{t.title}</b><div className="small muted">{route(t)}, {nice(t.start)} to {nice(t.end)}. About {inr(t.estimate)}{t.advance > 0 && `, ${inr(t.advance)} in advance`}.{also(t)}</div></div><span className="spacer" /><Tag s={t.state} map={TRIP_STATE} /></div>)}
       </section>
       <section className="panel panel-pad time-fix claim-form"><h2>Ask to travel</h2>
         <label className="wide">What is it for?<input value={form.title} onChange={set("title")} /></label>
-        {field("origin", "From")}{field("destination", "To")}{field("start", "First day", "date")}{field("end", "Last day", "date")}
+        <div className="wide row" role="radiogroup" aria-label="Kind of trip">{Object.entries(data.trip_kinds).map(([id, l]) => <label key={id} className="pay-choice"><input type="radio" name="trip_kind" checked={form.trip_kind === id} onChange={() => setForm({ ...form, trip_kind: id })} />{l as string}</label>)}</div>
+        {field("origin", "From")}{field("destination", form.trip_kind === "several" ? "Last city" : "To")}
+        {form.trip_kind === "several" && <div className="wide stack" style={{ gap: 8 }}>{form.stops.map((s: string, n: number) => <label key={n}>Stop {n + 1}<input value={s} onChange={(e) => setForm({ ...form, stops: form.stops.map((x: string, i: number) => (i === n ? e.target.value : x)) })} /></label>)}
+          {form.stops.length < 4 && <div><button className="btn small" onClick={() => setForm({ ...form, stops: [...form.stops, ""] })}>Add a stop</button></div>}</div>}
+        {field("start", "First day", "date")}{field("end", "Last day", "date")}
         <label>How<select value={form.mode} onChange={set("mode")}>{Object.entries(data.modes).map(([id, l]) => <option key={id} value={id}>{l as string}</option>)}</select></label>
         <label>Class<select value={form.travel_class} onChange={set("travel_class")}>{Object.entries(data.classes).map(([id, l]) => <option key={id} value={id}>{l as string}</option>)}</select></label>
+        {field("hotel_nights", "Hotel nights, if any", "number")}
+        <label>Travelling with<select value="" onChange={(e) => e.target.value && setForm({ ...form, with: [...form.with, e.target.value] })}><option value="">Add a colleague</option>{data.colleagues.filter((p: any) => !form.with.includes(p.id)).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        {!!form.with.length && <div className="wide row">{form.with.map((id: string) => { const name = data.colleagues.find((p: any) => p.id === id)?.name; return <button key={id} className="btn small" aria-label={`Remove ${name}`} onClick={() => setForm({ ...form, with: form.with.filter((x: string) => x !== id) })}>{name} ×</button>; })}<span className="small muted">Each person still asks for their own trip.</span></div>}
         {field("estimate", "Estimated cost, ₹")}{field("advance", `Advance, ₹ (up to ${data.advance_share * 100}%)`)}
         <label className="wide">Anything your manager should know<input value={form.reason} onChange={set("reason")} /></label>
         {error && <div className="refusal small wide">{error}</div>}
-        <div className="wide row"><button className="btn primary" onClick={send}>Send the request</button><span className="small muted">This asks for approval. It does not book tickets.</span></div>
+        <div className="wide row"><button className="btn primary" onClick={send}>Send the request</button><span className="small muted">This asks for approval. It does not book tickets or hotels.</span></div>
       </section>
     </div>
   );
@@ -144,5 +154,5 @@ function Decide({ items }: { items: any[] }) {
   const { go } = useApp();
   const open = <button className="btn primary small" onClick={() => go("inbox")}>Decide in Approvals</button>;
   return <>{items.map((i) => i.kind === "claim" ? <Claim key={i.id} c={i} action={open} /> : (
-    <section key={i.id} className="panel panel-pad row claim"><Plane size={18} /><div><b>{i.person}: {i.title}</b><div className="small muted">{i.origin} to {i.destination}, {nice(i.start)} to {nice(i.end)}. About {inr(i.estimate)}, {inr(i.advance)} in advance. {i.reason}</div></div><span className="spacer" />{open}</section>))}</>;
+    <section key={i.id} className="panel panel-pad row claim"><Plane size={18} /><div><b>{i.person}: {i.title}</b><div className="small muted">{route(i)}, {nice(i.start)} to {nice(i.end)}. About {inr(i.estimate)}, {inr(i.advance)} in advance.{also(i)} {i.reason}</div></div><span className="spacer" />{open}</section>))}</>;
 }

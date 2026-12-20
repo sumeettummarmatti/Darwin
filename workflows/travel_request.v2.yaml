@@ -1,0 +1,58 @@
+# v2: several cities, hotel nights and who is travelling with you; amounts are written with commas.
+# A trip request. The rules check the class, the dates and the advance; the manager decides (travel.approve, reserved).
+# An approved advance is paid with the next salary and taken off the claim made for the trip. Nothing is booked outside.
+workflow: travel_request
+version: 2
+service_line: travel
+description: Ask to travel for work, with an advance if you need one; your manager decides.
+principal: agent:travel_request
+inputs:
+  trip_id: { type: string }
+  title: { type: string }
+  route: { type: string }
+  start_date: { type: date }
+  end_date: { type: date }
+  trip_days: { type: integer }
+  band: { type: string, default: default }
+  mode: { type: string }
+  travel_class: { type: string }
+  estimate: { type: number }
+  advance: { type: number, default: 0 }
+  reason: { type: string, default: "" }
+  trip_kind: { type: string, default: return }
+  stops: { type: integer, default: 0 }
+  hotel_nights: { type: integer, default: 0 }
+  companions: { type: integer, default: 0 }
+  cost: { type: string }                                  # the same amounts in words, for the manager
+  plan: { type: string, default: "" }                     # hotel nights and who else is going
+metrics:
+  budget_inr_per_run: 0.05
+  target_automation_rate: 0.60
+
+steps:
+  - id: check
+    title: Check the trip against the travel rules
+    skill: policy.compute
+    deterministic: true
+    args:
+      pack: travel
+      facts: { band: "{{inputs.band}}", mode: "{{inputs.mode}}", travel_class: "{{inputs.travel_class}}", estimate: "{{inputs.estimate}}", advance: "{{inputs.advance}}", trip_days: "{{inputs.trip_days}}", reason: "{{inputs.reason}}", trip_kind: "{{inputs.trip_kind}}", stops: "{{inputs.stops}}", hotel_nights: "{{inputs.hotel_nights}}", companions: "{{inputs.companions}}", starts_in_days: "{{days_between(today, inputs.start_date)}}" }
+
+  - id: approve
+    title: The manager approves the trip
+    reserved: true
+    action: travel.approve
+    needs: [check]
+    question: "Approve {{subject.display_name}}'s trip, {{inputs.title}}: {{inputs.route}}, {{inputs.start_date}} to {{inputs.end_date}}, {{inputs.cost}}? {{inputs.plan}} {{inputs.reason}}"
+    packet_from: [check]
+
+  - id: record
+    title: Record the approved trip
+    connector: hr.self
+    action: record_event
+    needs: [approve]
+    args:
+      person_id: "{{subject.id}}"
+      event: trip.approved
+      payload: { trip_id: "{{inputs.trip_id}}", title: "{{inputs.title}}", advance: "{{inputs.advance}}", start: "{{inputs.start_date}}", end: "{{inputs.end_date}}", approved_by: "{{steps.approve.decided_by}}" }
+    idempotency_key: "trip:{{inputs.trip_id}}:approved:v1"

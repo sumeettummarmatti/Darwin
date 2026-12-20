@@ -16,6 +16,7 @@ import secrets
 from datetime import date
 from typing import Any
 
+from apps.api.routes._money import rupees
 from core.audit import AuditEntry
 from core.db import dumps, loads
 from core.queue import QueueError
@@ -485,14 +486,11 @@ def _clean_candidate_values(k: Any, task: str, values: dict[str, Any], run: dict
 
 def offer_words(pay: int, start: str) -> dict[str, str]:
     """The pay with Indian commas and the date in words, for the message the candidate reads."""
-    digits, groups = str(pay)[-3:], str(pay)[:-3]
-    while groups:
-        digits, groups = f"{groups[-2:]},{digits}", groups[:-2]
     try:
         day = date.fromisoformat(start)
     except ValueError:
         raise RecruitmentError("choose a start date", 422) from None
-    return {"pay_text": digits, "start_text": f"{day.day} {day:%B %Y}"}
+    return {"pay_text": rupees(pay), "start_text": f"{day.day} {day:%B %Y}"}
 
 
 def staff_act(k: Any, user: dict[str, Any], item_id: str, body: dict[str, Any]) -> dict[str, Any]:

@@ -1,0 +1,68 @@
+# Trips: which class of travel each grade may book, how much can be paid in advance, and dates that make sense.
+# v2 adds one way, return and several-city trips, hotel nights and the people travelling with you.
+# SYNTHETIC demo values. Nothing is booked with a travel company: there is no such connection.
+pack: travel
+version: 2
+effective_from: 2026-12-01
+owner: finance_controller
+description: Travel class by grade, travel advances, and checks on a trip request.
+
+defaults:
+  band: default
+  mode: flight
+  travel_class: economy
+  estimate: 0
+  advance: 0
+  starts_in_days: 0
+  trip_days: 1
+  reason: ""
+  trip_kind: return
+  stops: 0                  # cities between the first and the last one
+  hotel_nights: 0
+  companions: 0
+
+tables:
+  trip_kinds: { one_way: "One way", return: "There and back", several: "Several cities" }
+  most: { stops: 4, companions: 10 }
+  modes: { flight: "Flight", train: "Train", road: "Road" }
+  classes: { economy: "Economy or AC chair", premium: "Premium economy or AC first", business: "Business" }
+  class_rank: { economy: 1, premium: 2, business: 3 }
+  highest_class: { Associate: economy, Professional: economy, Lead: economy, Manager: premium, Leadership: business, default: economy }
+  advance_share: { default: 0.8 }
+  longest_trip_days: { default: 60 }
+
+derive:
+  - id: TR-001
+    name: allowed_class
+    expr: "lookup('highest_class', band)"
+  - id: TR-002
+    name: above_class
+    expr: "lookup('class_rank', travel_class) > lookup('class_rank', allowed_class)"
+  - id: TR-003
+    name: most_advance
+    expr: "round(estimate * lookup('advance_share', 'default'))"
+
+guards:
+  - { id: TR-G1, assert: "in_table('modes', mode) and in_table('classes', travel_class)", error: "choose how you will travel from the list" }
+  - { id: TR-G2, assert: "starts_in_days >= 0", error: "ask before the trip starts; claim past trips as expenses" }
+  - { id: TR-G3, assert: "trip_days >= 1 and trip_days <= lookup('longest_trip_days', 'default')", error: "a trip lasts between 1 and 60 days" }
+  - { id: TR-G4, assert: "estimate > 0", error: "give an estimate of what the trip will cost" }
+  - { id: TR-G5, assert: "advance >= 0 and advance <= most_advance", error: "an advance can be at most 80 percent of the estimate" }
+  - { id: TR-G6, assert: "above_class == False or reason != ''", error: "that class is above what your grade allows, so say why" }
+  - { id: TR-G7, assert: "in_table('trip_kinds', trip_kind)", error: "choose one way, there and back, or several cities" }
+  - { id: TR-G8, assert: "(stops >= 1 and stops <= lookup('most', 'stops')) if trip_kind == 'several' else stops == 0", error: "a trip to several cities has one to four stops on the way" }
+  - { id: TR-G9, assert: "hotel_nights >= 0 and hotel_nights <= trip_days", error: "hotel nights cannot be more than the days of the trip" }
+  - { id: TR-G10, assert: "companions <= lookup('most', 'companions')", error: "name at most ten people travelling with you" }
+
+tests:
+  - { name: "two cities and a hotel", given: { estimate: 20000, trip_kind: several, stops: 1, trip_days: 3, hotel_nights: 2 }, expect: { above_class: false } }
+  - { name: "several cities with none named", given: { estimate: 20000, trip_kind: several }, expect_error: "one to four stops" }
+  - { name: "more nights than days", given: { estimate: 20000, trip_days: 2, hotel_nights: 3 }, expect_error: "hotel nights" }
+  - { name: "an unknown kind of trip", given: { estimate: 20000, trip_kind: teleport }, expect_error: "choose one way" }
+  - { name: "an engineer in economy", given: { band: Professional, estimate: 20000, advance: 10000 }, expect: { above_class: false, most_advance: 16000 } }
+  - { name: "business class needs a reason", given: { band: Professional, travel_class: business, estimate: 90000 }, expect_error: "say why" }
+  - { name: "business class with a reason goes to the manager", given: { band: Professional, travel_class: business, estimate: 90000, reason: "medical need" }, expect: { above_class: true } }
+  - { name: "a leader may fly business", given: { band: Leadership, travel_class: business, estimate: 90000 }, expect: { above_class: false } }
+  - { name: "the whole cost in advance", given: { estimate: 20000, advance: 20000 }, expect_error: "80 percent" }
+  - { name: "a trip that has started", given: { estimate: 20000, starts_in_days: -1 }, expect_error: "before the trip" }
+  - { name: "no estimate", given: {}, expect_error: "estimate" }

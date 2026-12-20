@@ -127,3 +127,25 @@ def test_a_file_that_is_not_what_it_claims_is_refused(kernel):
 def test_the_ai_cannot_approve_a_claim(kernel):
     claim = _claim(kernel, _line(kernel))
     assert svc.ask_ai_to_approve(kernel, _user(kernel), claim["id"])["refused"]
+
+
+def _trip(kernel, key="t1", **more):
+    from datetime import date, timedelta
+    day = lambda n: (date.fromisoformat(kernel.clock.today()) + timedelta(days=n)).isoformat()  # noqa: E731
+    svc.ask_trip(kernel, _user(kernel), {"title": "Partner visits", "origin": "Bengaluru", "destination": "Delhi", "start": day(10), "end": day(12), "mode": "flight",
+                                         "travel_class": "economy", "estimate": 124000, "advance": 0, "idempotency_key": key, **more})
+    settle(kernel)
+    trip = svc.page(kernel, _user(kernel))["trips"][0]
+    return trip, next(i for i in kernel.queue.list("open") if i["run_id"] == trip["run_id"])["question"]
+
+
+def test_the_manager_sees_every_city_the_hotel_and_who_is_going(kernel):
+    trip, question = _trip(kernel, trip_kind="several", stops=["Pune", "Mumbai"], hotel_nights=2, **{"with": ["EMP-2207"]})
+    assert "Bengaluru to Pune to Mumbai to Delhi," in question and "about ₹1,24,000?" in question
+    assert "Hotel for 2 nights. With Tanvi Kulkarni." in question and trip["with"] == ["Tanvi Kulkarni"]
+
+
+@pytest.mark.parametrize("change, says", [({"trip_kind": "several", "stops": [" "]}, "one to four stops"), ({"hotel_nights": 9}, "otel nights"), ({"with": ["EMP-0"]}, "from the list"), ({"trip_kind": "orbit"}, "hoose one way")])
+def test_trips_outside_the_rules_are_refused(kernel, change, says):
+    with pytest.raises(svc.ExpenseError, match=says):
+        _trip(kernel, **change)

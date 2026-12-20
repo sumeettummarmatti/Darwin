@@ -16,6 +16,7 @@ from typing import Any
 from apps.api.routes._kernel_record import acting
 from apps.api.routes import _files as files
 from core import org
+from apps.api.routes._money import rupees
 from core.approvals import step_check
 from core.db import dumps, loads
 from core.types import Principal, ProposedAction
@@ -130,6 +131,8 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
                    "limit": rules.evaluate({"category": c, "amount": 1, "band": _band(k, person_id), "quantity": 1, "has_receipt": True}).outputs["limit_inr"]}
                   for c, label in rules.tables["categories"].items()],
         "currencies": rules.tables["to_inr"], "receipt_above": rules.tables["receipt_above"]["default"],
+        "trip_kinds": travel.tables["trip_kinds"],
+        "colleagues": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != person_id and p["attrs"].get("status") == "active"), key=lambda p: p["name"]),
         "modes": travel.tables["modes"], "classes": travel.tables["classes"], "advance_share": travel.tables["advance_share"]["default"],
         "claims": [c for c in all_claims if c["person_id"] == person_id], "trips": my_trips,
         "to_decide": [{"kind": "claim", **c} for c in all_claims if c["run_id"] in mine_to_decide]
@@ -252,7 +255,7 @@ def send_claim(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, 
             over = [f"{labels[line['category']]} is ₹{line['over_by']:,.0f} over the limit: \"{line['reason']}\"." for line in lines if line["over_by"]]
             run_id = k.orchestrator.start(CLAIM, subject_id=person_id, principal=acting(k, user, person_id), inputs={
                 "claim_id": row["id"], "title": row["title"], "amount": row["amount"], "advance": row["advance"], "trip_id": row["trip_id"] or "",
-                "items": len(lines), "flags": " ".join(over)})
+                "items": len(lines), "cost": rupees(row["amount"]), "flags": " ".join(over)})
             with k.store.tx() as conn:
                 conn.execute("UPDATE expense_claims SET run_id=? WHERE id=?", (run_id, row["id"]))
     return page(k, user)
@@ -271,6 +274,12 @@ def _trip_advance(k: Any, person_id: str, trip_id: Any) -> tuple[str | None, flo
 
 # ── trips ─────────────────────────────────────────────────────────────────────
 
+def _plan(nights: int, going: list[str]) -> str:
+    """Hotel nights and fellow travellers, in a sentence each."""
+    hotel = f"Hotel for {nights} {'night' if nights == 1 else 'nights'}." if nights else ""
+    return " ".join(p for p in (hotel, f"With {', '.join(going)}." if going else "") if p)
+
+
 def ask_trip(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     person_id, key = _person(k, user), str(body.get("idempotency_key") or "")
     text = {f: str(body.get(f) or "").strip()[:120] for f in ("title", "origin", "destination", "reason")}
@@ -284,7 +293,15 @@ def ask_trip(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, An
         raise ExpenseError("Choose the first and the last day of the trip.", 422) from None
     facts = {"band": _band(k, person_id), "mode": str(body.get("mode") or ""), "travel_class": str(body.get("travel_class") or ""),
              "estimate": _number(body.get("estimate"), "The estimate"), "advance": _number(body.get("advance"), "The advance"),
-             "trip_days": (end - start).days + 1, "reason": text["reason"]}
+             "trip_days": (end - start).days + 1, "reason": text["reason"], "trip_kind": str(body.get("trip_kind") or "return"),
+             "hotel_nights": int(_number(body.get("hotel_nights"), "The number of nights"))}
+    listed = lambda f: body.get(f) if isinstance(body.get(f), list) else []  # noqa: E731
+    stops = [s for s in (str(x).strip()[:120] for x in listed("stops")) if s] if facts["trip_kind"] == "several" else []
+    going = [p for p in dict.fromkeys(str(x) for x in listed("with")) if p != person_id]
+    if any(not (who := k.sor.person(p)) or who["attrs"].get("status") != "active" for p in going):
+        raise ExpenseError("Choose the people travelling with you from the list.", 422)
+    names = [k.sor.person(p)["display_name"] for p in going]
+    facts |= {"stops": len(stops), "companions": len(going)}
     tables = _pack(k, "travel").tables
     if facts["mode"] not in tables["modes"] or facts["travel_class"] not in tables["classes"]:
         raise ExpenseError("Choose how you will travel from the list (rule TR-G1).", 422)
@@ -297,13 +314,15 @@ def ask_trip(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, An
         if row is None:
             number = k.store.one("SELECT COUNT(*) AS n FROM trips")["n"] + 1001
             details = {**text, "start": start.isoformat(), "end": end.isoformat(), **{f: facts[f] for f in ("mode", "travel_class", "estimate", "advance")},
-                       "above_class": ruled.outputs["above_class"]}
+                       "above_class": ruled.outputs["above_class"],
+                       "trip_kind": facts["trip_kind"], "stops": stops, "hotel_nights": facts["hotel_nights"], "with": names}
             row = {"id": f"TRIP-{number}", "run_id": None}
             with k.store.tx() as conn:
                 conn.execute("INSERT INTO trips VALUES (?,?,?,?,?,?)", (row["id"], f"{person_id}:{key}", person_id, dumps(details), None, k.clock.now_iso()))
         if row["run_id"] is None:
             run_id = k.orchestrator.start(TRIP, subject_id=person_id, principal=acting(k, user, person_id), inputs={
-                "trip_id": row["id"], "title": text["title"], "route": f"{text['origin']} to {text['destination']}",
+                "trip_id": row["id"], "title": text["title"], "route": " to ".join([text["origin"], *stops, text["destination"]]) + (" and back" if facts["trip_kind"] == "return" else ""),
+                "cost": f"about ₹{rupees(facts['estimate'])}" + (f" with ₹{rupees(facts['advance'])} in advance" if facts["advance"] else ""), "plan": _plan(facts["hotel_nights"], names),
                 "start_date": start.isoformat(), "end_date": end.isoformat(), **facts})
             with k.store.tx() as conn:
                 conn.execute("UPDATE trips SET run_id=? WHERE id=?", (run_id, row["id"]))
