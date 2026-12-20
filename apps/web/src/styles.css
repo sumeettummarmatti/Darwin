@@ -615,3 +615,5 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 .survey-sums { display: flex; gap: 28px; } .survey-sums b { display: block; font-size: 24px; } .survey-result { display: grid; grid-template-columns: minmax(180px, 1.4fr) 40px minmax(120px, 1fr) 170px; gap: 12px; align-items: center; }
 .survey-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--line); } .survey-bar .good { background: var(--agent); } .survey-bar .mid { background: #c9ced9; } .survey-bar .bad { background: var(--seal); }
 @media (max-width: 720px) { .survey-result { grid-template-columns: 1fr 40px; } }
+/* Phones: a wide table scrolls inside its own box, so the page itself never moves sideways. */
+@media (max-width: 720px) { main table.t { display: block; overflow-x: auto; max-width: 100%; } main select, main input { max-width: 100%; } }

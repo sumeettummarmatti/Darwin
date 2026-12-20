@@ -89,14 +89,14 @@ Each module is a workflow and/or policy pack, a thin route in `apps/api/routes/`
 
 | Module | Workflows | Policy packs | Screens (`apps/web/src/pages/`) | Reserved (human) decisions |
 |---|---|---|---|---|
-| **Exit v2**: cases and clearance | `exit.v5.yaml` | `exit_clearance.v2.yaml` (v1 kept for replay) | `ExitCases.tsx`, `ExitTasks.tsx` | Accept resignation along the approval chain; IT, Admin, HR Ops clearance; involuntary exit (HR Head, then Legal); payroll sign-off |
+| **Exit v2**: cases and clearance | `exit.v5.yaml` | `exit_clearance.v3.yaml` (v1 kept for replay) | `ExitCases.tsx`, `ExitTasks.tsx` | Accept resignation along the approval chain; IT, Admin, HR Ops clearance; involuntary exit (HR Head, then Legal); payroll sign-off |
 | **Performance and PIP** | `performance_review.v1.yaml`, `pip.v1.yaml` | `performance.v1.yaml` | `Performance.tsx` | Rating, calibration, final rating, PIP outcome. The AI never rates anyone |
 | **Org, directory, importer** | (none: system of record) | `org.v1.yaml`, `rbac.v6.yaml` | `People.tsx`, `OrgChart.tsx`, `PeopleImport.tsx` (importer: `apps/api/org_import.py`) | Viewing a hidden personal field needs a purpose and is logged |
 | **Reports** | `report_query.v1.yaml` | `reports.v3.yaml` | `Reports.tsx` | None; groups under 5 people are hidden (RP-003) |
 | **Workforce plan** | `workforce_request.v1.yaml` | `workforce.v1.yaml` | `Workforce.tsx` | Headcount (department head, then Finance) |
 | **Recruitment and careers site** | `recruitment.v2.yaml`, `recruitment_requisition.v1.yaml`, `recruitment_reschedule.v1.yaml` | `recruitment.v1.yaml` | `Recruitment.tsx`, `Careers.tsx` (connector: `connectors/calendar_mock`) | Reject a candidate, final decision, offer approval, extend offer |
 | **Approval chains** | (used by every reserved step) | `approval_chains.v1.yaml` (resolver: `core/approvals.py`) | `ApprovalChains.tsx` | A chain can never drop a role the reserved registry requires |
-| **State rules** | `leave.v3.yaml`, `exit.v5.yaml` | `state_rules.v2.yaml`, `leave.in.v4.yaml`, `exit_clearance.v2.yaml` | `StateRules.tsx` | A change outside a statutory limit is refused with its clause (e.g. SR-C5) |
+| **State rules** | `leave.v3.yaml`, `exit.v5.yaml` | `state_rules.v2.yaml`, `leave.in.v4.yaml`, `exit_clearance.v3.yaml` | `StateRules.tsx` | A change outside a statutory limit is refused with its clause (e.g. SR-C5) |
 | **Anonymous feedback (Speak up)** | `feedback_theme.v1.yaml` | `grievance.v1.yaml` | `SpeakUp.tsx`, `FeedbackInsights.tsx` | POSH, grievance and whistleblower reports are route-only; themes under 5 people are hidden |
 | **Pulse surveys** | `feedback_theme.v1.yaml` (comment themes) | `pulse.v1.yaml` | `Pulse.tsx` | None; results hidden below 5 answers |
 | **Career paths** | `career_explain.v1.yaml`, `career_move.v1.yaml` | `career.v1.yaml` | `Career.tsx` | Internal move: the reporting manager, then the HR business partner (chain `career_default`) |
