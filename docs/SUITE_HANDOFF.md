@@ -135,6 +135,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   of birth is private). Admin side (second button on the start card, (858,670)) seen to the
   report decision; built: report reasons, HR keeps or takes down, scheduled posts. Left to see: post approval, group pages, awards column.
   **Next demos:** Studio, employee experience, core HR role access, travel; then the half-seen manager and admin sides. Not built: emoji picker, translating a post, followers list.
+- **Studio demo** has three parts: API Management (649,578), Connector Library (785,578), Automation Hub (920,578). Library seen to recipes; built a
+  ready-made automations tab and system search. **To build next: API access** (HR admin gives an outside system its own read-only key, sees its calls, and
+  can switch it off; store only a hash of the key). Automation Hub and the rest of API Management not seen yet.
 - **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
