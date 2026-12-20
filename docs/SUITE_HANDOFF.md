@@ -143,6 +143,10 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   has points earned, used and left, the quarter's thanks and the latest ones. Left to see: its Insights tab, and Surveys.
 - **Strategist's two checks, done.** Payroll: confirmed and fixed (`payroll.v3`, PR-G8 stops a person with no state on record). Engagement: not a leak. Each group
   answers its own survey, hidden groups are left out of the company figure, so there is no remainder to work out.
+- **Core HR demo** topics: Organization Hierarchies (586,478), Job vs Position Hiring (757,478), Role-Based Access (910,478), Audit Readiness (790,515),
+  Global Workforce (916,515). Role access seen to making a "user assignment" (a named group by unit, office and type that policies are tied to). Built: "Who can
+  see what" (`access_view.py`, `Access.tsx`). **Not built: named groups of people that a policy or survey can be pointed at.** Audit Readiness and Global
+  Workforce not seen. Known flaw: Pip can cover a bottom-right button on a short page.
 - **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
