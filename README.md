@@ -39,7 +39,7 @@ The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_
 
 | Command | What it does |
 |---|---|
-| `make test` | 531 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
+| `make test` | 553 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
 | `./hrx validate` | Schema, load-time invariants and the governance lint (Devil's Advocate gate C) |
 | `./hrx test` | Replays synthetic runs under an injected retry storm; fails on any duplicate side effect |
 | `make bench` | Every number in this README comes from here → [`bench/results/latest.md`](bench/results/latest.md) |

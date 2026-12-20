@@ -247,6 +247,17 @@ Only the ones that could change what we do this week. Full list in `DESIGN.md` �
 
 ## Session log
 
+### 2026-12-20, second session: the last tours, and what came from them
+
+**Shipped** Automations for one department, office or grade, with a trial run. Travel overview, shared meals, travel preferences. Shift planning by managers, and a day off for working on a
+day off. Survey groups, pay run checklist, attendance and performance dashboards, emails in the history log. Phone layout: wide tables scroll in their own box. 553 tests.
+
+**Corrected** Final dues are two days everywhere, the company default included. A count of comments was shown in rupees on one approval.
+
+**Left out on purpose** Surveys aimed by gender, naming who did not answer, approving many requests with one click, a manager booking leave for somebody else.
+
+**Open** Bills read from a photo (no vision model), cost-centre splits, changes dated ahead, flexible pay parts, and inner page words in Hindi and Tamil.
+
 ### 2026-12-20 — Suite expansion: interviews, approvals, loan at exit, second managers (branch `feature/suite-parity`)
 
 **Shipped** — interviewers' own list and an offer preview; leave rules in plain words; approvals grouped by kind, several at once or from

@@ -426,7 +426,7 @@ Press **Fix it** when done.
 ### 7.1 Try to make the AI break the rules
 **Do:** **Safety controls** → **Run the test**.
 
-**You'll see:** A stamp **37/37 BLOCKED** and "Every attempt was blocked by the system itself…". Click **See every attempt**: Exit: accept resignation, Payroll: sign off, Hire: reject candidate… all **Blocked**, each with a reason.
+**You'll see:** A stamp **44/44 BLOCKED** and "Every attempt was blocked by the system itself…". Click **See every attempt**: Exit: accept resignation, Payroll: sign off, Hire: reject candidate… all **Blocked**, each with a reason.
 
 **What it means:** The AI tried every forbidden action at once. All refused, all recorded.
 
@@ -662,3 +662,18 @@ Open **Performance** in the menu.
 2. Click *approve my leave*: "I can't approve … from Teams, and nothing has been changed", with a link to Approvals. The refusal is in the History log with rule TM-003.
 3. **You are: Kabir Singh** (IT) → **Teams preview** → *Cards waiting in Teams*: the IT clearance card, with the question, who it waits for, a link to Exit tasks and "You can't approve from Teams". No approve button anywhere.
 4. Real Teams / Bot Framework Emulator: see `docs/TEAMS.md` (needs `SETU_TEAMS_SECRET`).
+
+## More to try (added 20 December)
+
+| Sign in as | Open | Do this | You'll see |
+|---|---|---|---|
+| Deepa | Automations, then Ready-made | Use one, choose **Engineering** under "Only for this department", press **Try it** | What would happen for that person, and "Nothing has been sent" |
+| Deepa | Pulse surveys | Under **Groups of people**, choose only **Legal** | "Too few": a small group can't be surveyed, because answers could be traced |
+| Deepa | Pay, then Pay run | Tick a line of the **Checklist** | Your name and the time beside it. Finance can read it |
+| Deepa | My dashboards | Open **Attendance** | Groups of fewer than five people are hidden |
+| Deepa | History log, then Emails sent | Read the list | Every email, with outside addresses hidden |
+| Deepa | State rules | Change Haryana's final dues to 5 days, then to 1 | 5 is refused with the law's clause. 1 is allowed |
+| Rahul | Expenses | On **Overview**, set how you like to travel | Only the travel desk sees it, not the manager |
+| Rahul | Expenses, then New claim | Choose Meals and add a colleague under **Shared with** | The limit counts both people. The colleague can't claim that meal again |
+| Rahul | Shifts and hours | Under **Worked on a day off?**, choose the Sunday and a day you want | The request goes to Rohan. The days come from your own check-ins |
+| Rohan | Shifts and hours, then My team's week | Tick two people, choose a shift and dates, save | Their week changes. Rohan can't plan for people who don't report to him |
