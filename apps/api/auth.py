@@ -46,6 +46,8 @@ PUBLIC_ROUTES = {
     # this route checks its own shared secret (SETU_TEAMS_SECRET) instead and refuses when it is unset
     # or wrong. It acts only for Teams users linked in data/seed/teams_users.yaml. See docs/TEAMS.md.
     "POST /api/teams/messages",
+    # Another system proves itself with a key made by the HR head (X-Api-Key). Totals only. See _outside_service.py.
+    "GET /api/outside/read/{what}",
 }
 
 _PBKDF2_ROUNDS = 120_000

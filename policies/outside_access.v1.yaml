@@ -1,0 +1,44 @@
+# Keys that let another system read a few totals. A key reads only what it was given, never a name, and it runs out.
+pack: outside_access
+version: 1
+effective_from: 2026-12-01
+owner: hr_head
+description: Who may give a system a key, which totals a key can read, how long it lasts and how often it can be used.
+
+defaults:
+  can_make: true
+  name_length: null
+  reads: null
+  unknown_reads: 0
+  days: null
+  calls_this_hour: null
+
+tables:
+  makers: { roles: [hr_head] }
+  # Totals only. Pay, leave, ratings, complaints and anything about one person are left out on purpose.
+  reads:
+    people_by_department: { label: "People in each department", report: headcount, group_by: department }
+    people_by_office: { label: "People in each office", report: headcount, group_by: location }
+    people_by_service: { label: "How long people have been here", report: length_of_service, group_by: null }
+  # A group smaller than this is added to the next smallest, so that nobody can be picked out.
+  smallest_group: { people: 5 }
+  limits: { longest_days: 90, calls_an_hour: 60, longest_name: 40 }
+
+derive: []
+
+guards:
+  - { id: OA-G1, assert: "can_make", error: "only the HR head can give a system a key" }
+  - { id: OA-G2, assert: "name_length == None or (name_length >= 1 and name_length <= lookup('limits', 'longest_name'))", error: "say which system the key is for, in up to forty characters" }
+  - { id: OA-G3, assert: "reads == None or reads >= 1", error: "choose at least one thing it can read" }
+  - { id: OA-G4, assert: "unknown_reads == 0", error: "that cannot be shared with another system" }
+  - { id: OA-G5, assert: "days == None or (days >= 1 and days <= lookup('limits', 'longest_days'))", error: "a key lasts from one to ninety days" }
+  - { id: OA-G6, assert: "calls_this_hour == None or calls_this_hour < lookup('limits', 'calls_an_hour')", error: "this key has been used too often this hour" }
+
+tests:
+  - { name: "a good key", given: { name_length: 12, reads: 2, days: 30 }, expect: {} }
+  - { name: "made by somebody else", given: { can_make: false }, expect_error: "only the HR head" }
+  - { name: "reads nothing", given: { reads: 0 }, expect_error: "at least one thing" }
+  - { name: "asks for pay", given: { reads: 1, unknown_reads: 1 }, expect_error: "cannot be shared" }
+  - { name: "lasts for ever", given: { days: 3650 }, expect_error: "one to ninety days" }
+  - { name: "the sixtieth call is the last in an hour", given: { calls_this_hour: 59 }, expect: {} }
+  - { name: "used too often", given: { calls_this_hour: 60 }, expect_error: "too often" }

@@ -13,7 +13,7 @@ ALLOW_ANONYMOUS = {
     "GET /api/auth/me",
     "POST /api/auth/login",
     "POST /api/auth/logout",
-    "POST /api/teams/messages",    # checks SETU_TEAMS_SECRET instead of a session
+    "POST /api/teams/messages", "GET /api/outside/read/{what}",    # checks SETU_TEAMS_SECRET instead of a session
 }
 
 

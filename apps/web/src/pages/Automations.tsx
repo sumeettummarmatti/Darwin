@@ -22,8 +22,8 @@ export default function Automations() {
   const flip = async (a: any) => { try { await api.post(`/api/automations/${a.id}/switch`, { on: !a.on }); reload(); } catch (e: any) { toast(e.message); } };
   return <>
     <div className="page-head"><h1>{say("Automations")}</h1><p>When something happens, do the next thing without being asked. An automation never approves, rejects or rates anyone.</p></div>
-    <Tabs tabs={[["automations", "Automations"], ["ready", "Ready-made"], ["systems", "Connected systems"]]} at={tab} pick={setTab} />
-    {tab === "systems" ? <Systems systems={data.systems} /> : tab === "ready" ? <Ready data={data} use={(x) => { setForm(x); setTab("automations"); }} /> : form ? <Builder data={data} start={form} done={(made) => { setForm(null); if (made) { toast("It is on. It starts with the next event."); reload(); } }} /> : <div className="stack" style={{ gap: 16 }}>
+    <Tabs tabs={[["automations", "Automations"], ["ready", "Ready-made"], ["systems", "Connected systems"], ["keys", "Keys for other systems"]]} at={tab} pick={setTab} />
+    {tab === "systems" ? <Systems systems={data.systems} /> : tab === "keys" ? <Keys /> : tab === "ready" ? <Ready data={data} use={(x) => { setForm(x); setTab("automations"); }} /> : form ? <Builder data={data} start={form} done={(made) => { setForm(null); if (made) { toast("It is on. It starts with the next event."); reload(); } }} /> : <div className="stack" style={{ gap: 16 }}>
       <div><button className="btn primary" onClick={() => setForm({ name: "", event: "", steps: [{ kind: "ticket", words: "", team: "hr_ops" }] })}><Plus size={15} aria-hidden /> New automation</button></div>
       {data.automations.map((a: any) => <section key={a.id} className="panel panel-pad stack"><div className="row"><div><h2 style={{ margin: 0 }}>{a.name}</h2><span className="small muted">Made by {a.by_name}</span></div><span className="spacer" /><span className={`tag ${a.on ? "ok" : ""}`}>{a.on ? "On" : "Off"}</span><button className="btn small" onClick={() => flip(a)}>{a.on ? "Turn off" : "Turn on"}</button></div>
         <p style={{ margin: 0 }}><b>When:</b> {a.event}</p><ol className="auto-steps">{a.steps.map((s: any, n: number) => <li key={n}><b>{s.label}{s.kind === "task" && ` (${s.team})`}:</b> {s.words}</li>)}</ol>
@@ -64,4 +64,30 @@ function Systems({ systems: all }: { systems: any[] }) {
     <div className="story-cards">{systems.map((s) => <section key={s.name} className="panel panel-pad stack"><div className="row"><Plug size={18} aria-hidden /><h2 style={{ margin: 0 }}>{humanize(s.name.replace(/[._]/g, " "))}</h2><span className="spacer" /><span className={`tag ${s.state === "closed" ? "ok" : "warn"}`}>{s.state === "closed" ? "Working" : "Paused after failures"}</span></div>
       <p className="small" style={{ margin: 0 }}>{s.about}</p><ul className="auto-actions">{s.actions.map((a: any) => <li key={a.name}>{humanize(a.name)}<span className="small muted">{!a.changes ? " reads only" : a.undo ? " can be undone" : a.final ? " cannot be undone" : ""}</span></li>)}</ul>
       <p className="small muted" style={{ margin: 0 }}>{s.calls} {s.calls === 1 ? "call" : "calls"}{s.failed ? `, ${s.failed} failed` : ""}. {s.used_by.length ? `Used by ${s.used_by.filter((u: string) => !u.startsWith("auto_")).map((u: string) => humanize(u).toLowerCase()).join(", ")}.` : "Used directly by pages."}</p></section>)}</div></>;
+}
+
+// A key lets another system read a few totals. It is shown once, so the page says so before and after.
+function Keys() {
+  const { toast } = useApp();
+  const [data, reload, failed] = usePoll<any>("/api/outside/keys", 10000);
+  const [form, setForm] = useState<{ name: string; reads: string[]; days: number }>({ name: "", reads: [], days: 30 });
+  const [made, setMade] = useState("");
+  const [error, setError] = useState("");
+  if (failed) return <div className="refusal">{failed}</div>;
+  if (!data) return <div className="empty">Loading keys…</div>;
+  const make = async () => { try { const r = await api.post<any>("/api/outside/keys", form); setMade(r.new_key); setError(""); setForm({ name: "", reads: [], days: 30 }); reload(); } catch (e: any) { setError(e.message); } };
+  const off = async (id: string) => { try { await api.post(`/api/outside/keys/${id}/off`, {}); toast("That key no longer works."); reload(); } catch (e: any) { toast(e.message); } };
+  const pick = (id: string, yes: boolean) => setForm({ ...form, reads: yes ? [...form.reads, id] : form.reads.filter((r) => r !== id) });
+  const STATE: Record<string, string> = { on: "Working", off: "Switched off", ended: "Ended" };
+  return <div className="stack" style={{ gap: 16 }}>
+    {made && <section className="notice stack"><b>Copy this key now. It is not shown again.</b><code className="key-text">{made}</code><div className="row"><button className="btn small" onClick={() => navigator.clipboard.writeText(made).then(() => toast("Copied."), () => toast("Please select the key and copy it."))}>Copy</button><button className="btn small ghost" onClick={() => setMade("")}>I have saved it</button></div></section>}
+    <section className="panel panel-pad stack time-fix"><div><h2 style={{ margin: 0 }}>Give a system a key</h2><p className="small muted" style={{ margin: "4px 0 0" }}>It can read the totals you tick. It never gets names, pay or anything about one person, and it cannot change anything.</p></div>
+      <div className="row" style={{ alignItems: "end" }}><label style={{ flex: 2 }}>Which system<input maxLength={data.limits.longest_name} placeholder="Office planning tool" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+        <label style={{ flex: 1 }}>Days it lasts<input type="number" min={1} max={data.limits.longest_days} value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) })} /></label></div>
+      <fieldset className="key-reads"><legend>What it can read</legend>{Object.entries(data.reads).map(([id, label]) => <label key={id} className="pay-choice"><input type="checkbox" checked={form.reads.includes(id)} onChange={(e) => pick(id, e.target.checked)} />{label as string}</label>)}</fieldset>
+      {error && <div className="refusal small">{error}</div>}<div><button className="btn primary" disabled={!form.name.trim() || !form.reads.length} onClick={make}>Make the key</button></div></section>
+    {data.keys.map((key: any) => <section key={key.id} className="panel panel-pad row"><div><b>{key.name}</b> <span className={`tag ${key.state === "on" ? "ok" : ""}`}>{STATE[key.state]}</span>
+      <div className="small muted">Reads: {key.reads.join(", ").toLowerCase()}. Until {new Date(`${key.last_day}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" })}. Made by {key.by_name}.</div>
+      <div className="small muted">{key.calls ? `${key.calls} ${key.calls === 1 ? "call" : "calls"}${key.refused ? `, ${key.refused} refused` : ""}. Last on ${when(key.last)}.` : "Not used yet."}</div></div><span className="spacer" />{key.state === "on" && <button className="btn small" onClick={() => off(key.id)}>Switch off</button>}</section>)}
+    <details className="small"><summary>How the other system uses it</summary><pre className="auto-file">{`GET ${location.origin}/api/outside/read/people_by_department\nX-Api-Key: the key`}</pre></details></div>;
 }

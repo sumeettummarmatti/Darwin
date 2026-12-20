@@ -10,7 +10,7 @@ export const FEATURES: Record<string, Feature> = {
   leave: { about: "Your balances, booking days off and who is away", words: "leave holiday vacation sick casual earned time off day days off half day balance cancel" },
   expenses: { about: "Claim what you spent, ask to travel, attach receipts", words: "expense claim reimbursement receipt bill taxi cab trip travel flight hotel advance per diem mileage" },
   interviews: { about: "Interviews you run, and the feedback you owe", words: "interview panel candidate feedback interviewer schedule" },
-  automations: { about: "When something happens, do the next thing by itself", words: "automation trigger studio no code connector integration systems if then rule" },
+  automations: { about: "When something happens, do the next thing by itself", words: "automation trigger api key access token outside studio no code connector integration systems if then rule" },
   dashboards: { about: "Your own charts on one page, shared or sent every week", words: "dashboard charts schedule scheduled report weekly monthly email analytics kpi" },
   handbook: { about: "Read and sign company policies", words: "handbook policy sign read acknowledge code of conduct posh data protection joining documents" },
   pay: { about: "Your payslips, your tax choice and the monthly pay run", words: "tax proof investment rent receipt insurance bonus loan arrears advance payslip salary payroll tax declaration regime pf provident fund take home ctc pay run" },
