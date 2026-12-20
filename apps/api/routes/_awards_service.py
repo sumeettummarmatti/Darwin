@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import threading
+from collections import Counter
 from typing import Any
 
 from apps.api.routes import _together_service as together
@@ -60,15 +61,27 @@ def _record(k: Any, user: dict[str, Any], event: str, key: str, **payload: Any) 
 def _mine(k: Any, person_id: str | None) -> dict[str, Any]:
     tables = _pack(k).tables
     if not person_id:
-        return {"badges": [], "awards": [], "gifts": [], "balance": 0}
+        return {"badges": [], "awards": [], "gifts": [], "balance": 0, "earned": 0, "used": 0}
     thanks = k.store.query("SELECT value, COUNT(*) AS n FROM feed_posts WHERE kind='thanks' AND removed=0 AND to_person=? GROUP BY value", (person_id,))
     won = k.store.query("SELECT quarter, award FROM award_nominations WHERE person_id=? AND won_at IS NOT NULL ORDER BY won_at DESC", (person_id,))
     gifts = k.store.query("SELECT * FROM award_gifts WHERE person_id=? ORDER BY at DESC", (person_id,))
     labels, levels = k.registry.pack("together", k.clock.today()).tables["values"], tables["badge_levels"]
     badges = [{"label": labels.get(t["value"], t["value"]), "count": t["n"], "level": max((lv for lv in levels if t["n"] >= levels[lv]), key=lambda lv: levels[lv])} for t in thanks]
-    balance = sum(t["n"] for t in thanks) * tables["points"]["a_thanks"] + len(won) * tables["points"]["an_award"] - sum(g["cost"] for g in gifts)
+    earned, used = sum(t["n"] for t in thanks) * tables["points"]["a_thanks"] + len(won) * tables["points"]["an_award"], sum(g["cost"] for g in gifts)
     return {"badges": sorted(badges, key=lambda b: -b["count"]), "awards": [{**w, "label": tables["awards"][w["award"]]} for w in won],
-            "gifts": [{**g, "label": tables["gifts"][g["gift"]]} for g in gifts], "balance": max(balance, 0)}
+            "gifts": [{**g, "label": tables["gifts"][g["gift"]]} for g in gifts], "balance": max(earned - used, 0), "earned": earned, "used": used}
+
+
+def _thanked(k: Any) -> dict[str, list[dict[str, Any]]]:
+    """Who gave and who received the most thanks this quarter, and the latest ones. All of it is already on the company feed."""
+    year, quarter = _quarter(k).split(" Q")
+    first = f"{year}-{3 * int(quarter) - 2:02d}-01"
+    rows = k.store.query("SELECT name, to_person, value, at FROM feed_posts WHERE kind='thanks' AND removed=0 AND at>=? ORDER BY at DESC, rowid DESC", (first,))
+    labels = k.registry.pack("together", k.clock.today()).tables["values"]
+    def most(names: list[str]) -> list[dict[str, Any]]:
+        return [{"name": name, "count": n} for name, n in sorted(Counter(names).items(), key=lambda pair: (-pair[1], pair[0]))[:5]]
+    return {"gave_most": most([r["name"] for r in rows]), "received_most": most([_name(k, r["to_person"]) for r in rows]),
+            "activity": [{"by": r["name"], "to": _name(k, r["to_person"]), "for": labels.get(r["value"]), "at": r["at"]} for r in rows[:5]]}
 
 
 def _ready(k: Any) -> None:
@@ -84,7 +97,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     rows = k.store.query("SELECT * FROM award_nominations ORDER BY at DESC")
     won = {(r["quarter"], r["award"]) for r in rows if r["won_at"]}
     out = {"quarter": quarter, "awards": tables["awards"], "points": tables["points"], "gifts": [{"id": g, "label": label, "cost": tables["gift_points"][g]} for g, label in tables["gifts"].items()],
-           "mine": _mine(k, me), "winners": [{"quarter": r["quarter"], "award": tables["awards"][r["award"]], "name": _name(k, r["person_id"]), "reason": r["reason"], "by": r["by_name"]} for r in rows if r["won_at"]],
+           "mine": _mine(k, me), **_thanked(k), "winners": [{"quarter": r["quarter"], "award": tables["awards"][r["award"]], "name": _name(k, r["person_id"]), "reason": r["reason"], "by": r["by_name"]} for r in rows if r["won_at"]],
            "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"]),
            "sent": [{"award": tables["awards"][r["award"]], "name": _name(k, r["person_id"])} for r in rows if r["by_user"] == user["id"] and r["quarter"] == quarter], "can_choose": _can_choose(k, user)}
     if out["can_choose"]:

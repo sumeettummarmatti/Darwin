@@ -32,7 +32,7 @@ export default function Together() {
     <>
       <div className="page-head"><h1>{say("Together")}</h1><p>News, questions and thanks from around the company.</p></div>
       {data.news.map((n: any) => <section key={n.id} className="feed-news"><Megaphone size={20} aria-hidden /><div><b>{n.text}</b><div className="small">{n.name}, {nice(n.at)}</div></div>{n.can_remove && <button className="btn small ghost" onClick={() => quick(n.id, { what: "remove" })}>Take down</button>}</section>)}
-      <div className="feed">
+      <div className="feed three">
         <div className="feed-left"><section className="panel panel-pad feed-me"><i aria-hidden>{user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</i><b>{user.name}</b>
             <div className="row"><button className="btn small ghost" onClick={() => go("awards")}><HandHeart size={15} aria-hidden /> {data.received.length} {data.received.length === 1 ? "thank-you" : "thanks"}</button></div>
             <nav aria-label="Which posts">{views.map((v) => <button key={v.id} aria-current={show === v.id && !group} onClick={() => { setShow(v.id); setGroup(""); }}><v.icon size={17} aria-hidden /><span>{v.label}</span>{v.id !== "all" && <span className="small muted">{data.posts.filter(v.has).length}</span>}</button>)}</nav></section>

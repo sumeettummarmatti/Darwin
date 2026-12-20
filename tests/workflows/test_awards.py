@@ -68,3 +68,13 @@ def test_the_words_stay_off_the_log_and_out_of_pay_and_performance(kernel):
     assert "booking feed" not in str(kernel.store.query("SELECT * FROM audit WHERE seq > ?", (seq,)))
     files = [f for folder in ("apps", "core", "skills") for f in pathlib.Path(folder).rglob("*.py")]
     assert {f.name for f in files if "award_nominations" in f.read_text()} == {"_awards_service.py", "_own_records.py"}
+
+
+def test_the_quarters_thanks_are_counted_for_giver_and_receiver(kernel):
+    before = svc.page(kernel, _user(kernel, RAHUL))
+    def count(page, side, name): return next((r["count"] for r in page[side] if r["name"] == name), 0)
+    for key, to in (("a", "EMP-2207"), ("b", "EMP-3310")):
+        together.post(kernel, _user(kernel, ROHAN), {"kind": "thanks", "to": to, "value": "taught", "text": "Thank you", "idempotency_key": key})
+    after, rohan = svc.page(kernel, _user(kernel, RAHUL)), _user(kernel, ROHAN)["name"]
+    assert count(after, "gave_most", rohan) == count(before, "gave_most", rohan) + 2
+    assert after["activity"][0]["by"] == rohan and after["mine"]["earned"] - after["mine"]["used"] == after["mine"]["balance"]
