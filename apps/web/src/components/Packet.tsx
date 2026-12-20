@@ -54,7 +54,7 @@ function KeyFigures({ computed }: { computed: Record<string, any> }) {
 }
 
 function Pair({ k, v }: { k: string; v: any }) {
-  const money = typeof v === "number" && /(amount|total|encashment|salary|_inr|pay$)/.test(k);
+  const money = typeof v === "number" && /(amount|total|encashment|salary|_inr|pay$)/.test(k) && !/^evidence/.test(k);
   return (<><div className="k">{humanize(k)}</div><div>{money ? `₹${v.toLocaleString("en-IN")}` : <Value v={v} />}</div></>);
 }
 
