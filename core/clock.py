@@ -9,8 +9,13 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from core.db import Store
+
+
+# Timestamps are kept in UTC. The working day is the one people in the office see on the wall.
+COMPANY_ZONE = ZoneInfo("Asia/Kolkata")
 
 
 class Clock:
@@ -28,7 +33,7 @@ class Clock:
         return self.now().isoformat()
 
     def today(self) -> str:
-        return self.now().date().isoformat()
+        return self.now().astimezone(COMPANY_ZONE).date().isoformat()
 
     def advance(self, seconds: float) -> datetime:
         total = self.offset().total_seconds() + seconds
