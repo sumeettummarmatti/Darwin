@@ -140,6 +140,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   can switch it off; store only a hash of the key). Automation Hub and the rest of API Management not seen yet.
 - **Employee experience demo** only bundles others; new in it were Rewards & Recognition (883,547) and Surveys (576,509). Rewards seen to "Recognise"; Awards now
   has points earned, used and left, the quarter's thanks and the latest ones. Left to see: its Insights tab, and Surveys.
+- **Strategist's two checks, done.** Payroll: confirmed and fixed (`payroll.v3`, PR-G8 stops a person with no state on record). Engagement: not a leak. Each group
+  answers its own survey, hidden groups are left out of the company figure, so there is no remainder to work out.
 - **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
