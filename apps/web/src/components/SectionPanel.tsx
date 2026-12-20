@@ -11,7 +11,7 @@ const SECTIONS: { title: string; pages: string[] }[] = [
   { title: "People", pages: ["people", "org-chart", "talent-review", "succession", "pay-review", "exit-cases", "exit-tasks"] },
   { title: "Community", pages: ["together", "pulse", "engagement", "grievance", "feedback-insights"] },
   { title: "Insights", pages: ["overview", "reports", "dashboards", "stories"] },
-  { title: "Set up", pages: ["workflows", "automations", "policies", "approvals", "state_rules", "people-import"] },
+  { title: "Set up", pages: ["workflows", "automations", "policies", "approvals", "state_rules", "access", "people-import"] },
   { title: "Trust", pages: ["governance", "privacy", "audit", "runs"] },
 ];
 const KEY = "hr-panel-closed";

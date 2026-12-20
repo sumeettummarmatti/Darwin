@@ -45,6 +45,7 @@ export const FEATURES: Record<string, Feature> = {
   reports: { about: "Build a report, or ask for one in words", words: "headcount attrition csv export analytics" },
   workforce: { about: "Planned people against people today", words: "headcount budget plan hiring cost" },
   approvals: { about: "Who approves what, and in which order", words: "hierarchy approver chain delegate" },
+  access: { about: "See which pages any person can open, and the rule behind it", words: "role based access permission rights who can see security rbac" },
   state_rules: { about: "Leave, PF, gratuity and dues, state by state", words: "pf gratuity law statutory haryana karnataka dubai leave" },
   policies: { about: "Every HR rule, its tests and its history", words: "policy notice period rule version" },
   workflows: { about: "The steps of each process, as blocks", words: "process builder step automation" },

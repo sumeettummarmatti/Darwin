@@ -1,9 +1,11 @@
+import { KeyRound } from "lucide-react";
+import Access from "./pages/Access";
 // HR modules register their screens here. Add one entry per page; App.tsx reads this
 // list to build the navigation and the page switch, so a new module never edits App.tsx.
 //
 // Example:
 //   import ExitTasks from "./pages/ExitTasks";
-//   import { ClipboardCheck } from "lucide-react";
+//   import { ClipboardCheck, KeyRound } from "lucide-react";
 //   { id: "exit-tasks", label: "Exit tasks", icon: ClipboardCheck, group: "Lifecycle", order: 90, component: ExitTasks,
 //     roles: ["it_lead", "admin_ops", "hr_ops", "finance_controller", "hr_business_partner"] },
 //
@@ -135,6 +137,7 @@ export const MODULES: ModulePage[] = [
     roles: ["hr_head", "hr_business_partner"] },
   { id: "state_rules", label: "State rules", icon: Map as Icon, group: "Configure", order: 20, component: StateRules,
     roles: ["hr_head", "hr_business_partner"] },
+  { id: "access", label: "Who can see what", icon: KeyRound as Icon, group: "Configure", order: 30, component: Access, roles: ["hr_head", "hr_business_partner"] },
   { id: "people-import", label: "Import people", icon: Upload as Icon, group: "Configure", order: 50, component: PeopleImport,
     roles: ["hr_head", "hr_business_partner", "hr_ops"] },
 ];
