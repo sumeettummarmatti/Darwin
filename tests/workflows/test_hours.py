@@ -81,5 +81,6 @@ def test_a_timesheet_goes_to_the_manager_and_shows_in_the_rota(kernel):
                                           ({"kind": "overtime", "hours": 9}, "three hours"), ({"kind": "timesheet", "lines": []}, "some hours")])
 def test_requests_that_are_refused(kernel, change, says):
     d = _days(kernel)
+    first = d[0] if change.get("kind") == "timesheet" else d[1]          # on a Sunday, tomorrow is next week's timesheet
     with pytest.raises(svc.HoursError, match=f"(?i){says}"):
-        _ask(kernel, **{"from": d[1], "to": d[2], **change})
+        _ask(kernel, **{"from": first, "to": d[2], **change})
