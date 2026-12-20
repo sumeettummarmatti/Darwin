@@ -223,6 +223,18 @@ def checks(k: Any, month: str, lines: list[dict[str, Any]]) -> dict[str, Any]:
             "look_again": sum(bool(line["look_again"]) for line in lines)}
 
 
+def against_last(lines: list[dict[str, Any]], month: str, every: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """This month beside the last signed one: the totals, and who is in one and not the other."""
+    last = next((r for r in every if r["state"] == "signed" and r["month"] < month), None)
+    if not last:
+        return None
+    now, then = {line["person_id"]: line["name"] for line in lines}, {line["person_id"]: line["name"] for line in last["lines"]}
+    parts = [("Pay", "gross"), ("Unpaid days", "unpaid"), ("Provident Fund", "pf"), ("Income tax", "income_tax"), ("Expenses", "expenses"), ("To pay out", "net")]
+    total = lambda rows, f: sum(row.get(f) or 0 for row in rows)  # noqa: E731
+    return {"month": last["month"], "people": [len(then), len(now)], "rows": [{"label": label, "then": total(last["lines"], f), "now": total(lines, f)} for label, f in parts],
+            "added": sorted(now[p] for p in now.keys() - then.keys()), "gone": sorted(then[p] for p in then.keys() - now.keys())}
+
+
 def office(k: Any, user: dict[str, Any], month: str | None = None) -> dict[str, Any]:
     """The payroll desk: this month as it stands, or the frozen run once there is one."""
     if not _may(k, user, "view_roles"):
@@ -236,7 +248,7 @@ def office(k: Any, user: dict[str, Any], month: str | None = None) -> dict[str, 
             "unchanged": run is None or _fingerprint(run["lines"]) == run["fingerprint"],
             "lines": sorted(lines, key=lambda line: (not line["look_again"], -line["unpaid_days"], line["name"])), "blocked": blocked,
             "totals": {p: sum(line[p] for line in lines) for p in parts}, "may_prepare": _may(k, user, "prepare_roles"), "policy": _pack(k).ref,
-            "checks": None if run else checks(k, month, lines),
+            "against": against_last(lines, month, every), "checks": None if run else checks(k, month, lines),
             "history": [{f: r[f] for f in ("id", "month", "state", "total")} for r in every]}
 
 

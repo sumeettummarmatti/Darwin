@@ -6,14 +6,18 @@ const HEAD = ["Request", "Person", "Decision (approve or reject)", "Reason", "Re
 // A cell that starts like a formula is kept as text, so opening the sheet can never run anything.
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`;
 
-export function saveSheet(items: any[]) {
-  const rows = items.map((i) => [i.question, i.packet?.subject?.display_name || "", "", "", i.id, i.context_hash]);
-  const text = "\ufeff" + [HEAD, ...rows].map((r) => r.map((v) => cell(String(v))).join(",")).join("\r\n");
+/** Download rows as a spreadsheet. Numbers stay numbers; text is made safe. */
+export function downloadRows(name: string, rows: (string | number)[][]) {
+  const text = "\ufeff" + rows.map((r) => r.map((v) => (typeof v === "number" ? v : cell(String(v)))).join(",")).join("\r\n");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  link.download = "requests-to-decide.csv";
+  link.download = name;
   link.click();
   URL.revokeObjectURL(link.href);
+}
+
+export function saveSheet(items: any[]) {
+  downloadRows("requests-to-decide.csv", [HEAD, ...items.map((i) => [i.question, i.packet?.subject?.display_name || "", "", "", String(i.id), String(i.context_hash)])]);
 }
 
 function cells(text: string): string[][] {

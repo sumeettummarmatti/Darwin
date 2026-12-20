@@ -86,3 +86,15 @@ def test_a_tax_choice_changes_the_tax_and_bad_ones_are_refused(kernel):
 
 def test_the_ai_cannot_sign_off_pay(kernel):
     assert svc.ask_ai_to_sign(kernel, _user(kernel, "USR-113"), kernel.clock.today()[:7])["refused"]
+
+
+def test_a_month_is_compared_with_the_last_signed_one(kernel):
+    desk = _user(kernel, "USR-113")
+    first = svc.office(kernel, desk)
+    joins = first["lines"][0]
+    earlier = [{"state": "signed", "month": "2020-01", "lines": first["lines"][1:]}]
+    seen = svc.against_last(first["lines"], first["month"], earlier)
+    assert seen["added"] == [joins["name"]] and seen["gone"] == [] and seen["people"][1] - seen["people"][0] == 1
+    pay = next(r for r in seen["rows"] if r["label"] == "Pay")
+    assert pay["now"] - pay["then"] == joins["gross"]
+    assert svc.against_last(first["lines"], "2019-12", earlier) is None

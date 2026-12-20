@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff, Printer } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../context";
+import { downloadRows } from "../decisionSheet";
 import { usePoll } from "../hooks";
 import PayExtras from "./PayExtras";
 import TaxProofs from "./TaxProofs";
@@ -64,10 +65,7 @@ function Sheet({ me }: { me: any }) {
   if (!months.length) return <div className="empty">Nothing to show yet. Each month appears here when Finance signs it off.</div>;
   const value = (s: any, f: string) => (TAKEN.includes(f) ? -1 : 1) * (s[f] || 0);
   const rows = SHEET.filter(([, f]) => months.some((s: any) => s[f]));
-  const download = () => {
-    const text = [["", ...months.map((s: any) => monthName(s.month))], ...rows.map(([l, f]) => [l, ...months.map((s: any) => value(s, f))])].map((r) => r.join(",")).join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = "my-pay.csv"; a.click(); URL.revokeObjectURL(a.href);
-  };
+  const download = () => downloadRows("my-pay.csv", [["", ...months.map((s: any) => monthName(s.month))], ...rows.map(([l, f]) => [l, ...months.map((s: any) => value(s, f))])]);
   return <section className="panel"><div className="panel-pad row"><h2 style={{ margin: 0 }}>Month by month</h2><span className="spacer" /><button className="btn small" onClick={download}>Download</button></div>
     <div style={{ overflowX: "auto" }}><table className="t"><thead><tr><th>Part</th>{months.map((s: any) => <th key={s.id} className="num">{monthName(s.month)}</th>)}</tr></thead>
       <tbody>{rows.map(([l, f]) => <tr key={f}><td>{f === "net" ? <b>{l}</b> : l}</td>{months.map((s: any) => <td key={s.id} className="num amt">{f === "net" ? <b>{inr(s.net)}</b> : inr(value(s, f))}</td>)}</tr>)}</tbody></table></div></section>;
@@ -123,6 +121,15 @@ function Checks({ c }: { c: any }) {
     <div><b>Changes to pay</b>{changes.length ? changes.map((x: any) => <div key={x.label}>{x.label}: <span className="amt">{inr(x.amount)}</span>, {x.people} {x.people === 1 ? "person" : "people"}</div>) : <div>None this month</div>}</div></div>;
 }
 
+// This month beside the last one Finance signed.
+function Against({ a, month }: { a: any; month: string }) {
+  const change = (then: number, now: number) => now === then ? "No change" : `${now > then ? "+" : "−"}${inr(Math.abs(now - then))}`;
+  return <section className="panel"><div className="panel-pad"><h2 style={{ margin: 0 }}>Against {monthName(a.month)}</h2>
+    <p className="small" style={{ margin: "6px 0 0" }}>{a.people[1]} people, {a.people[0]} last time.{a.added.length > 0 && ` New: ${a.added.join(", ")}.`}{a.gone.length > 0 && ` No longer paid: ${a.gone.join(", ")}.`}</p></div>
+    <table className="t"><thead><tr><th>Total</th><th className="num">{monthName(a.month)}</th><th className="num">{monthName(month)}</th><th className="num">Change</th></tr></thead>
+      <tbody>{a.rows.map((r: any) => <tr key={r.label}><td>{r.label}</td><td className="num amt">{inr(r.then)}</td><td className="num amt">{inr(r.now)}</td><td className="num amt">{change(r.then, r.now)}</td></tr>)}</tbody></table></section>;
+}
+
 function Run() {
   const { toast, go } = useApp();
   const [month, setMonth] = useState("");
@@ -150,6 +157,8 @@ function Run() {
         {answer && <div className="refusal small">{answer}</div>}{error && <div className="refusal small">{error}</div>}
         {!!d.blocked.length && <div className="refusal small"><b>Fix these before the run can go:</b>{d.blocked.map((b: any) => <div key={b.person_id}>{b.name}: {b.why}</div>)}</div>}
       </section>
+      {d.against && <Against a={d.against} month={d.month} />}
+      <div className="row"><h2 style={{ margin: 0 }}>Everyone's pay</h2><span className="spacer" /><button className="btn small" onClick={() => downloadRows(`pay-${d.month}.csv`, [["Person", "Number", ...SHEET.map(([l]) => l)], ...d.lines.map((l: any) => [l.name, l.person_id, ...SHEET.map(([, f]) => (TAKEN.includes(f) ? -1 : 1) * (l[f] || 0))])])}>Download the list</button></div>
       <section className="panel" style={{ overflowX: "auto" }}><table className="t"><thead><tr><th>Person</th><th className="num">Pay</th><th className="num">Unpaid days</th><th className="num">PF</th><th className="num">Tax</th><th className="num">Expenses</th><th className="num">Take-home</th><th /></tr></thead>
         <tbody>{d.lines.map((l: any) => <tr key={l.person_id}><td>{l.name}<div className="small muted">{l.person_id}</div></td><td className="num amt">{inr(l.gross)}</td><td className="num">{l.unpaid_days || ""}</td><td className="num amt">{inr(l.pf)}</td><td className="num amt">{inr(l.professional_tax + l.income_tax)}</td><td className="num amt">{l.expenses ? inr(l.expenses) : ""}</td><td className="num amt"><b>{inr(l.net)}</b></td><td>{l.look_again && <span className="tag rule">Changed by over a quarter</span>}</td></tr>)}</tbody></table></section>
     </div>
