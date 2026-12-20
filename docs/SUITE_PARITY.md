@@ -21,7 +21,7 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Journeys | templates of timed tasks for life events | nine templates in a gallery, tasks for the person, manager and HR, common questions, private journeys | files on a journey, writing your own |
 | Engagement | company feed, groups, recognition, events | feed, polls, events, company news, thanks with a monthly limit | nothing large: groups, photos, points and awards are built |
 | Employee voice | surveys, sentiment, dashboards, follow-up action | pulse, speak up, insights, "you said, we did", action plans with owner, date and status | owner and date on "you said, we did" posts |
-| Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | attachments (a ticket from chat is built: drafted by rule, sent by the person) |
+| Helpdesk | assistant, tickets, categories, time targets, analytics | chat assistant, tickets with targets and scores | analytics beyond the two dashboard charts (attachments and tickets from chat are built) |
 | Analytics | ready-made visuals, plain-language search, subscriptions | saved reports, drill-down, CSV, plain-language questions, stories in plain sentences with pins, own dashboards, shared or sent weekly or monthly | nothing large: the engagement index is built |
 | Microsoft Teams | chat actions: leave, recognise a colleague, approvals | chat answers for pay, claims, tickets, journeys, time and thanks; waiting cards | booking by card; decisions stay in the web app on purpose |
 | Studio / agents | build apps and agents without code | workflow blocks, rules editor | agents made without code (form builder, automations by clicking and the connected systems page are built) |
@@ -85,7 +85,7 @@ Seen: claiming for a trip and asking for one; payroll's employee start and the i
 | Claim | Link a trip, add expenses by hand or from a photo of a bill, set-rate day allowance, draft, send | Built, except reading the bill from a photo and drafts |
 | Trip | Purpose, dates, class, hotel, fellow travellers, preferences, advance | Built: purpose, cities, dates, class, hotel nights, fellow travellers, estimate, advance. No preferences or booking |
 | My pay | Salary parts, hide amounts, flexible parts, tax declaration, payslips | Built, except flexible parts and proofs |
-| Pay run | Choose people, check inputs (joiners, attendance, earnings, deductions), verify, approve, release | Built: worked out, sent to Finance, signed, payslips. No loans or arrears yet |
+| Pay run | Choose people, check inputs (joiners, attendance, earnings, deductions), verify, approve, release | Built: worked out, sent to Finance, signed, payslips, loans, bonuses and arrears |
 | Pay review | Plans with dates and budgets, a guideline range, managers' budgets used and left, comparison with peers | Built: guideline, budget, two approvals. No variable pay, incentives or peer charts |
 
 ### Performance, recruitment and onboarding (walked on 20 December)

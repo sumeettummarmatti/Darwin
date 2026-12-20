@@ -96,8 +96,7 @@ Monthly projection at the **assumed** volumes in `config/costs.yaml`, including 
 
 | Next | Why it's later |
 |---|---|
-| Succession planning and talent pools | TBO said this can come after the core lifecycle |
-| Payroll engine | Integrate with the existing provider; rebuilding it adds risk without value |
+| Payroll provider | The pay run here is illustrative; production hands signed figures to the existing provider |
 | DLP check during notice period | Waiting on TBO's legal team |
 | Learning management | Partner or integrate |
 | Microsoft Entra ID sign-in | Demo login today; Entra ID is a connector still to be built |

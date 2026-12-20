@@ -564,7 +564,7 @@ Open **Performance** in the menu.
 
 | Command | What it shows |
 |---|---|
-| `make test` | The full test suite (270 test functions): rules, safety, retries, crashes, every module |
+| `make test` | The full test suite (531 test functions): rules, safety, retries, crashes, every module |
 | `.venv/bin/python -m tools.hrx validate` | Every recipe and rule checked: tests present, no AI where rules should decide, no forbidden powers |
 | `make bench` | Re-measures every number on the dashboard |
 

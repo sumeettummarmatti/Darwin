@@ -153,6 +153,10 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   Global Workforce (916,515). Role access seen to making a "user assignment" (a named group by unit, office and type that policies are tied to). Built: "Who can
   see what" (`access_view.py`, `Access.tsx`). **Not built: named groups of people that a policy or survey can be pointed at.** Audit Readiness and Global
   Workforce not seen. Known flaw: Pip can cover a bottom-right button on a short page.
+- **After the strategist's review (20 Dec):** `settlement.in.v5` + `exit.v5` (gratuity after one year on a fixed term), `org.v2` (fixed_term type), `leave_page.v2` and `expenses.v2`
+  (limits moved out of code), history entries for saved reports and pinned stories, a second table in `make bench`, README, PROGRESS, DEMO_SCRIPT and the guides rewritten.
+  **For the owner to decide:** the AI assistant declaration in README (a competition rule; the owner removed it once); the final dues limit in `state_rules` (7 days in the demo, two
+  working days in the Code on Wages s.17(2)), which the demo's Haryana step depends on; a third unseen extension rehearsal; merge and deploy.
 - **The frame** (`App.tsx`, end of `styles.css`): a dark band across the top joined to the side bar, large picture tiles for apps, and the demo controls behind a "Demo"
   button. Pictures of ten pages: `~/Desktop/HR_Autopilot_pictures`. Any guide that says "Demo controls bar" must now say to press Demo first.
 - **Job on a past day** (`_past_profile.py`, profile > History): undoes the recorded moves. Covers job, grade, department, office, company and manager; pay is not covered, and the
