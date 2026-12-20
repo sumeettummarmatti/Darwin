@@ -132,7 +132,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **One tab style** on every page (`Tabs` in `components/Pretty.tsx`). Hiring and all apps compared: structure matches.
 - **VibeX demo** plays (start at (901,558), then Right with 5 s waits). Employee side seen up to Groups. Built on Together: three columns, saved posts,
   my activity, following, kinds of post, ideas to start from, see more, pin, report to HR, welcome and congratulate. Birthdays stay out on purpose (a date
-  of birth is private). Left to see: group pages, notice board, awards column, the Admin side. Not built: emoji picker, translating a post, followers list.
+  of birth is private). Admin side (second button on the start card, (858,670)) seen to the
+  report decision; built: report reasons, HR keeps or takes down, scheduled posts. Left to see: post approval, group pages, awards column.
+  **Next demos:** Studio, employee experience, core HR role access, travel; then the half-seen manager and admin sides. Not built: emoji picker, translating a post, followers list.
 - **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
