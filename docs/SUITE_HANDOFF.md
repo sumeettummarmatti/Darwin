@@ -3,6 +3,15 @@
 **Updated:** 19 December 2026. **Branch:** `feature/suite-parity`. `main` is the stable version that is live; leave it alone.
 To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and docs/SUITE_PARITY.md, then continue."
 
+## In progress: the chat understanding informal English and Hinglish (approved by the user on 20 December, core change included)
+**Why:** 29 hard informal messages were tried on `intents.v8`; 7 went to the right place. All six informal complaints were missed and would have reached
+the AI, "i want to leave the company" was taken as a leave request, and "my manager keeps touching me" as a profile question.
+**Design:** rules first. If no rule matches, a small multilingual sentence model on our own server compares the message with example sentences kept in a
+policy file. Thresholds live in the policy file too. A guess never acts: it opens a card or asks "did you mean". A possible complaint is caught before any
+LLM and the person is offered the private route. YAML rules still make every decision.
+**Steps:** 1 test set (tuning and held-out halves, synthetic), 2 choose the model by measurement and check its licence, 3 `core/` matcher and the
+`intents.handle` change in its own commit, 4 example pack with tests, 5 "did you mean" in the chat, 6 before and after numbers, 7 full check, server memory, deploy.
+
 ## To do later, only after the user authorises it: the bot in real Microsoft Teams
 Asked for on 20 December; the user said to leave it until all other work is over. **Do not start it without their yes.**
 1. The user starts a Microsoft 365 Business Basic trial (one month, needs a card, charges unless cancelled) under their own demo name, never TBO's or
