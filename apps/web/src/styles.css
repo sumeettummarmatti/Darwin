@@ -607,3 +607,5 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 .app-tile:nth-child(5n+2) { --pic: #2b7a52; --pic-soft: #dff0e5; --pic-two: #6fb7d6; } .app-tile:nth-child(5n+3) { --pic: #a8482f; --pic-soft: #fae6df; --pic-two: #f2c14e; }
 .app-tile:nth-child(5n+4) { --pic: #6a4a9c; --pic-soft: #ebe4f5; --pic-two: #ee9a86; } .app-tile:nth-child(5n+5) { --pic: #8a6210; --pic-soft: #f8edcf; --pic-two: #5fb08a; }
 @media (max-width: 760px) { .demo-panel { position: fixed; top: 120px; left: 16px; right: 16px; width: auto; } .app-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 12px; } .app-tile i svg { width: 38px; height: 38px; } }
+.journey-card.pictured { position: relative; } .journey-card.pictured > i { position: absolute; top: 0; left: 16px; height: 38px; display: grid; place-items: center; color: var(--agent); }
+.pip-button { width: 56px; height: 56px; }

@@ -1,6 +1,6 @@
 import { t as say } from "../languages";
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { BriefcaseBusiness, CircleHelp, DoorOpen, HandHeart, PalmtreeIcon, Plus, UserPlus, UsersRound, Wallet, Workflow, X } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../context";
 import { usePoll } from "../hooks";
@@ -54,7 +54,7 @@ export default function Dashboards() {
 
 function Gallery({ data, open }: { data: any; open: (id: string) => void }) {
   return <section style={{ marginBottom: 20 }}><h2 style={{ margin: "0 0 10px" }}>Ready-made</h2><div className="journey-cards">{data.ready_made.map((r: any) =>
-    <button key={r.id} className="journey-card" onClick={() => open(r.id)}><b>{r.title}</b><span>{r.about}</span><span className="small">{r.charts} charts</span></button>)}</div><h2 style={{ margin: "22px 0 0" }}>Yours and shared with you</h2></section>;
+    <button key={r.id} className="journey-card pictured" onClick={() => open(r.id)}><Picture id={r.id} /><b>{r.title}</b><span>{r.about}</span><span className="small">{r.charts} charts</span></button>)}</div><h2 style={{ margin: "22px 0 0" }}>Yours and shared with you</h2></section>;
 }
 
 function Charts({ charts, remove }: { charts: any[]; remove?: (n: number) => void }) {
@@ -81,3 +81,6 @@ function Send({ data, d, change, done }: { data: any; d: any; change: (b: any) =
     <p className="small muted" style={{ margin: 0 }}>It arrives on their My dashboards page. Each person gets the numbers they are allowed to see.</p>
     <div className="row"><button className="btn primary" disabled={!form.people.length} onClick={async () => { if (await change({ what: "send", ...form })) done(); }}>Save</button>{d.send && <button className="btn" onClick={async () => { if (await change({ what: "stop" })) done(); }}>Stop sending</button>}</div></section>;
 }
+
+const PICTURES: Record<string, any> = { hiring: BriefcaseBusiness, pay: Wallet, people: UsersRound, turnover: DoorOpen, leave: PalmtreeIcon, joiners: UserPlus, helpdesk: CircleHelp, thanks: HandHeart, work: Workflow };
+function Picture({ id }: { id: string }) { const Icon = PICTURES[id.replace("ready:", "")] || UsersRound; return <i aria-hidden><Icon size={30} strokeWidth={1.6} /></i>; }
