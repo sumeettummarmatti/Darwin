@@ -65,3 +65,27 @@ def test_people_do_not_see_pay_that_is_not_theirs_to_see(kernel):
     assert rahul["team"] == [] and rahul["everyone"] is None
     assert svc.page(kernel, _user(kernel, "USR-104"))["everyone"]
     assert svc.ask_ai(kernel, _user(kernel))["refused"]
+
+
+def _move(kernel, amount, giver="EMP-1102", taker="EMP-2101", by="USR-103", key="m1"):
+    svc.move_budget(kernel, _user(kernel, by), {"from_id": giver, "to_id": taker, "amount": amount, "idempotency_key": key})
+
+
+def test_moving_budget_keeps_the_total_and_happens_once(kernel):
+    before = {b["manager_id"]: b["budget"] for b in svc.budgets(kernel)}
+    own = svc.page(kernel, _user(kernel))["budget"]
+    _move(kernel, 1000)
+    _move(kernel, 1000)
+    after = {b["manager_id"]: b["budget"] for b in svc.budgets(kernel)}
+    assert sum(before.values()) == sum(after.values()) and after["EMP-1102"] == before["EMP-1102"] - 1000
+    assert svc.page(kernel, _user(kernel))["budget"] == own + 1000 == after["EMP-2101"]
+
+
+@pytest.mark.parametrize("change, says", [({"amount": 10 ** 9}, "that much left"), ({"amount": 0}, "above zero"), ({"amount": 5, "taker": "EMP-1102"}, "different managers"), ({"amount": 5, "by": "USR-111"}, "only the HR Head".capitalize()[:4])])
+def test_budget_moves_that_are_refused(kernel, change, says):
+    with pytest.raises(svc.ReviewError, match=says):
+        _move(kernel, **change)
+
+
+def test_a_manager_does_not_see_other_budgets(kernel):
+    assert svc.page(kernel, _user(kernel))["budgets"] is None

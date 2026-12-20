@@ -30,6 +30,11 @@ def send(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -
     return _call(svc.send, user, body["raises"] if isinstance(body.get("raises"), list) else [])
 
 
+@router.post("/move-budget")
+def move_budget(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.move_budget, user, body)
+
+
 @router.post("/ask-ai-to-approve")
 def ask_ai(user: dict = Depends(current_user)) -> Any:
     return _call(svc.ask_ai, user)

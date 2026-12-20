@@ -1,0 +1,76 @@
+# v2: the HR Head can move unspent budget from one manager to another. The total for the company never changes.
+# The yearly pay review: who takes part, the guideline raise for a rating and a place in the pay range, and the budget.
+# Managers propose, the HR Head and Finance approve (comp.budget_approve, reserved). No AI suggests, ranks or explains
+# anyone's pay. SYNTHETIC: pay ranges and percentages are demo values.
+pack: pay_review
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: Eligibility, guideline raises, limits and budget for the yearly pay review.
+
+defaults:
+  basic: null
+  grade: default
+  rating: none
+  months_here: null
+  raise_pct: null
+  reason: ""
+  total_pay: null
+  total_raise: 0
+  moved: 0                  # budget moved to this manager (plus) or away from them (minus)
+  move: null
+  unspent: 0
+  can_move: false
+  same_manager: false
+
+tables:
+  cycle: { id: "2027", label: "Pay review 2027", from: "2027-04-01" }
+  see_all: { roles: [hr_head, finance_controller] }
+  budget_movers: { roles: [hr_head] }
+  middle_of_range: { L1: 28000, L2: 36000, L3: 52000, L4: 78000, L5: 92000, L6: 140000, L7: 210000, L8: 300000, default: null }
+  # Lowest and highest guideline raise, in percent, by published rating. `none` = no rating published yet.
+  guide_low: { none: 3, "1": 0, "2": 0, "3": 4, "4": 7, "5": 10, default: 0 }
+  guide_high: { none: 6, "1": 0, "2": 3, "3": 8, "4": 12, "5": 16, default: 0 }
+  # Someone paid low for their grade may get a little more, someone paid high a little less.
+  range_step: { below: 2, around: 0, above: -2 }
+  limits: { highest_raise: 25, budget_percent: 8, months_before_joining_in: 6 }
+
+derive:
+  - { id: CP-001, name: eligible, when: "months_here != None", expr: "months_here >= lookup('limits', 'months_before_joining_in')" }
+  - { id: CP-002, name: place, when: "basic != None", expr: "round(basic / lookup('middle_of_range', grade), 2)" }
+  - { id: CP-003, name: band_place, when: "basic != None", expr: "'below' if place < 0.9 else 'above' if place > 1.1 else 'around'" }
+  - { id: CP-004, name: low, when: "basic != None", expr: "max(lookup('guide_low', rating) + min(lookup('range_step', band_place), 0), 0)" }
+  - { id: CP-005, name: high, when: "basic != None", expr: "max(lookup('guide_high', rating) + lookup('range_step', band_place), 0)" }
+  - { id: CP-006, name: new_basic, when: "raise_pct != None", expr: "round(basic * (1 + raise_pct / 100))" }
+  - { id: CP-007, name: outside, when: "raise_pct != None", expr: "raise_pct < low or raise_pct > high" }
+  - { id: CP-010, name: budget, when: "total_pay != None", expr: "round(total_pay * lookup('limits', 'budget_percent') / 100) + moved" }
+  - { id: CP-011, name: left, when: "total_pay != None", expr: "budget - total_raise" }
+
+guards:
+  - { id: CP-G1, when: "raise_pct != None", assert: "raise_pct >= 0", error: "a pay review never lowers pay" }
+  - { id: CP-G2, when: "raise_pct != None", assert: "raise_pct <= lookup('limits', 'highest_raise')", error: "a raise above 25 percent does not go through the yearly review" }
+  - { id: CP-G3, when: "raise_pct != None", assert: "outside == False or reason != ''", error: "that is outside the guideline, so say why" }
+  - { id: CP-G4, when: "total_pay != None", assert: "left >= 0", error: "the raises come to more than the budget" }
+  - { id: CP-G5, when: "raise_pct != None and months_here != None", assert: "eligible == True", error: "people join the pay review after six months" }
+  - { id: CP-G6, when: "move != None", assert: "can_move == True", error: "only the HR Head moves budget between managers" }
+  - { id: CP-G7, when: "move != None", assert: "same_manager == False", error: "choose two different managers" }
+  - { id: CP-G8, when: "move != None", assert: "move > 0", error: "give an amount above zero" }
+  - { id: CP-G9, when: "move != None", assert: "move <= unspent", error: "that manager does not have that much left" }
+
+tests:
+  - { name: "budget moved in can be used", given: { total_pay: 1000000, total_raise: 90000, moved: 15000 }, expect: { budget: 95000, left: 5000 } }
+  - { name: "budget moved away cannot", given: { total_pay: 1000000, total_raise: 75000, moved: -10000 }, expect_error: "more than the budget" }
+  - { name: "moving what is left", given: { move: 5000, unspent: 5000, can_move: true }, expect: {} }
+  - { name: "moving more than is left", given: { move: 5001, unspent: 5000, can_move: true }, expect_error: "that much left" }
+  - { name: "a manager moving budget", given: { move: 10, unspent: 5000 }, expect_error: "only the HR Head" }
+  - { name: "a good year, paid around the middle", given: { basic: 78000, grade: L4, rating: "4" }, expect: { band_place: around, low: 7, high: 12 } }
+  - { name: "paid below the range may get more", given: { basic: 62400, grade: L4, rating: "3" }, expect: { band_place: below, low: 4, high: 10 } }
+  - { name: "no rating yet", given: { basic: 78000, grade: L4 }, expect: { low: 3, high: 6 } }
+  - { name: "inside the guideline", given: { basic: 78000, grade: L4, rating: "3", raise_pct: 5 }, expect: { outside: false } }
+  - { name: "outside without a reason", given: { basic: 78000, grade: L4, rating: "3", raise_pct: 15 }, expect_error: "say why" }
+  - { name: "outside with a reason", given: { basic: 78000, grade: L4, rating: "3", raise_pct: 15, reason: "took on the platform team" }, expect: { outside: true } }
+  - { name: "never a cut", given: { basic: 78000, grade: L4, raise_pct: -2, reason: x }, expect_error: "never lowers" }
+  - { name: "never above 25 percent", given: { basic: 78000, grade: L4, raise_pct: 40, reason: x }, expect_error: "25 percent" }
+  - { name: "inside the budget", given: { total_pay: 1000000, total_raise: 60000 }, expect: { budget: 80000, left: 20000 } }
+  - { name: "over the budget", given: { total_pay: 1000000, total_raise: 90000 }, expect_error: "more than the budget" }
+  - { name: "joined last month", given: { basic: 78000, grade: L4, raise_pct: 4, months_here: 1 }, expect_error: "after six months" }

@@ -536,3 +536,4 @@ table.t th.num { text-align: right; }
 .stand-in { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .stand-in p { margin: 0 12px; } .stand-in label { display: grid; gap: 4px; } .stand-in .panel { width: 100%; box-sizing: border-box; padding: 12px; } .stand-in select, .stand-in input { width: 100%; box-sizing: border-box; }
 .language { padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: none; color: inherit; font: inherit; font-size: 0.8rem; }
 select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: anywhere; max-width: 100%; }
+.range u { position: absolute; top: 50%; width: 2px; height: 10px; margin-left: -1px; transform: translateY(-50%); background: var(--ink-3, #6b7280); opacity: 0.6; }
