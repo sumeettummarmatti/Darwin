@@ -55,6 +55,16 @@ def add_receipt(body: dict[str, Any] = Body(...), user: dict = Depends(current_u
     return _call(svc.add_receipt, user, body)
 
 
+@router.post("/receipts/extract")
+def extract_receipt(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.extract_receipt, user, body)
+
+
+@router.post("/receipts/ai-extract")
+def ai_extract_receipt(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.ai_extract_receipt, user, body)
+
+
 @router.get("/receipts/{receipt_id}")
 def receipt(receipt_id: str, user: dict = Depends(current_user)) -> Any:
     found = _call(svc.receipt, user, receipt_id)
