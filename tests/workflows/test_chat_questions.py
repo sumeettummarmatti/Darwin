@@ -1,6 +1,7 @@
 """Asking is not doing: a question in chat never starts a resignation or books leave."""
 import pytest
 
+import apps.api.routes.chat_answers  # noqa: F401  (registers the readers, as the server does)
 from core import intents
 from tests.conftest import settle
 
