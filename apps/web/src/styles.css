@@ -686,3 +686,5 @@ main .row > input:not([type]), main .row > input[type="text"] { min-width: 0; }
   .convo-log { padding: 12px 6px; } .composer { padding: 8px 12px; } .composer-tools .extra { display: none; } .composer-tools .less { display: grid; } .suggestions { left: 12px; } .card-facts > div { grid-template-columns: 104px minmax(0, 1fr); }
 }
 .topbar { background: linear-gradient(90deg, var(--ink) 20%, #24507a); }
+
+.bill { width: 100%; max-height: 320px; object-fit: contain; object-position: left; border-radius: 8px; }

@@ -89,7 +89,7 @@ function Lines({ lines }: { lines: any[] }) {
       <tr key={i}><td>{nice(l.day)}</td><td><b>{l.label}</b>{l.quantity > 1 && <span className="muted"> for {l.quantity}</span>}{l.merchant && <div className="small muted">{l.merchant}</div>}</td>
         <td>{l.over_by > 0 && <span className="small"><span className="tag rule">{inr(l.over_by)} over the limit</span> {l.reason}</span>}</td>
         <td>{l.receipt_id && <a className="small" href={`/api/expenses/receipts/${l.receipt_id}`}><Paperclip size={13} /> {l.receipt_name}</a>}</td>
-        <td className="num">{inr(l.amount_inr)}{l.currency !== "INR" && <div className="small muted">{l.currency} {l.amount}</div>}</td>
+        <td className="num">{inr(l.amount_inr)}{l.currency !== "INR" && <div className="small muted">{l.currency} {l.amount}</div>}{!!l.tax_amount && <div className="small muted">includes tax of {l.currency} {l.tax_amount}</div>}</td>
         </tr>))}</tbody></table>
   );
 }
@@ -103,7 +103,6 @@ function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
   const [error, setError] = useState("");
   const [receiptBody, setReceiptBody] = useState<any>(null);
   const [receiptNote, setReceiptNote] = useState("");
-  const [readingReceipt, setReadingReceipt] = useState(false);
   const [key] = useState(newKey);
   const [busy, setBusy] = useState(false);
   const kind = data.kinds.find((x: any) => x.id === line.category);
@@ -113,31 +112,23 @@ function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
   const attach = (file?: File) => file && attempt(async () => {
     const uploaded = await readFile(file);
     const kept = await api.post<any>("/api/expenses/receipts", uploaded);
-    setReceiptBody(uploaded);
+    const picture = file.type.startsWith("image/");
+    setReceiptBody(picture ? uploaded : null);
     setLine({ ...line, receipt_id: kept.id, receipt_name: kept.name });
-    setReceiptNote(file.type === "application/pdf" ? "Receipt attached. OCR is available for image receipts; enter the details below." : "Receipt attached. Reading text…");
-    if (file.type.startsWith("image/")) {
-      setReadingReceipt(true);
-      try {
-        const result = await api.post<any>("/api/expenses/receipts/extract", uploaded);
-        setLine((current: any) => ({ ...current, merchant: result.fields.merchant || current.merchant,
-          day: result.fields.day || current.day, amount: result.fields.amount ?? current.amount,
-          tax_amount: result.fields.tax ?? current.tax_amount,
-          currency: result.fields.currency && Object.keys(data.currencies).includes(result.fields.currency) ? result.fields.currency : current.currency }));
-        setReceiptNote("OCR filled the fields it could read. Please check and correct them before adding this expense.");
-      } catch (e: any) { setReceiptNote(`OCR couldn't read this receipt: ${e.message}. Enter or correct the details below.`); }
-      finally { setReadingReceipt(false); }
-    }
+    if (picture && data.reads_pictures) await fill("extract", uploaded);
+    else setReceiptNote("Receipt attached. Enter the details below.");
   });
-  const useAi = () => receiptBody && attempt(async () => {
-    setReceiptNote("Sending this receipt image to the configured vision provider…");
-    const result = await api.post<any>("/api/expenses/receipts/ai-extract", receiptBody);
-    setLine((current: any) => ({ ...current, merchant: result.fields.merchant || current.merchant,
-      day: result.fields.day || current.day, amount: result.fields.amount ?? current.amount,
-      tax_amount: result.fields.tax ?? current.tax_amount,
-      currency: result.fields.currency && Object.keys(data.currencies).includes(result.fields.currency) ? result.fields.currency : current.currency }));
-    setReceiptNote("AI suggested values. Please check and correct every field before adding the expense.");
-  });
+  /** Put what the bill says into the form. The person checks it; the rules decide when it is added. */
+  const fill = async (how: "extract" | "ai-extract", picture: any) => {
+    setReceiptNote("Reading the bill…");
+    try {
+      const { fields: f } = await api.post<any>(`/api/expenses/receipts/${how}`, picture);
+      setLine((now: any) => ({ ...now, merchant: f.merchant ?? now.merchant, day: f.day ?? now.day, amount: f.amount ?? now.amount, tax_amount: f.tax ?? now.tax_amount,
+        currency: f.currency in data.currencies ? f.currency : now.currency }));
+      const missing = [["merchant", "paid to"], ["day", "day"], ["amount", "amount"]].filter(([k]) => f[k] == null).map(([, name]) => name);
+      setReceiptNote(`Filled in from the bill. Please check every field.${missing.length ? ` Couldn't read: ${missing.join(", ")}.` : ""}`);
+    } catch (e: any) { setReceiptNote(e.message); }
+  };
   const add = () => attempt(async () => { const ok = await api.post<any>("/api/expenses/lines/check", { ...line, others: lines }); setLines([...lines, { ...ok, label: kind.label }]); setLine({ ...empty, day: line.day }); setReceiptBody(null); setReceiptNote(""); });
   const send = () => attempt(async () => { await api.post("/api/expenses/claims", { title, trip_id: trip || null, lines, idempotency_key: key }); onSent(); });
   return (
@@ -150,25 +141,24 @@ function NewClaim({ data, onSent }: { data: any; onSent: () => void }) {
           {!kind.rate && <><label>Amount<input inputMode="decimal" value={line.amount} onChange={set("amount")} /></label>
             <label>Currency<select value={line.currency} onChange={set("currency")}>{Object.keys(data.currencies).map((c) => <option key={c}>{c}</option>)}</select></label>
             <label>Paid to<input value={line.merchant} onChange={set("merchant")} /></label>
-            {line.receipt_id && <label>Tax shown on receipt<input inputMode="decimal" value={line.tax_amount} onChange={set("tax_amount")} /></label>}
+            {line.receipt_id && <label>Tax on the bill<input inputMode="decimal" value={line.tax_amount} onChange={set("tax_amount")} /></label>}
             <label>Receipt<input key={lines.length} type="file" accept="image/png,image/jpeg,application/pdf" onChange={(e) => attach(e.target.files?.[0])} />{line.receipt_name && <span className="small muted">{line.receipt_name} attached</span>}</label>
-            {receiptBody?.kind?.startsWith("image/") && <img className="wide" alt="Receipt being checked" src={`data:${receiptBody.kind};base64,${receiptBody.data}`} style={{ maxWidth: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 8 }} />}
-            {receiptNote && <div className="small muted wide" aria-live="polite">{receiptNote}</div>}
-            {receiptBody?.kind?.startsWith("image/") && <div className="wide row"><button type="button" className="btn small" disabled={busy || readingReceipt} onClick={useAi}>Use AI to read receipt</button><span className="small muted">Optional. The image is sent to the configured vision provider; check all suggested values.</span></div>}
-            {readingReceipt && <div className="small muted wide">Reading receipt text…</div>}</>}
+            {receiptBody && <img className="wide bill" alt="The bill you attached" src={`data:${receiptBody.kind};base64,${receiptBody.data}`} />}
+            {receiptNote && <p className="small muted wide" style={{ margin: 0 }} aria-live="polite">{receiptNote}</p>}
+            {receiptBody && data.reads_with_ai && <div className="wide row"><button type="button" className="btn small" disabled={busy} onClick={() => attempt(() => fill("ai-extract", receiptBody))}>Read it with AI</button><span className="small muted">This sends the whole picture to an outside AI service.</span></div>}</>}
           {data.shared.includes(line.category) && <label>Shared with<select value="" onChange={(e) => e.target.value && setLine({ ...line, with: [...line.with, e.target.value] })}><option value="">Add a colleague</option>{data.colleagues.filter((p: any) => !line.with.includes(p.id)).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
           {data.shared.includes(line.category) && !!line.with.length && <div className="wide row">{line.with.map((id: string) => { const name = data.colleagues.find((p: any) => p.id === id)?.name; return <button key={id} type="button" className="btn small" aria-label={`Remove ${name}`} onClick={() => setLine({ ...line, with: line.with.filter((x: string) => x !== id) })}>{name} ×</button>; })}<span className="small muted">The limit counts {line.with.length + 1} people. They can't claim this meal again.</span></div>}
           <label className="wide">Reason, if it is over the limit<input value={line.reason} onChange={set("reason")} /></label>
           <p className="small muted wide">{kind.rate ? `Paid at ${inr(kind.rate)} a ${kind.unit.replace(/s$/, "")}. No receipt needed.` : `Your limit is ${inr(kind.limit)}${kind.unit ? ` a ${kind.unit.replace(/s$/, "")}` : ""}. Attach a receipt above ${inr(data.receipt_above)}.`} From {data.policy}.</p>
           {error && <div className="refusal small wide">{error}</div>}
-          <div className="wide"><button className="btn" disabled={busy || readingReceipt} onClick={add}>Add to claim</button></div>
+          <div className="wide"><button className="btn" disabled={busy} onClick={add}>Add to claim</button></div>
         </section>
       </div>
       <section className="panel panel-pad stack time-fix"><h2 style={{ margin: 0 }}>Your claim</h2>
         <label>What was it for?<input value={title} placeholder="Client visit in Pune" onChange={(e) => setTitle(e.target.value)} /></label>
         {!!approved.length && <label>Trip (optional)<select value={trip} onChange={(e) => setTrip(e.target.value)}><option value="">Not for a trip</option>{approved.map((t: any) => <option key={t.id} value={t.id}>{t.title}, {nice(t.start)}</option>)}</select></label>}
         {lines.length ? lines.map((l, i) => (
-          <div key={i} className="row small"><div><b>{l.label}</b>, {nice(l.day)}{l.receipt_name && <div className="muted">{l.receipt_name}</div>}{l.tax_amount != null && <div className="muted">Receipt tax: {inr(Number(l.tax_amount))}</div>}{!!l.with_names?.length && <div className="muted">Shared with {l.with_names.join(", ")}</div>}{l.over_by > 0 && <div className="muted">{inr(l.over_by)} over the limit</div>}</div><span className="spacer" />{inr(l.amount_inr)}
+          <div key={i} className="row small"><div><b>{l.label}</b>, {nice(l.day)}{l.receipt_name && <div className="muted">{l.receipt_name}</div>}{l.tax_amount != null && <div className="muted">Includes tax of {l.currency === "INR" ? inr(l.tax_amount) : `${l.currency} ${l.tax_amount}`}</div>}{!!l.with_names?.length && <div className="muted">Shared with {l.with_names.join(", ")}</div>}{l.over_by > 0 && <div className="muted">{inr(l.over_by)} over the limit</div>}</div><span className="spacer" />{inr(l.amount_inr)}
             <button className="btn small ghost" aria-label={`Remove ${l.label}`} onClick={() => setLines(lines.filter((_, n) => n !== i))}><Trash2 size={14} /></button></div>)) : <p className="small muted" style={{ margin: 0 }}>Expenses you add appear here.</p>}
         <div className="row"><b>{inr(lines.reduce((s, l) => s + l.amount_inr, 0))}</b><span className="spacer" /><button className="btn primary" disabled={busy || !lines.length || !title.trim()} onClick={send}>Send the claim</button></div>
       </section>

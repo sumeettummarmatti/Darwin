@@ -9,25 +9,19 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
-import os
-import re
-import shutil
-import subprocess
-import tempfile
 import threading
 from datetime import date
-from pathlib import Path
 from typing import Any
-
-import httpx
 
 from apps.api.routes._kernel_record import acting
 from apps.api.routes import _files as files
+from apps.api.routes import _receipt_text as receipt_text
 from core import org
 from apps.api.routes._money import rupees
 from core.approvals import step_check
+from core.audit import AuditEntry
 from core.db import dumps, loads
+from core.router.router import PictureReaderOff
 from core.types import Principal, ProposedAction
 
 CLAIM, TRIP = "expense_claim", "travel_request"
@@ -41,6 +35,11 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS travel_preferences (person_id TEXT PRIMARY KEY, chosen TEXT NOT NULL, updated_at TEXT NOT NULL)",
 )
 _lock = threading.RLock()
+
+
+RECEIPT_PROMPT = (
+    "Read this expense receipt. Return only JSON with keys merchant, day (YYYY-MM-DD or null), amount (number or null), currency (ISO code or null) "
+    "and tax (number or null). amount is the final amount charged, not a subtotal. Use null for anything you cannot read; do not guess.")
 
 
 class ExpenseError(Exception):
@@ -141,6 +140,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
         "kinds": [{"id": c, "label": label, "unit": rules.tables["unit"].get(c), "rate": rules.tables["set_rate"].get(c),
                    "limit": rules.evaluate({"category": c, "amount": 1, "band": _band(k, person_id), "quantity": 1, "has_receipt": True}).outputs["limit_inr"]}
                   for c, label in rules.tables["categories"].items()],
+        "reads_pictures": bool(receipt_text.installed()), "reads_with_ai": k.router.reads_pictures,
         "currencies": rules.tables["to_inr"], "receipt_above": rules.tables["receipt_above"]["default"],
         "trip_kinds": travel.tables["trip_kinds"],
         "colleagues": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != person_id and p["attrs"].get("status") == "active"), key=lambda p: p["name"]),
@@ -206,95 +206,30 @@ def add_receipt(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str,
     return {"id": receipt_id, "name": name}
 
 
-def _receipt_image(body: dict[str, Any]) -> tuple[str, bytes]:
-    name, kind, raw = files.read(body, "receipt", files.PICTURES)
-    return name, raw
-
-
-def _receipt_fields(text: str) -> dict[str, Any]:
-    lines = [re.sub(r"\s+", " ", line).strip(" |:;\t") for line in text.splitlines()]
-    lines = [line for line in lines if line]
-    date_value = None
-    for line in lines:
-        match = re.search(r"\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b", line)
-        if match:
-            day, month, year = match.groups()
-            year = f"20{year}" if len(year) == 2 else year
-            try:
-                date_value = date(int(year), int(month), int(day)).isoformat()
-                break
-            except ValueError:
-                pass
-        match = re.search(r"\b(20\d{2})-(\d{1,2})-(\d{1,2})\b", line)
-        if match:
-            try:
-                date_value = date(*map(int, match.groups())).isoformat()
-                break
-            except ValueError:
-                pass
-    amount = None
-    amount_line = next((line for line in lines if re.search(r"\b(grand\s+total|amount\s+due|net\s+payable|total)\b", line, re.I)), "")
-    candidates = re.findall(r"(?<!\w)(?:₹|INR\s*|Rs\.?\s*)?([0-9][0-9,]*(?:\.\d{1,2})?)(?!\w)", amount_line, re.I)
-    if candidates:
+def read_receipt(k: Any, user: dict[str, Any], body: dict[str, Any], with_ai: bool = False) -> dict[str, Any]:
+    """What a picture of a bill says, to fill the form. Nothing is claimed. ``with_ai`` is only ever the person's own click."""
+    _person(k, user)
+    try:
+        _, kind, raw = files.read(body, "receipt", files.PICTURES)
+    except files.FileRefused as exc:
+        raise ExpenseError(str(exc), exc.status) from None
+    actor = f"human:{user['id']}"
+    if with_ai:
         try:
-            amount = float(candidates[-1].replace(",", ""))
-        except ValueError:
-            amount = None
-    tax_parts = re.findall(r"\b(?:CGST|SGST|IGST|GST|tax)\b[^\d]{0,12}([0-9][0-9,]*(?:\.\d{1,2})?)", text, re.I)
-    tax = sum(float(value.replace(",", "")) for value in tax_parts) if tax_parts else None
-    currency = "INR" if re.search(r"₹|\bINR\b|\bRs\.?", text, re.I) else ("USD" if "$" in text or re.search(r"\bUSD\b", text, re.I) else None)
-    merchant = next((line for line in lines[:8] if len(line) >= 3 and not re.search(r"receipt|invoice|tax\s+invoice|gstin|bill\s+no", line, re.I)), None)
-    return {"merchant": merchant, "day": date_value, "amount": amount, "currency": currency, "tax": tax}
-
-
-def extract_receipt(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    _person(k, user)
-    _, raw = _receipt_image(body)
-    binary = os.environ.get("SETU_TESSERACT_CMD") or shutil.which("tesseract")
-    if not binary:
-        raise ExpenseError("Receipt text recognition is not installed on this server. You can still enter the details yourself.", 503)
-    suffix = ".png" if str(body.get("kind")) == "image/png" else ".jpg"
-    try:
-        with tempfile.TemporaryDirectory(prefix="setu-receipt-") as temp:
-            source = Path(temp) / f"receipt{suffix}"
-            source.write_bytes(raw)
-            result = subprocess.run([binary, str(source), "stdout", "-l", "eng", "--psm", "6"], capture_output=True,
-                                    text=True, timeout=20, check=False)
-    except subprocess.TimeoutExpired:
-        raise ExpenseError("That receipt took too long to read. Please enter the details yourself.", 422) from None
-    if result.returncode != 0:
-        raise ExpenseError("We couldn't read that image. Try a clearer photo or enter the details yourself.", 422)
-    return {"method": "ocr", "fields": _receipt_fields(result.stdout), "text": result.stdout[:6000]}
-
-
-def ai_extract_receipt(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    _person(k, user)
-    _, raw = _receipt_image(body)
-    base_url = os.environ.get("SETU_VISION_BASE_URL", "").rstrip("/")
-    model = os.environ.get("SETU_VISION_MODEL", "")
-    api_key = os.environ.get("SETU_VISION_API_KEY", "")
-    if not (base_url and model and api_key):
-        raise ExpenseError("AI receipt reading is not configured on this demo. OCR results remain editable, or enter the details yourself.", 503)
-    mime = str(body.get("kind"))
-    prompt = ('Read this expense receipt. Return only JSON with keys merchant, date (YYYY-MM-DD or null), amount (number or null), '
-              'currency (ISO code or null), and tax (number or null). Use the final amount charged, not a subtotal. '
-              'Do not guess; use null when unreadable.')
-    payload = {"model": model, "temperature": 0, "max_tokens": 400, "messages": [{"role": "user", "content": [
-        {"type": "text", "text": prompt},
-        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(raw).decode()}"}},
-    ]}]}
-    try:
-        response = httpx.post(f"{base_url}/chat/completions", headers={"Authorization": f"Bearer {api_key}"}, json=payload, timeout=45)
-        response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
-        parsed = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", str(content).strip(), flags=re.I))
-        fields = {"merchant": parsed.get("merchant"), "day": parsed.get("date"), "amount": parsed.get("amount"),
-                  "currency": parsed.get("currency"), "tax": parsed.get("tax")}
-        if fields["amount"] is not None:
-            fields["amount"] = float(fields["amount"])
-    except (httpx.HTTPError, KeyError, ValueError, TypeError, json.JSONDecodeError):
-        raise ExpenseError("AI couldn't reliably read this receipt. Your OCR values are still available to edit.", 502) from None
-    return {"method": "ai", "fields": fields}
+            said = k.router.read_picture(actor=actor, name="receipt", prompt=RECEIPT_PROMPT, prompt_version=1,
+                                         kind=kind, raw=files.without_hidden_data(kind, raw))
+        except PictureReaderOff:
+            raise ExpenseError("Reading with AI isn't set up here. Enter the details yourself.", 503) from None
+        found = receipt_text.checked(said or {})
+    else:
+        if not receipt_text.installed():
+            raise ExpenseError("Reading text from pictures isn't set up here. Enter the details yourself.", 503)
+        found = receipt_text.fields(receipt_text.read(kind, raw) or "")
+    k.audit.append(AuditEntry(actor=actor, action="expenses.receipt_read", kind="step", outcome="ok" if found["amount"] else "unclear",
+                              inputs={"method": "ai" if with_ai else "on this server", "found": [f for f, v in found.items() if v is not None]}))
+    if not any(v is not None for v in found.values()):
+        raise ExpenseError("We couldn't read that picture. Try a clearer one, or enter the details yourself.", 422)
+    return {"method": "ai" if with_ai else "ocr", "fields": found}
 
 
 def receipt(k: Any, user: dict[str, Any], receipt_id: str) -> tuple[str, str, bytes]:
@@ -332,6 +267,8 @@ def check_line(k: Any, user: dict[str, Any], body: dict[str, Any], others: list[
             "merchant": str(body.get("merchant") or "").strip()[:80], "reason": str(body.get("reason") or "").strip()[:200],
             "tax_amount": _number(body.get("tax_amount"), "The tax amount") if body.get("tax_amount") not in (None, "") else None,
             "receipt_id": None, "receipt_name": None, "with": _colleagues(k, person_id, body)}
+    if line["tax_amount"] and line["tax_amount"] >= line["amount"]:
+        raise ExpenseError("The tax is part of the amount, so it must be smaller.", 422)
     sha = None
     if body.get("receipt_id"):
         _ready(k)
