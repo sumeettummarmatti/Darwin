@@ -124,6 +124,11 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   card with slides, task rows, one column of quick requests. Next: profile, leave, attendance, pay, performance, recruitment, helpdesk, all apps.
   Profile, leave and pay looked at: structure already matches (person card, side panel, tabs). The thanks report counts by group only and cannot be
   opened to names; `test_together.py` guards who may read the feed, so think before adding a reader.
+- **Strategist review, 20 Dec 2026.** In order: the two kernel fixes in `CORE_REQUESTS.md` (need Sumeet's yes); check that a person with no state on
+  record is stopped before payroll, not taxed on default rules; check that small-group scores in Engagement can't be worked out by subtraction;
+  `make bench` for exit v4, payroll and expenses; README and PROGRESS (test count, versions, AI tool declaration); rehearse a third unseen change.
+  Its advice to drop VibeX, travel and bills from a photo is the user's call: they asked for every feature.
+- **One tab style** on every page (`Tabs` in `components/Pretty.tsx`). Hiring and all apps compared: structure matches.
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
   Missing: ready-made recruitment, pay cost, attendance and performance dashboards; the demo data has only two tickets. Left out: headcount by gender,
