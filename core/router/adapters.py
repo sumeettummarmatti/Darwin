@@ -75,7 +75,8 @@ class OpenAICompatibleAdapter:
     def __init__(self, config: ProviderConfig):
         self.config = config
 
-    def complete(self, system: str, user: str, simulate: Callable | None = None) -> RawCompletion:
+    def complete(self, system: str, user: str, simulate: Callable | None = None, picture: str | None = None) -> RawCompletion:
+        """``picture`` is a data URL, for a model that can look at one."""
         import httpx
 
         key = os.environ.get(self.config.api_key_env or "", "")
@@ -84,7 +85,8 @@ class OpenAICompatibleAdapter:
         started = time.perf_counter()
         request = {
             "model": self.config.model,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": [
+                {"type": "text", "text": user}, {"type": "image_url", "image_url": {"url": picture}}] if picture else user}],
             "response_format": {"type": "json_object"},
             "temperature": 0,
         }

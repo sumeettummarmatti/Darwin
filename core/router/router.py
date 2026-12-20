@@ -15,6 +15,7 @@ Every model call in the platform goes through ``Router.complete``:
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
@@ -22,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import httpx
 import yaml
 
 from core.audit import AuditChain, AuditEntry
@@ -70,6 +72,10 @@ def parse_json_object(text: str) -> Any:
         raise
 
 
+class PictureReaderOff(RuntimeError):
+    """No model that reads pictures is configured, or it did not answer. The person types the details instead."""
+
+
 class RoutingConfig:
     def __init__(self, path: Path):
         self.path = path
@@ -111,6 +117,12 @@ class RoutingConfig:
         spec = self.raw["profiles"][self.active_profile][f"tier{tier}"]
         expanded = {k: os.path.expandvars(v) if isinstance(v, str) else v for k, v in spec.items()}
         return ProviderConfig(tier=tier, **expanded)
+
+    def picture_reader(self) -> ProviderConfig | None:
+        """The optional model that reads a picture. Off unless its address, name and key are all set."""
+        spec = {k: os.path.expandvars(v) if isinstance(v, str) else v for k, v in (self.raw.get("picture_reader") or {}).items()}
+        ready = spec and "$" not in f"{spec['base_url']}{spec['model']}" and spec["base_url"] and spec["model"] and os.environ.get(spec["api_key_env"])
+        return ProviderConfig(tier=1, **spec) if ready else None
 
     @property
     def max_tier(self) -> int:
@@ -205,6 +217,45 @@ class Router:
                 return self._finish(skill, output, tier, provider, totals, escalations, True,
                                     f"{trigger} at the highest permitted tier — low confidence is treated like a reserved decision")
             return self._finish(skill, output, tier, provider, totals, escalations, False, "")
+
+    @property
+    def reads_pictures(self) -> bool:
+        return self.config.picture_reader() is not None
+
+    def read_picture(self, *, actor: str, name: str, prompt: str, prompt_version: int, kind: str, raw: bytes) -> dict[str, Any] | None:
+        """Ask the picture model for JSON. Metered and logged like every call; the picture itself is never stored here.
+
+        The privacy filter works on text and cannot blank out part of a picture, so callers must ask the person first.
+        """
+        provider = self.config.picture_reader()
+        if provider is None:
+            raise PictureReaderOff("not configured")
+        try:
+            answer = build_adapter(provider).complete(prompt, "Read this picture.", picture=f"data:{kind};base64,{base64.b64encode(raw).decode()}")
+        except (ProviderBusyError, ProviderAuthError, httpx.HTTPError, KeyError, ValueError) as exc:
+            self.audit.append(AuditEntry(actor=actor, action=f"model.picture.{name}", kind="model", outcome="failed", model_id=provider.label,
+                                         tier=provider.tier, detail={"error": type(exc).__name__}))
+            raise PictureReaderOff("no answer") from exc
+        try:
+            said = parse_json_object(answer.text)
+        except ValueError:
+            said = None
+        said = said if isinstance(said, dict) else None
+        inr = (answer.tokens_in * provider.inr_per_m_in + answer.tokens_out * provider.inr_per_m_out) / 1_000_000
+        call_id = new_id("mc")
+        with self.store.tx() as conn:
+            conn.execute(
+                "INSERT INTO model_calls (id, run_id, step_id, skill, tier, provider, model, region, prompt_version, "
+                "source_record, outbound_payload, stripped_fields, response, tokens_in, tokens_out, inr, escalation_reason, at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (call_id, None, None, f"picture.{name}", provider.tier, provider.adapter, provider.model, provider.region, prompt_version, dumps({}),
+                 f"{prompt}\n[one picture, {len(raw)} bytes, not kept here]", dumps([]), dumps(said), answer.tokens_in, answer.tokens_out, inr,
+                 "the person asked", self.clock.now_iso()))
+        self.audit.append(AuditEntry(
+            actor=actor, action=f"model.picture.{name}", kind="model", outcome="ok" if said else "schema_violation", model_id=provider.label,
+            prompt_version=f"{name}/v{prompt_version}", tier=provider.tier, tokens_in=answer.tokens_in, tokens_out=answer.tokens_out, inr=inr,
+            latency_ms=answer.latency_ms, detail={"model_call_id": call_id, "bytes": len(raw)}))
+        return said
 
     def _escalation_trigger(self, skill: SkillSpec, output: dict[str, Any]) -> str | None:
         if skill.escalate_when is None:

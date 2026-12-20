@@ -39,3 +39,7 @@ profiles:
     tier1: { adapter: openai_compatible, base_url: "${SETU_TIER1_BASE_URL}", model: "${SETU_TIER1_MODEL}", api_key_env: SETU_TIER1_API_KEY, region: ap-south-1, inr_per_m_in: 8,   inr_per_m_out: 16 }
     tier2: { adapter: openai_compatible, base_url: "${SETU_TIER2_BASE_URL}", model: "${SETU_TIER2_MODEL}", api_key_env: SETU_TIER2_API_KEY, region: ap-south-1, inr_per_m_in: 55,  inr_per_m_out: 160 }
     tier3: { adapter: openai_compatible, base_url: "${SETU_TIER3_BASE_URL}", model: "${SETU_TIER3_MODEL}", api_key_env: SETU_TIER3_API_KEY, region: ap-south-1, inr_per_m_in: 260, inr_per_m_out: 1050 }
+
+# Optional: a model that can read a picture of a bill when the on-server reading is poor. Off until all three SETU_VISION_* values are
+# set, and used only when the person presses "Read it with AI". The rates are a DECLARED RATE CARD (assumption): put in your provider's.
+picture_reader: { adapter: openai_compatible, base_url: "${SETU_VISION_BASE_URL}", model: "${SETU_VISION_MODEL}", api_key_env: SETU_VISION_API_KEY, region: "as configured", inr_per_m_in: 8, inr_per_m_out: 16 }
