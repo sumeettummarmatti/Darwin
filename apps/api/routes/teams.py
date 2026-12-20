@@ -6,6 +6,7 @@
   look at your own, and HR roles named in the `teams` pack may look at anyone's (read-only).
 * `POST /api/teams/preview` lets a signed-in person chat with the bot as themselves, through the
   same code path as a real Teams message, so the demo works without Teams.
+* `POST /api/teams/card` says which card a sentence opens in the chat window, already filled in. It does nothing else.
 
 The logic lives in `_teams_service.py`.
 """
@@ -71,3 +72,8 @@ def preview(body: dict[str, Any] = Body(...), viewer: dict = Depends(current_use
     activity = svc.preview_activity(viewer, text, activity_id=f"preview-{secrets.token_hex(6)}")
     reply = svc.handle_activity(kernel(), activity)
     return {"activity": activity, "reply": reply}
+
+
+@router.post("/card")
+def card(body: dict[str, Any] = Body(...), viewer: dict = Depends(current_user)) -> dict[str, Any]:
+    return {"card": svc.card_to_open(kernel(), viewer, str(body.get("text") or "").strip())}

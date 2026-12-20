@@ -22,6 +22,7 @@ import hmac
 import json
 import os
 import re
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,7 @@ import yaml
 
 from apps.api import access
 from apps.api.auth import role_label
+from apps.api.routes._work_calendar import holidays_off, is_working
 from core import intents
 from core.audit import AuditEntry
 
@@ -310,3 +312,34 @@ def preview_activity(user: dict[str, Any], text: str, activity_id: str) -> dict[
         "recipient": {"id": "hr-autopilot", "name": "HR Autopilot"},
         "text": text,
     }
+
+
+def card_to_open(k: Any, user: dict[str, Any], text: str) -> dict[str, Any] | None:
+    """The card this sentence opens, with what could be read from it already filled in. Nothing is done or sent.
+
+    The `teams` pack decides, after the `intents` pack has had its say. The sentence may be a complaint, so neither
+    evaluation logs it; the entry below keeps only its length and which card was offered.
+    """
+    actor = f"human:{user['id']}"
+    intent = k.pdp.evaluate("intents", {"text": text}, actor=actor, audit=False).outputs.get("intent")
+    decision = k.pdp.evaluate(PACK, {"text": text, "intent": intent}, actor=actor, audit=False)
+    kind = next((name.removeprefix("card_") for name, on in decision.outputs.items() if name.startswith("card_") and on), None)
+    k.audit.append(AuditEntry(actor=actor, action="teams.card_offered", kind="policy", outcome=kind or "none",
+                              inputs={"channel": CHANNEL, "chars": len(text)}, policy_versions=[decision.pack_ref], rule_ids=decision.rule_ids))
+    if kind is None:
+        return None
+    return {"kind": kind, "values": _leave_values(k, user, text) if intent == "leave.apply" and user.get("person_id") else {}}
+
+
+def _leave_values(k: Any, user: dict[str, Any], text: str) -> dict[str, Any]:
+    """Type, first and last day as the chat understands them. Leave counts working days, so the last day steps over days off."""
+    slots = intents.parse_leave(text, date.fromisoformat(k.clock.today()))
+    day, off = date.fromisoformat(slots["start_date"]), holidays_off(k, user["person_id"])
+    last, left = day, min(slots["days"], 60)
+    for _ in range(120):
+        if is_working(k, day, off):
+            last, left = day, left - 1
+        if left <= 0:
+            break
+        day += timedelta(days=1)
+    return {"leave_type": slots["leave_type"], "start": slots["start_date"], "end": last.isoformat()}

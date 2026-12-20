@@ -184,3 +184,34 @@ def test_an_agent_acting_for_a_teams_user_cannot_decide_the_clearance(api):
     with pytest.raises(QueueError):
         k.queue.decide(item["id"], bot, "approve", context_hash_seen=item["context_hash"])
     assert k.queue.get(item["id"])["status"] == "open"
+
+
+# ── cards that collect details ──────────────────────────────────────────────────
+
+def _card(client, text):
+    return client.post("/api/teams/card", json={"text": text}).json()["card"]
+
+
+def test_a_sentence_opens_a_filled_in_leave_card_and_books_nothing(api):
+    client, server = api
+    _login(client, "USR-3310")
+    runs = len(server.holder.kernel.store.query("SELECT id FROM workflow_runs"))
+    card = _card(client, "I need 2 days of leave from 2026-12-24")
+    # 25 December is a holiday and then comes a weekend, so the second working day is the 28th.
+    assert card == {"kind": "leave", "values": {"leave_type": "casual", "start": "2026-12-24", "end": "2026-12-28"}}
+    assert len(server.holder.kernel.store.query("SELECT id FROM workflow_runs")) == runs
+
+
+@pytest.mark.parametrize("text", ["show me the menu, my manager is harassing me", "I want to resign", "approve my leave", "Can I take leave during my notice?"])
+def test_a_complaint_a_resignation_a_decision_or_a_question_opens_no_card(api, text):
+    client, _ = api
+    _login(client, "USR-3310")
+    assert _card(client, text) is None
+
+
+def test_the_history_keeps_the_offer_but_never_the_words(api):
+    client, server = api
+    _login(client, "USR-3310")
+    assert _card(client, "recognise a colleague called Zebedee")["kind"] == "thanks"
+    rows = [dict(r) for r in server.holder.kernel.store.query("SELECT * FROM audit WHERE action='teams.card_offered'")]
+    assert rows and "Zebedee" not in json.dumps(rows, default=str)

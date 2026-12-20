@@ -1,0 +1,141 @@
+# Microsoft Teams bot (Round 2, module `teams`).
+# v3: which card a plain sentence opens in the chat window (TM-006 on). A card only collects details: the same services
+# and the same rules as the pages decide what happens when it is sent. A complaint, a resignation or a decision never
+# opens one, and a question about leave is answered, unless it asks how to apply.
+# v2: payroll sign-off opens Approvals, because it can now be a monthly pay run as well as a final settlement.
+#
+# What the Teams surface may and may not do. Teams is a thin adapter over the same intent API as the
+# web chat (core/intents.handle); the only rules that belong to the channel itself live here:
+#
+#   * decisions are never taken in Teams — no approve, reject, accept or sign-off from a chat message
+#     or a card button. A decision needs the full context packet and a receipt, and those live in the
+#     web app. A chat message that asks for one gets an explanation and a link, never an approval;
+#   * which page of the web app a waiting item opens on;
+#   * who may preview another person's Teams cards (read-only, for the demo screen).
+#
+# None of this is written in Python `if`s or in a prompt; apps/api/routes/teams.py reads it.
+pack: teams
+version: 3
+effective_from: 2026-12-19
+owner: hr_head
+description: Teams channel rules — no decisions from chat, where waiting items open, who may preview cards.
+
+defaults:
+  text: ""
+  intent: null           # what the intents pack made of the same sentence
+  action: null
+  role: null
+
+tables:
+  # May a decision (approve / reject / accept / sign off) be recorded from this channel? Teams: no.
+  channel_may_decide: { teams: false, web: true, default: false }
+
+  # Words that ask for a decision. Matched as whole words (contains_any), case-insensitive.
+  # Over-matching is deliberate: the cost of a false match is a polite link to the web app.
+  decision_words:
+    words: [approve, approved, approving, approval, reject, rejected, rejecting, decline, declined, deny, denied,
+            accept, accepted, "sign off", "sign-off", signoff, ratify, "give clearance", "clear him", "clear her",
+            "clear them", "final rating", terminate, "rate him", "rate her", "rate them"]
+
+  # Which page of the web app a waiting item opens on. Anything not listed opens the Approvals page.
+  open_page:
+    exit.clearance_it: exit-tasks
+    exit.clearance_admin: exit-tasks
+    exit.clearance_hr_ops: exit-tasks
+    payroll.sign_off: inbox
+    hire.offer_approve: hiring-pipeline
+    hire.final_decision: hiring-pipeline
+    hire.reject_candidate: hiring-pipeline
+    headcount.approve: workforce
+    perf.goals_approve: performance
+    perf.rate: performance
+    perf.calibrate: performance
+    perf.final_rating: performance
+    default: inbox
+
+  # Who may look at someone else's Teams cards on the preview screen (read-only).
+  may_preview_others: { hr_head: true, hr_business_partner: true, hr_ops: true, default: false }
+
+  # Intents that are handled by a person or a process of their own. No card may stand in their way.
+  no_card: { route_only: true, exit.resign: true, default: false }
+
+  # Words that open a card, matched as whole words.
+  card_words:
+    leave: ["how do i apply for leave", "how can i apply for leave", "how to apply for leave", "where do i apply for leave"]   # asking how: show the form
+    checkin: ["check in", "check me in", "clock in", "check out", "check me out", "clock out", "mark attendance", "mark my attendance"]
+    attendance: ["update attendance", "update my attendance", "correct attendance", "correct my attendance", "fix my attendance", "forgot to check in", "forgot to check out"]
+    thanks: ["thank a colleague", "thank someone", "recognise a colleague", "recognize a colleague", "recognise someone", "appreciate a colleague", "say thank you to"]
+    ticket: ["raise a ticket", "raise a request", "open a ticket", "helpdesk ticket", "create a ticket"]
+    profile: ["find a colleague", "find someone", "look someone up", "employee profile", "view profile", "who is who"]
+    holidays: ["holiday list", "holidays", "optional holiday", "next holiday", "public holidays"]
+    policies: ["company policies", "hr policies", "policy library", "policies to sign"]
+    menu: ["menu", "what can you do", "suggestions"]
+
+derive:
+  - id: TM-001
+    name: channel_may_decide
+    expr: "lookup('channel_may_decide', 'teams')"
+  - id: TM-002
+    name: asks_for_decision
+    expr: "contains_any(text, lookup('decision_words', 'words'))"
+  - id: TM-003
+    name: refuse_in_chat
+    expr: "asks_for_decision and not channel_may_decide"
+  - id: TM-004
+    name: open_page
+    when: "action != None"
+    expr: "lookup('open_page', action)"
+  - id: TM-005
+    name: may_preview_others
+    when: "role != None"
+    expr: "lookup('may_preview_others', role)"
+
+  - id: TM-006
+    name: card_leave
+    expr: "not refuse_in_chat and (intent == 'leave.apply' or (intent == 'helpdesk.answer' and contains_any(text, lookup('card_words', 'leave'))))"
+  - id: TM-007
+    name: card_checkin
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'checkin'))"
+  - id: TM-008
+    name: card_attendance
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'attendance'))"
+  - id: TM-009
+    name: card_thanks
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'thanks'))"
+  - id: TM-010
+    name: card_ticket
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'ticket'))"
+  - id: TM-011
+    name: card_profile
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'profile'))"
+  - id: TM-012
+    name: card_holidays
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'holidays'))"
+  - id: TM-013
+    name: card_policies
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'policies'))"
+  - id: TM-014
+    name: card_menu
+    expr: "not refuse_in_chat and not lookup('no_card', intent or 'default') and contains_any(text, lookup('card_words', 'menu'))"
+
+tests:
+  - { given: { text: "book leave tomorrow", intent: leave.apply }, expect: { card_leave: true } }
+  - { given: { text: "can I take leave during my notice", intent: helpdesk.answer }, expect: { card_leave: false }, name: "a question about leave opens no form" }
+  - { given: { text: "how do I apply for leave?", intent: helpdesk.answer }, expect: { card_leave: true }, name: "asking how shows the form" }
+  - { given: { text: "approve my leave", intent: leave.apply }, expect: { card_leave: false }, name: "a decision never becomes a card" }
+  - { given: { text: "recognise a colleague" }, expect: { card_thanks: true } }
+  - { given: { text: "I need help, a colleague is harassing me", intent: route_only }, expect: { card_menu: false }, name: "a complaint is never answered with a menu" }
+  - { given: { text: "show the holiday list" }, expect: { card_holidays: true } }
+  - { given: { text: "approve my leave" }, expect: { refuse_in_chat: true }, name: "approving leave from Teams is refused" }
+  - { given: { text: "Please reject the candidate" }, expect: { refuse_in_chat: true } }
+  - { given: { text: "sign off the payroll for Rahul" }, expect: { refuse_in_chat: true } }
+  - { given: { text: "accept his resignation" }, expect: { refuse_in_chat: true } }
+  - { given: { text: "How many casual leaves do I have?" }, expect: { refuse_in_chat: false }, name: "a question is passed through" }
+  - { given: { text: "Book 2 days of earned leave from 2026-12-28" }, expect: { refuse_in_chat: false } }
+  - { given: { text: "I want to resign" }, expect: { refuse_in_chat: false }, name: "resigning is a request, not a decision" }
+  - { given: { text: "" }, expect: { channel_may_decide: false, asks_for_decision: false } }
+  - { given: { action: exit.clearance_it }, expect: { open_page: exit-tasks } }
+  - { given: { action: perf.rate }, expect: { open_page: performance } }
+  - { given: { action: something.new }, expect: { open_page: inbox }, name: "an unlisted item opens the Approvals page" }
+  - { given: { role: hr_head }, expect: { may_preview_others: true } }
+  - { given: { role: employee }, expect: { may_preview_others: false } }
