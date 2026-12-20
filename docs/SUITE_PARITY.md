@@ -12,7 +12,7 @@ seen, the row rests on the product pages. "Ours" is judged from our module list.
 | Core HR | employee profiles, org management, no-code workflows, documents | People, org chart, import, approval chains, state rules, approvals by kind, several at once or from a sheet, stand-ins while away | home page with app launcher, global search, company calendar, document requests |
 | Time and attendance | check-in, shifts, rosters, overtime, timesheets, regularisation | My time and Leave pages | shift change, rosters, timesheets |
 | Payroll | pay runs, payslips, tax declarations, cost dashboard | pay run, payslips, pay history and parts, month-by-month sheet, tax choice (illustrative) | cost dashboard (loans, bonuses, arrears and tax proofs are built) |
-| Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips, advances | reading bills, hotel, fellow travellers |
+| Travel and expense | trip requests, claims, policy checks, budgets | claims, receipts, limits, trips to several cities, hotel nights, fellow travellers, advances | reading bills, booking |
 | Compensation | salary review, budget, modelling, pay equity, total rewards | yearly pay review with budget, moving budget between managers, place in the pay range before and after | variable pay, pay equity, total rewards |
 | Performance | goals, reviews, feedback, calibration | yes, with one-to-ones | choosing who gives feedback (goal progress and handing work down are built) |
 | Talent | skills, development plans, succession | career, skills, learning suggestions, development goals, succession plans, talent grid placed by managers, never by AI; second (dotted-line) managers | nothing large |
@@ -83,7 +83,7 @@ Seen: claiming for a trip and asking for one; payroll's employee start and the i
 | Flow | What it does | Ours |
 |---|---|---|
 | Claim | Link a trip, add expenses by hand or from a photo of a bill, set-rate day allowance, draft, send | Built, except reading the bill from a photo and drafts |
-| Trip | Purpose, dates, class, hotel, fellow travellers, preferences, advance | Built: purpose, dates, class, estimate, advance. No hotel, fellow travellers or preferences |
+| Trip | Purpose, dates, class, hotel, fellow travellers, preferences, advance | Built: purpose, cities, dates, class, hotel nights, fellow travellers, estimate, advance. No preferences or booking |
 | My pay | Salary parts, hide amounts, flexible parts, tax declaration, payslips | Built, except flexible parts and proofs |
 | Pay run | Choose people, check inputs (joiners, attendance, earnings, deductions), verify, approve, release | Built: worked out, sent to Finance, signed, payslips. No loans or arrears yet |
 | Pay review | Plans with dates and budgets, a guideline range, managers' budgets used and left, comparison with peers | Built: guideline, budget, two approvals. No variable pay, incentives or peer charts |

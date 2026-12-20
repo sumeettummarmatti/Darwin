@@ -109,6 +109,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   this month against the last signed one, download of the salary list).
   Not built: flexible pay parts, pay groups, leaving one person out of a run, uploading a sheet of extra payments.
 - **Dates in tests**: a full check failed on a Sunday because a test used tomorrow's date. Run checks with that in mind.
+- **Travel demo**: it stops at its Employee/Manager choice; the buttons do not respond in Chrome, even after a reload. Built from its first screen and
+  the gaps list: several cities, hotel nights, fellow travellers (travel v2, travel_request v2). Try the demo again later.
 - **Languages**: `languages.ts` and one JSON file per language; wrap words in `t("…")` and add them to every file. Rules, questions to
   approvers and the history stay in English on purpose. The Hindi and Tamil need reading by a native speaker.
 - **Second managers** (`second_managers.v1.yaml`, `_second_manager_service.py`): see days away, offered first for feedback, approve nothing.
