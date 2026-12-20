@@ -22,7 +22,6 @@ from core.db import dumps, loads
 from core.types import Principal, ProposedAction
 
 CLAIM, TRIP = "expense_claim", "travel_request"
-MAX_LINES = 30
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS expense_claims (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, person_id TEXT NOT NULL,
        title TEXT NOT NULL, trip_id TEXT, lines TEXT NOT NULL, amount REAL NOT NULL, advance REAL NOT NULL, run_id TEXT, created_at TEXT NOT NULL)""",
@@ -234,8 +233,9 @@ def send_claim(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, 
     if not title:
         raise ExpenseError("Say what the claim is for.", 422)
     asked = body.get("lines") or []
-    if not asked or len(asked) > MAX_LINES:
-        raise ExpenseError(f"A claim has between 1 and {MAX_LINES} expenses.", 422)
+    most = _pack(k).tables["limits"]["most_lines"]
+    if not asked or len(asked) > most:
+        raise ExpenseError(f"A claim has between 1 and {most} expenses.", 422)
     with _lock:
         _ready(k)
         row = k.store.one("SELECT * FROM expense_claims WHERE idem_key=?", (f"{person_id}:{key}",))

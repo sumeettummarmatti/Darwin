@@ -17,7 +17,7 @@ from core import org
 from core.types import ProposedAction
 
 OPEN = ("booked", "waiting", "waiting_hr")
-MAX_SPAN_DAYS, TEAM_DAYS = 120, 21
+TEAM_DAYS = 21
 _lock = threading.Lock()
 
 
@@ -106,8 +106,9 @@ def check(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         raise LeaveError("Choose the first and the last day.", 422) from None
     if end < start:
         raise LeaveError("The last day is before the first day.", 422)
-    if (end - start).days > MAX_SPAN_DAYS:
-        raise LeaveError("Ask HR about leave longer than four months.", 422)
+    longest = _pack(k, "leave_page").tables["limits"]["longest_days"]
+    if (end - start).days > longest:
+        raise LeaveError(f"Ask HR about leave longer than {longest} days.", 422)
     off = holidays_off(k, person_id)
     span = [start + timedelta(days=n) for n in range((end - start).days + 1)]
     working = [d.isoformat() for d in span if is_working(k, d, off)]
