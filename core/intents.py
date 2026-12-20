@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any, Callable
 
 from core.audit import AuditEntry
+from core.db import loads
 
 if TYPE_CHECKING:
     from core.kernel import Kernel
@@ -60,6 +61,24 @@ def parse_leave(text: str, today: date) -> dict[str, Any]:
     if iso:
         start = date.fromisoformat(iso.group(0))
     return {"leave_type": leave_type, "days": days, "start_date": start.isoformat()}
+
+
+def _leave_receipt(kernel: "Kernel", person_id: str, slots: dict[str, Any]) -> tuple[bool, str]:
+    """Whether this leave is booked now, and the receipt number to book it under.
+
+    A repeated message finds the booking already there. Only a cancelled booking frees the day, and the next
+    one then gets the number the leave page would give it, so the two can never book the same day twice.
+    """
+    key = f"leave:{person_id}:{slots['leave_type']}:{slots['start_date']}:"
+    cancelled = {loads(r["payload"], {}).get("run_id") for r in kernel.store.query(
+        "SELECT payload FROM lifecycle_events WHERE person_id=? AND event='leave.cancelled'", (person_id,))}
+    booked = {r["idem_key"][len(key):]: r["run_id"] for r in kernel.store.query(
+        "SELECT idem_key, run_id FROM outbox WHERE substr(idem_key, 1, ?)=? AND status='done'", (len(key), key))}
+    whole_days = {name: run_id for name, run_id in booked.items() if name.split("-")[0] == "v1"}
+    if any(run_id not in cancelled for run_id in whole_days.values()):
+        return True, ""
+    again = max([int(name.partition("-again")[2] or 0) + 1 for name in whole_days], default=0)
+    return False, f"v1-again{again}" if again else "v1"
 
 
 def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> dict[str, Any]:
@@ -123,15 +142,14 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
 
     if intent == "leave.apply":
         slots = parse_leave(text, date.fromisoformat(kernel.clock.today()))
-        key = f"leave:{person_id}:{slots['leave_type']}:{slots['start_date']}:v1"   # the workflow's own receipt number
-        already = kernel.store.one("SELECT 1 AS x FROM outbox WHERE idem_key=? AND status='done'", (key,))
+        already, receipt = _leave_receipt(kernel, person_id, slots)
         if already:
             left = (subject.get("attrs", {}).get("leave_balance") or {}).get(slots["leave_type"])
             left_text = f" You have {left:g} {slots['leave_type']} days left." if isinstance(left, (int, float)) else ""
             return {**base, "reply": f"You already have {slots['leave_type']} leave booked from {slots['start_date']}, "
                                      f"so nothing new was booked.{left_text}"}
         run_id = kernel.orchestrator.start("leave", subject_id=person_id, principal=user, channel=channel,
-                                           inputs={"person_id": person_id, **slots})
+                                           inputs={"person_id": person_id, **slots, "receipt": receipt})
         run = kernel.orchestrator.run(run_id)
         steps = kernel.orchestrator.steps(run_id)
         evaluation = (steps["evaluate"]["outputs"] or {})

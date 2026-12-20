@@ -110,3 +110,21 @@ def test_the_rules_shown_for_a_leave_type_match_what_the_policy_does(kernel):
     assert shown["casual"]["Can I take it today?"].startswith("Your manager") and shown["sick"]["Can I take it today?"].startswith("Yes")
     assert "3 days or more" in shown["sick"]["Do I need a certificate?"] and shown["casual"]["Do I need a certificate?"] == "No."
     assert shown["casual"]["What happens at the end of the year?"].startswith("Nothing")
+
+
+def test_chat_books_a_cancelled_day_again_but_never_twice(kernel):
+    from core.intents import handle
+    before, ask = _left(kernel), f"I need casual leave on {_monday(kernel)}"
+    first = handle(kernel, "USR-3310", ask)
+    assert first["run_id"] and _left(kernel) == before - 1
+    assert "already have" in handle(kernel, "USR-3310", ask)["reply"] and _left(kernel) == before - 1
+
+    svc.cancel(kernel, _user(kernel), first["run_id"])
+    assert _left(kernel) == before
+    second = handle(kernel, "USR-3310", ask)
+    assert second["reply"].startswith("Done") and _left(kernel) == before - 1
+    assert "already have" in handle(kernel, "USR-3310", ask)["reply"] and _left(kernel) == before - 1
+
+    svc.cancel(kernel, _user(kernel), second["run_id"])
+    _ask(kernel, _monday(kernel))                        # the page and chat share the booking numbers
+    assert "already have" in handle(kernel, "USR-3310", ask)["reply"] and _left(kernel) == before - 1
