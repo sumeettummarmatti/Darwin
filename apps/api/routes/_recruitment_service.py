@@ -519,6 +519,7 @@ def staff_act(k: Any, user: dict[str, Any], item_id: str, body: dict[str, Any]) 
         if not check.ok:
             raise RecruitmentError(f"{check.error} ({check.pack_ref} {check.error_rule}).", 422)
         values |= offer_words(values["offer_ctc_inr"], values["start_date"])
+        values |= {f"{edge}_text": rupees(check.outputs[edge]) for edge in ("band_min", "band_max")}
         decision = "submit"
     elif task == "publish_job_post":
         values = {"title": str(values.get("title") or "").strip(), "body": str(values.get("body") or "").strip()}

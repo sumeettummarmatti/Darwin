@@ -422,7 +422,7 @@ def _helpdesk_in_time(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dic
 def _thanks_rows(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
     together._ready(k)
     seen = {p["person_id"]: p for p in people(k, user, spec["filters"])}
-    return [{**seen[r["to_person"]], "on": r["at"][:10]} for r in k.store.query("SELECT to_person, at FROM feed_posts WHERE kind='thanks' AND removed=0 ORDER BY at DESC") if r["to_person"] in seen]
+    return [seen[r["to_person"]] for r in k.store.query("SELECT to_person FROM feed_posts WHERE kind='thanks' AND removed=0 ORDER BY at DESC") if r["to_person"] in seen]
 
 
 def _thanks(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
@@ -573,7 +573,8 @@ def _drill_helpdesk(k, user, spec, group):
 
 
 def _drill_thanks(k, user, spec, group):
-    return PERSON_COLUMNS + [["on", "Thanked on"]], [{**_person_cells(t), "on": t["on"]} for t in _thanks_rows(k, user, spec) if _in_group(spec, t, group)]
+    # A list of who was thanked could be used to judge people, so this report stops at the group.
+    raise ReportError("Thanks are counted by group only. Who was thanked stays in the company feed.", 403)
 
 
 DRILLS = {"headcount": _drill_headcount, "movements": _drill_movements, "attrition": _drill_attrition, "leave_usage": _drill_leave,

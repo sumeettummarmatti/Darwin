@@ -13,6 +13,8 @@ inputs:
   total_pay: { type: number }
   moved: { type: number, default: 0 }        # budget the HR Head moved to or from this manager
   total_raise: { type: number }
+  raise_text: { type: string }               # the same amount with Indian commas, for the approver
+  from_text: { type: string }                # the date in words
   outside: { type: string, default: "" }
   from_date: { type: date }
 metrics:
@@ -31,7 +33,7 @@ steps:
     reserved: true
     action: comp.budget_approve
     needs: [budget]
-    question: "Approve {{inputs.manager}}'s pay review: ₹{{inputs.total_raise}} a month more across {{inputs.people}} people, from {{inputs.from_date}}? {{inputs.outside}}"
+    question: "Approve {{inputs.manager}}'s pay review: ₹{{inputs.raise_text}} a month more across {{inputs.people}} people, from {{inputs.from_text}}? {{inputs.outside}}"
     packet_from: [budget]
 
   - id: record

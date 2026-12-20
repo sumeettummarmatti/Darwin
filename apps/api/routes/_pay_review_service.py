@@ -8,8 +8,10 @@
 from __future__ import annotations
 
 import threading
+from datetime import date
 from typing import Any
 
+from apps.api.routes._money import rupees
 from apps.api.routes._kernel_record import record_own
 from apps.api.routes import _payroll_service as payroll
 from apps.api.routes._quiet_rules import evaluate_quietly
@@ -162,9 +164,11 @@ def send(k: Any, user: dict[str, Any], raises: list[dict[str, Any]]) -> dict[str
             conn.execute("INSERT INTO pay_reviews VALUES (?,?,?,?,?,?,?,?)",
                          (review_id, now["cycle"]["id"], person_id, dumps(lines), now["total_pay"], extra, None, k.clock.now_iso()))
         try:
+            starts = date.fromisoformat(now["cycle"]["from"])
             run_id = k.orchestrator.start(WORKFLOW, subject_id=None, principal=k.principal(user["id"]), inputs={
                 "review_id": review_id, "manager": user["name"], "people": len(lines), "total_pay": now["total_pay"], "total_raise": extra, "moved": now["moved"],
-                "outside": f"{len(outside)} outside the guideline, with reasons." if outside else "", "from_date": now["cycle"]["from"]})
+                "outside": f"{len(outside)} outside the guideline, with reasons." if outside else "", "from_date": now["cycle"]["from"],
+                "raise_text": rupees(extra), "from_text": f"{starts.day} {starts:%B %Y}"})
         except Exception:
             with k.store.tx() as conn:                 # nothing was sent, so the manager can send it again
                 conn.execute("DELETE FROM pay_reviews WHERE id=?", (review_id,))

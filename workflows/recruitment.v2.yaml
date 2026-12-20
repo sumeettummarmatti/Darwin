@@ -235,7 +235,7 @@ steps:
     action: hire.offer_approve
     when: "get(facts, 'shortlisted') == True"
     needs: [check_offer]
-    question: "Approve an offer of ₹{{get(steps.draft_offer, 'pay_text', int(get(steps.draft_offer, 'offer_ctc_inr', 0)))}} a year to {{subject.display_name}} ({{inputs.grade}}, band ₹{{steps.check_offer.band_min}}–₹{{steps.check_offer.band_max}}){{' — outside the band. Exception note: ' + get(steps.draft_offer, 'band_exception_note', '') if steps.check_offer.needs_band_exception else ', inside the band'}}?"
+    question: "Approve an offer of ₹{{get(steps.draft_offer, 'pay_text', int(get(steps.draft_offer, 'offer_ctc_inr', 0)))}} a year to {{subject.display_name}} ({{inputs.grade}}, band ₹{{get(steps.draft_offer, 'band_min_text', steps.check_offer.band_min)}} to ₹{{get(steps.draft_offer, 'band_max_text', steps.check_offer.band_max)}}){{' — outside the band. Exception note: ' + get(steps.draft_offer, 'band_exception_note', '') if steps.check_offer.needs_band_exception else ', inside the band'}}?"
     packet_from: [check_offer]
 
   - id: extend_offer

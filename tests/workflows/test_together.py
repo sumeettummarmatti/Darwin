@@ -86,7 +86,8 @@ def test_nothing_that_rates_or_pays_people_reads_the_feed():
     readers = {f.name for f in files if "feed_posts" in f.read_text()}
     # The second one only hands a person their own posts when they ask what is held about them.
     # The third counts thanks received, for badges and points on the Awards page.
-    assert readers == {"_together_service.py", "_own_records.py", "_awards_service.py"}
+    # The fourth counts thanks by department for the Recognition dashboard, and never says who was thanked.
+    assert readers == {"_together_service.py", "_own_records.py", "_awards_service.py", "_reports_service.py"}
 
 
 def _group(kernel, by=RAHUL, name="Book swap"):

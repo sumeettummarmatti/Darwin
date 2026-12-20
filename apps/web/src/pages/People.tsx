@@ -144,7 +144,7 @@ function Profile({ id }: { id: string }) {
           <div className="k">Department</div><div>{j.department || "—"}</div>
           <div className="k">Office</div><div>{j.branch ? `${j.branch}, ${j.state}` : "—"}</div>
           <div className="k">Employer</div><div>{j.entity || "—"}</div>
-          <div className="k">Joined</div><div>{j.date_of_joining || "—"}</div>
+          <div className="k">Joined</div><div>{j.date_of_joining ? new Date(`${j.date_of_joining}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—"}</div>
           <div className="k">Work email</div><div>{j.work_email || "—"}</div>
           <div className="k">Manager</div><div><Person p={p.manager} /></div>
           {(p.second_managers.length > 0 || p.may_set_second) && <><div className="k">Second managers</div><SecondManagers p={p} reload={load} /></>}
