@@ -116,7 +116,7 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   talent review, succession and skills topics.
 - **Journeys demo**, employee side walked to starting a journey. Built from it: card gallery, common questions, progress bar, four more journeys (journeys v2).
   Not built: reference files on a journey, writing your own journey. Manager side not seen.
-- **Succession** in the talent demo lets HR compare candidates side by side; ours does not yet.
+- **Succession** now sets the people named side by side (facts only, no score or ranking), from the talent demo.
 - **Languages**: `languages.ts` and one JSON file per language; wrap words in `t("…")` and add them to every file. Rules, questions to
   approvers and the history stay in English on purpose. The Hindi and Tamil need reading by a native speaker.
 - **Second managers** (`second_managers.v1.yaml`, `_second_manager_service.py`): see days away, offered first for feedback, approve nothing.
