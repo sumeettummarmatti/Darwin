@@ -6,7 +6,7 @@ from core import org
 from tests.conftest import settle
 
 
-@pytest.mark.parametrize("state, eligible, pf, days", [("Dubai", True, 0, 14), ("Haryana", False, 1800, 3)])
+@pytest.mark.parametrize("state, eligible, pf, days", [("Dubai", True, 0, 14), ("Haryana", False, 1800, 2)])
 def test_the_exit_settlement_follows_the_employees_state(kernel, state, eligible, pf, days):
     person = next(p for p in (kernel.sor.person(r["id"]) for r in kernel.store.query(
         "SELECT id FROM people WHERE kind='employee' ORDER BY id"))

@@ -164,8 +164,8 @@ def test_clock_advance_gives_amber_then_breach(kernel):
     case = _voluntary(kernel, last_day_in=0)
     status = lambda: svc.case_view(kernel, svc._case_row(kernel, case["id"]))["fnf_status"]   # noqa: E731
     assert status() == "not_started"
-    kernel.clock.advance(86400)
-    assert status() == "on_time"
+    kernel.clock.advance(86400)                         # dues are owed within two days, so the day after is already amber
+    assert status() == "amber"
     kernel.clock.advance(86400)
     assert status() == "amber"
     kernel.clock.advance(2 * 86400)
@@ -211,7 +211,7 @@ def test_dashboard_numbers_match_the_seed(kernel):
     dash = svc.dashboard(kernel)
     # 7 open: the exit_v2 seed's 6, plus the Haryana resignation seeded by tools/seed_modules/state_rules.py.
     assert dash["cards"] == {"open_exits": 7, "fnf_signed": 3, "fnf_on_time_pct": 67, "avg_days_to_fnf": 2.7,
-                             "breached": 2, "amber": 1}
+                             "breached": 2, "amber": 2}
     reasons = {r["reason"]: r["count"] for r in dash["delay_reasons"]}
     assert reasons == {"laptop_not_returned": 1, "absconding": 1, "employee_unreachable": 1, "pending_dues": 0, "other": 0}
     rows = {r["id"]: r for r in dash["rows"]}

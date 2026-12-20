@@ -83,17 +83,17 @@ def _plus(day, n):
 def test_rules_follow_the_branch_state(k):
     assert org.state_of(k, "EMP-3310") == "Karnataka"
     karnataka = svc.rules_for_state(k, "Karnataka")
-    assert karnataka["fnf_days"] == 3 and karnataka["casual_leave_days"] == 12 and karnataka["pf_applies"] is True
+    assert karnataka["fnf_days"] == 2 and karnataka["casual_leave_days"] == 12 and karnataka["pf_applies"] is True
     dubai = svc.rules_for_state(k, "Dubai")
     assert dubai["jurisdiction"] == "UAE" and dubai["pf_applies"] is False and dubai["gratuity_min_years"] == 1
     assert svc.fnf_rule_for(k, "EMP-3310", k.clock.today())["state"] == "Karnataka"
-    assert svc.rules_for_state(k, None)["fnf_days"] == 3                     # unknown: the national default
+    assert svc.rules_for_state(k, None)["fnf_days"] == 2                     # unknown: the national default
 
 
 def test_seeded_haryana_case_uses_haryana_rule(k):
     case = _case_of(k, HARYANA_CASE_PERSON)
-    assert case["fnf_rule"]["state"] == "Haryana" and case["fnf_rule"]["pack"] == "state_rules@v1"
-    assert case["fnf_due_on"] == _plus(case["last_working_day"], 3)
+    assert case["fnf_rule"]["state"] == "Haryana" and case["fnf_rule"]["pack"] == "state_rules@v2"
+    assert case["fnf_due_on"] == _plus(case["last_working_day"], 2)
 
 
 def test_leave_longer_than_the_state_entitlement_is_an_exception(k):
@@ -121,7 +121,7 @@ def test_a_value_less_generous_than_the_law_is_refused_with_its_clause(k, edits,
 
 
 def test_the_pack_itself_refuses_to_load_below_the_floor(k):
-    raw = yaml.safe_load(open(config.ROOT / "policies" / "state_rules.v1.yaml"))
+    raw = yaml.safe_load(open(config.ROOT / "policies" / "state_rules.v2.yaml"))
     raw["tables"]["earned_leave_days"]["Haryana"] = 12
     with pytest.raises(PackLoadError, match="SR-C1"):
         parse_pack(raw, "<test>")
@@ -131,26 +131,26 @@ def test_statutory_limits_and_back_dating_cannot_be_edited(k):
     with pytest.raises(svc.StateRulesError, match="statutory limit"):
         svc.check(k, {"Haryana": {"max_fnf_days": 30}})
     with pytest.raises(svc.StateRulesError, match="never earlier"):
-        svc.check(k, {"Haryana": {"fnf_days": 2}}, effective_from=_plus(k.clock.today(), -1))
+        svc.check(k, {"Haryana": {"fnf_days": 1}}, effective_from=_plus(k.clock.today(), -1))
 
 
 # ── a Haryana change moves a Haryana case ─────────────────────────────────────
 
 def test_haryana_change_moves_the_haryana_case_once_under_retries(k, own_policies):
     before = _case_of(k, HARYANA_CASE_PERSON)
-    checked = svc.check(k, {"Haryana": {"fnf_days": 5}})
+    checked = svc.check(k, {"Haryana": {"fnf_days": 1}})
     assert checked["ok"]
     moving = {c["case_id"]: c for c in checked["impact"]["exit_cases_moving"]}
-    assert moving[before["id"]]["new_due"] == _plus(before["last_working_day"], 5)
+    assert moving[before["id"]]["new_due"] == _plus(before["last_working_day"], 1)
 
-    results = [svc.activate(k, HR_HEAD, {"Haryana": {"fnf_days": 5}}) for _ in range(5)]
+    results = [svc.activate(k, HR_HEAD, {"Haryana": {"fnf_days": 1}}) for _ in range(5)]
     assert [r["ok"] for r in results] == [True, False, False, False, False]          # then "nothing changed"
-    assert len(list((own_policies / "policies").glob("state_rules.v*.yaml"))) == 2
+    assert len(list((own_policies / "policies").glob("state_rules.v*.yaml"))) == 3
 
     after = _case_of(k, HARYANA_CASE_PERSON)
-    assert after["fnf_due_on"] == _plus(before["last_working_day"], 5) and after["fnf_rule"]["pack"] == "state_rules@v2"
+    assert after["fnf_due_on"] == _plus(before["last_working_day"], 1) and after["fnf_rule"]["pack"] == "state_rules@v3"
     karnataka_case = next(c for c in exits.list_cases(k) if (c.get("fnf_rule") or {}).get("state") == "Karnataka")
-    assert karnataka_case["fnf_rule"]["days"] == 3                                    # other states untouched
+    assert karnataka_case["fnf_rule"]["days"] == 2                                    # other states untouched
     assert k.store.one("SELECT * FROM audit WHERE action='state_rules.make_live'") is not None
 
 
@@ -184,7 +184,7 @@ def test_a_case_whose_clock_is_running_keeps_its_pinned_version(k, own_policies)
     try:
         due_before = _case_of(k, "EMP-5025")["fnf_due_on"]
         version_before = _case_of(k, "EMP-5025")["fnf_rule"]["pack"]
-        result = svc.activate(k, HR_HEAD, {"Haryana": {"fnf_days": 2}})
+        result = svc.activate(k, HR_HEAD, {"Haryana": {"fnf_days": 0}})
         assert result["ok"]
         assert any(c["case_id"] == pinned["id"] for c in result["impact"]["exit_cases_pinned"])
         after = _case_of(k, "EMP-5025")

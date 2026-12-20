@@ -1,0 +1,148 @@
+# v2: final dues within two days. The Code on Wages 2019 s.17(2), in force since 21 November 2025, gives two working days in every
+# Indian state; v1 allowed up to seven.
+# State and entity rules (Round 2, module state_rules). TBO: "configuration scores more than
+# hard-coding: state rules for F&F, PF, gratuity, leave".
+#
+# One row per state where Voyagent has a branch, plus Dubai for the UAE entity, where Indian statutes
+# do not apply. An employee's state is their branch's state (core/org.py state_of). An unknown state
+# falls back to the `default` column, which is today's national behaviour.
+#
+# Who reads this:
+#   * exit v2: the F&F due date is the last working day + this state's fnf_days. A case uses the version
+#     in force on its last working day, so once the F&F clock is running the target is pinned; HR makes
+#     a new version live from today onward and can never back-date one.
+#   * leave v2: a request longer than a year's entitlement of that leave type in the employee's state is
+#     a policy exception for the HR Head, never auto-booked.
+#
+# Company values (the first six tables) are edited on the State rules screen. The statutory limits
+# (the floor_/max_ tables) are not editable there: every company value is checked against them by the
+# guards below, so a value less generous than the law fails this pack's tests and is never loaded.
+#
+# SYNTHETIC: the numbers are plausible for a demo, not legal advice. Counsel to confirm each clause.
+pack: state_rules
+version: 2
+effective_from: 2026-12-01
+owner: hr_head
+description: Leave entitlement, PF, gratuity and the F&F timeline per state (and the UAE entity), checked against statutory limits.
+
+defaults:
+  state: null
+  leave_type: null
+
+tables:
+  # Who may change these on the State rules screen.
+  editors: { roles: [hr_head, hr_business_partner] }
+  # The company values, one column per state. Editable.
+  earned_leave_days: { Haryana: 18, Karnataka: 18, Maharashtra: 21, Telangana: 15, Delhi: 15, Dubai: 30, default: 15 }
+  casual_leave_days: { Haryana: 7, Karnataka: 12, Maharashtra: 8, Telangana: 12, Delhi: 7, Dubai: 0, default: 7 }
+  sick_leave_days:   { Haryana: 7, Karnataka: 12, Maharashtra: 8, Telangana: 12, Delhi: 7, Dubai: 15, default: 7 }
+  pf_applies:        { Haryana: true, Karnataka: true, Maharashtra: true, Telangana: true, Delhi: true, Dubai: false, default: true }
+  gratuity_min_years: { Haryana: 5, Karnataka: 5, Maharashtra: 5, Telangana: 5, Delhi: 5, Dubai: 1, default: 5 }
+  fnf_days:          { Haryana: 2, Karnataka: 2, Maharashtra: 2, Telangana: 2, Delhi: 2, Dubai: 14, default: 2 }
+
+  # Which body of law applies. Not editable.
+  jurisdiction: { Haryana: India, Karnataka: India, Maharashtra: India, Telangana: India, Delhi: India, Dubai: UAE, default: India }
+  # Statutory limits. Not editable on the screen; see clauses.
+  floor_earned_leave_days: { Haryana: 15, Karnataka: 18, Maharashtra: 18, Telangana: 15, Delhi: 15, Dubai: 30, default: 12 }
+  floor_sick_leave_days:   { Karnataka: 12, Telangana: 12, Dubai: 15, default: 0 }
+  max_gratuity_years: { India: 5, UAE: 1 }
+  max_fnf_days:       { Haryana: 2, Karnataka: 2, Maharashtra: 2, Telangana: 2, Delhi: 2, Dubai: 14, default: 2 }
+
+clauses:
+  - id: SR-C1
+    title: Earned leave floor (state Shops and Establishments Acts)
+    text: "Each state's Shops and Establishments Act sets the fewest days of paid earned leave a year. The company may give more, never fewer."
+  - id: SR-C2
+    title: Sick leave floor (state Shops and Establishments Acts)
+    text: "Karnataka and Telangana set a minimum of 12 days of sick or casual leave; the UAE Labour Law 15 days of full-pay sick leave."
+  - id: SR-C3
+    title: Gratuity after five years (Payment of Gratuity Act 1972, s.4(1))
+    text: "Gratuity is payable after at most five years of continuous service. The company may pay it sooner, never later. UAE: end-of-service gratuity after one year."
+  - id: SR-C4
+    title: Provident Fund (EPF Act 1952, s.1(3))
+    text: "PF applies to every Indian establishment with twenty or more employees. It cannot be switched off for an Indian state."
+  - id: SR-C5
+    title: Dues on separation (Code on Wages 2019, s.17(2); UAE Labour Law)
+    text: "Final dues are paid within two working days of leaving in India, and 14 days in the UAE. Days here are calendar days, so the date is never later than the law allows. The company may pay sooner, never later."
+
+derive:
+  - id: SR-001
+    name: state_known
+    expr: "state != None and in_table('jurisdiction', state)"
+  - id: SR-002
+    name: jurisdiction
+    expr: "lookup('jurisdiction', state)"
+  - id: SR-003
+    name: earned_leave_days
+    expr: "lookup('earned_leave_days', state)"
+  - id: SR-004
+    name: casual_leave_days
+    expr: "lookup('casual_leave_days', state)"
+  - id: SR-005
+    name: sick_leave_days
+    expr: "lookup('sick_leave_days', state)"
+  - id: SR-006
+    name: pf_applies
+    expr: "lookup('pf_applies', state)"
+  - id: SR-007
+    name: gratuity_min_years
+    expr: "lookup('gratuity_min_years', state)"
+  - id: SR-008
+    name: fnf_days
+    expr: "lookup('fnf_days', state)"
+  # A year's entitlement of the leave type asked about (leave v2 reads it).
+  - id: SR-009
+    name: yearly_entitlement
+    when: "leave_type != None"
+    expr: >-
+      earned_leave_days if leave_type == 'earned' else
+      casual_leave_days if leave_type == 'casual' else
+      sick_leave_days if leave_type == 'sick' else None
+
+guards:
+  - id: SR-G1
+    assert: "earned_leave_days >= lookup('floor_earned_leave_days', state)"
+    error: "earned leave is below the state's statutory floor (clause SR-C1)"
+  - id: SR-G2
+    assert: "sick_leave_days >= lookup('floor_sick_leave_days', state)"
+    error: "sick leave is below the statutory floor (clause SR-C2)"
+  - id: SR-G3
+    assert: "gratuity_min_years >= 0 and gratuity_min_years <= lookup('max_gratuity_years', jurisdiction)"
+    error: "gratuity must be payable after at most five years of service in India, one in the UAE (clause SR-C3)"
+  - id: SR-G4
+    when: "jurisdiction == 'India'"
+    assert: "pf_applies == True"
+    error: "PF cannot be switched off for an Indian state (clause SR-C4)"
+  - id: SR-G5
+    assert: "fnf_days >= 0 and fnf_days <= lookup('max_fnf_days', state)"
+    error: "the F&F timeline is later than the statutory limit for dues on separation (clause SR-C5)"
+
+# Value-agnostic on purpose: every state must stay within the law, whatever HR sets on the screen.
+tests:
+  - name: "Haryana is within the statutory limits"
+    given: { state: Haryana }
+    expect: { state_known: true, jurisdiction: India }
+  - name: "Karnataka is within the statutory limits"
+    given: { state: Karnataka }
+    expect: { state_known: true, jurisdiction: India }
+  - name: "Maharashtra is within the statutory limits"
+    given: { state: Maharashtra }
+    expect: { state_known: true, jurisdiction: India }
+  - name: "Telangana is within the statutory limits"
+    given: { state: Telangana }
+    expect: { state_known: true, jurisdiction: India }
+  - name: "Delhi is within the statutory limits"
+    given: { state: Delhi }
+    expect: { state_known: true, jurisdiction: India }
+  - name: "Dubai follows UAE law, not Indian statutes"
+    given: { state: Dubai }
+    expect: { state_known: true, jurisdiction: UAE }
+  - name: "an unknown state uses the national defaults"
+    given: { state: Goa }
+    expect: { state_known: false, jurisdiction: India, fnf_days: 2, earned_leave_days: 15, gratuity_min_years: 5, pf_applies: true }
+  - name: "no state at all uses the national defaults"
+    given: {}
+    expect: { state_known: false, fnf_days: 2 }
+  - name: "a year's entitlement is read for the leave type asked about"
+    given: { state: Goa, leave_type: casual }
+    expect: { yearly_entitlement: 7 }
