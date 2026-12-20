@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from core import org
-from tools.seed import BASIC, FIRST, LAST, _pii
+from tools.seed import BASIC, FIRST, LAST, _pii, paid
 
 ACTOR = "system:seed"
 COMPANY = ("CMP-VOY", "Voyagent Group")
@@ -118,7 +118,7 @@ def seed(kernel: Any) -> dict[str, Any]:
         attrs = {
             "status": "active", "grade": grade, "role_family": family, "role_title": title, "org_unit": code,
             "employment_type": "permanent", "date_of_joining": doj.isoformat(), "start_date": doj.isoformat(),
-            "basic_monthly": PAY[grade], "contract_notice_days": None,
+            "basic_monthly": paid(pid, grade, PAY) if not user_id else PAY[grade], "contract_notice_days": None,
             "leave_balance": leave,
             "email": f"{local}@tbo-synthetic.example", "email_local": local,
             "hrbp_id": "USR-101" if code in ("ENG", "PRODUCT", "DATA") else "USR-108",

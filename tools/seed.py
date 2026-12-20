@@ -27,6 +27,13 @@ UNITS = {"ENG": ("engineering", "IN-KA"), "DATA": ("data", "IN-HR"), "PRODUCT": 
 TITLES = {"engineering": "Software Engineer", "data": "Data Analyst", "product": "Product Manager",
           "finance": "Finance Associate", "sales": "Account Manager", "operations": "Operations Associate"}
 BASIC = {"L1": 28000, "L2": 36000, "L3": 52000, "L4": 78000, "L5": 92000, "L6": 140000, "L7": 210000}
+CAST = {"EMP-2101", "EMP-2207", "EMP-3310", "EMP-4821"}          # the people the demo script quotes figures for
+
+
+def paid(person_id: str, grade: str, table: dict[str, int] = BASIC) -> int:
+    """Made-up pay for a grade. People sit at different places in the range, the same place on every run."""
+    place = 1.0 if person_id in CAST else (1.0, 0.86, 1.08, 0.94, 1.14)[int(person_id.split("-")[1]) % 5]
+    return round(table[grade] * place / 500) * 500
 
 
 def _pii(pan_digits: str, letter: str, n: int) -> dict[str, str]:
@@ -66,7 +73,7 @@ def _seed(kernel: "Kernel", *, joiners: int, leavers: int, with_modules: bool) -
         attrs = {
             "status": status, "grade": grade, "role_family": family, "role_title": TITLES[family], "location": location,
             "org_unit": unit, "employment_type": "permanent", "date_of_joining": doj.isoformat(),
-            "basic_monthly": BASIC[grade], "contract_notice_days": None,
+            "basic_monthly": paid(pid, grade), "contract_notice_days": None,
             "leave_balance": {"earned": float(rng.randint(4, 30)), "casual": float(rng.randint(1, 8)), "sick": float(rng.randint(3, 10))},
             "email": f"{local}@tbo-synthetic.example", "email_local": local, "manager_id": "EMP-2101", "manager_name": "Rohan Das",
             "buddy_id": "EMP-2207", "buddy_name": "Tanvi Kulkarni", "hrbp_id": "USR-101" if unit in ("ENG", "PRODUCT", "DATA") else "USR-108",
