@@ -9,6 +9,10 @@ the AI, "i want to leave the company" was taken as a leave request, and "my mana
 **Design:** rules first. If no rule matches, a small multilingual sentence model on our own server compares the message with example sentences kept in a
 policy file. Thresholds live in the policy file too. A guess never acts: it opens a card or asks "did you mean". A possible complaint is caught before any
 LLM and the person is offered the private route. YAML rules still make every decision.
+**Found on the way, fixed on the branch, still live until the next deploy:** a date the chat could not read was booked as tomorrow ("need leave on 24th"
+booked the 21st). `core/leave_text.py` now asks instead.
+**Measured so far (tuning set, not the held-out one):** `BAAI/bge-small-en-v1.5` (MIT, 67 MB, 2 ms) did best of four models; sure answers (score 0.78, gap
+0.02) are right 93% of the time; informal complaints noticed 96%. Data and scripts: scratchpad `nlu/`.
 **Steps:** 1 test set (tuning and held-out halves, synthetic), 2 choose the model by measurement and check its licence, 3 `core/` matcher and the
 `intents.handle` change in its own commit, 4 example pack with tests, 5 "did you mean" in the chat, 6 before and after numbers, 7 full check, server memory, deploy.
 
