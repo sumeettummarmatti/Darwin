@@ -4,7 +4,7 @@ What the platform will never let an agent do, how that is enforced, and how to c
 
 ## 1. Reserved decisions
 
-`policies/reserved_decisions.v8.yaml` (the highest version loads) lists every action only a named person may decide, with the approver roles and whether approvals are sequential. HR edits it in the console; a new version loads only if its tests pass, and it takes effect immediately with no deployment.
+`policies/reserved_decisions.v9.yaml` (the highest version loads) lists every action only a named person may decide, with the approver roles and whether approvals are sequential. HR edits it in the console; a new version loads only if its tests pass, and it takes effect immediately with no deployment.
 
 | Action | Approver(s) |
 |---|---|

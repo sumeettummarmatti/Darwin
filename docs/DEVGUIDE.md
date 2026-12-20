@@ -212,7 +212,7 @@ None of these needs an edit to a shared file:
    `apps/api/routes/modules.py` for the smallest example; `GET /api/modules` lists what loaded.
 2. **Screen:** add `apps/web/src/pages/<Module>.tsx` and one entry in `apps/web/src/modules.ts`
    (`id`, `label`, `icon`, optional `group` and `roles`). The menu and page switch pick it up.
-3. **Reserved decisions:** the Round 2 actions are already in `policies/reserved_decisions.v8.yaml`. Need a new one?
+3. **Reserved decisions:** the Round 2 actions are already in `policies/reserved_decisions.v9.yaml`. Need a new one?
    Ask the owner of that file rather than adding a v6 in parallel.
 4. **Engine:** if it seems to need `core/`, write it in `docs/CORE_REQUESTS.md` first.
 5. **Who is asking:** every `/api/*` route sits behind sign-in. Take the signed-in person with

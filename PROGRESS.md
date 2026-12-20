@@ -6,6 +6,11 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## 21 December, after midnight: three date bugs the full check exposed
+- **The demo data would not load from 22 December to 5 January.** Devil's Advocate called an earlier settlement out of date because the chat wording rules had a new version. `reserved_decisions.v9` lists the packs that only read wording; every other pack is still compared. `tests/workflows/test_dates.py` loads the data on six days around the finale.
+- **Times in a workflow were read as UTC.** Email stopped at 5 in the morning after the last day instead of 23:30. They are now office time.
+- **Some tests passed only on certain days.** Tests now run on a fixed day.
+
 ## 20 December, late night: bills from a picture
 - **Merged** the `ocr` branch by Tanisha Jayabalan: a picture of a bill fills the expense form. It is read on our own server with Tesseract.
 - **Corrected after review:** a tax rate was read as tax, a bill number as tax, and a subtotal as the total. Doubtful fields now stay empty.
