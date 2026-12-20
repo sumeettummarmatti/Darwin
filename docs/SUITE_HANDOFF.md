@@ -153,6 +153,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   Global Workforce (916,515). Role access seen to making a "user assignment" (a named group by unit, office and type that policies are tied to). Built: "Who can
   see what" (`access_view.py`, `Access.tsx`). **Not built: named groups of people that a policy or survey can be pointed at.** Audit Readiness and Global
   Workforce not seen. Known flaw: Pip can cover a bottom-right button on a short page.
+- **Job on a past day** (`_past_profile.py`, profile > History): undoes the recorded moves. Covers job, grade, department, office, company and manager; pay is not covered, and the
+  demo people have no moves yet, so seed one or two before showing it. The org chart already had people, department and position views.
+  Still missing from the audit tour: reports as of a date, changes set to start on a later date, emails listed in the audit page.
 - **Reports v3, dashboards v3:** hiring (stages, applicants) and pay (by month, by group, unpaid days). `only_for` in the pack keeps a report to fewer roles; pay is
   for HR head, HR operations and Finance. A small group's pay is hidden, and so is the total beside it. Helpdesk messages can carry a picture or PDF.
   Still missing: attendance and performance dashboards, payroll checklist, bills from a photo, named groups of people.
