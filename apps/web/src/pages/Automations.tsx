@@ -1,3 +1,4 @@
+import { Tabs } from "../components/Pretty";
 import { t as say } from "../languages";
 import { useState } from "react";
 import { ArrowDown, Plug, Plus, X } from "lucide-react";
@@ -26,7 +27,7 @@ export default function Automations() {
   const flip = async (a: any) => { try { await api.post(`/api/automations/${a.id}/switch`, { on: !a.on }); reload(); } catch (e: any) { toast(e.message); } };
   return <>
     <div className="page-head"><h1>{say("Automations")}</h1><p>When something happens, do the next thing without being asked. An automation never approves, rejects or rates anyone.</p></div>
-    <div className="row" style={{ marginBottom: 16 }}>{[["automations", "Automations"], ["systems", "Connected systems"]].map(([id, label]) => <button key={id} className={`btn small ${tab === id ? "primary" : ""}`} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
+    <Tabs tabs={[["automations", "Automations"], ["systems", "Connected systems"]]} at={tab} pick={setTab} />
     {tab === "systems" ? <Systems systems={data.systems} /> : form ? <Builder data={data} start={form} done={(made) => { setForm(null); if (made) { toast("It is on. It starts with the next event."); reload(); } }} /> : <div className="stack" style={{ gap: 16 }}>
       <div><button className="btn primary" onClick={() => setForm({ name: "", event: "", steps: [{ kind: "ticket", words: "", team: "hr_ops" }] })}><Plus size={15} aria-hidden /> New automation</button></div>
       {data.automations.map((a: any) => <section key={a.id} className="panel panel-pad stack"><div className="row"><div><h2 style={{ margin: 0 }}>{a.name}</h2><span className="small muted">Made by {a.by_name}</span></div><span className="spacer" /><span className={`tag ${a.on ? "ok" : ""}`}>{a.on ? "On" : "Off"}</span><button className="btn small" onClick={() => flip(a)}>{a.on ? "Turn off" : "Turn on"}</button></div>

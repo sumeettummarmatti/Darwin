@@ -1,3 +1,4 @@
+import { Tabs } from "../components/Pretty";
 import { t as say } from "../languages";
 import { useEffect, useState } from "react";
 import { Bot, CalendarCheck, Plus, Trash2 } from "lucide-react";
@@ -59,11 +60,7 @@ export default function Performance() {
         <p>{policy.cycle.name}. The AI only drafts a summary of written feedback. People approve goals, choose ratings and decide outcomes.</p>
       </div>
       <CycleWindows cycle={policy.cycle} today={data.today} />
-      <div className="row" style={{ margin: "12px 0" }}>
-        {tabs.map(([id, label]) => (
-          <button key={id} className={`btn small ${tab === id ? "primary" : ""}`} onClick={() => setTab(id)}>{label}</button>
-        ))}
-      </div>
+      <Tabs tabs={tabs} at={tab} pick={setTab} />
       {tab === "me" && <EmployeeView data={data} reload={reload} />}
       {tab === "goals" && <GoalPlan />}
       {tab === "feedback" && <Feedback />}

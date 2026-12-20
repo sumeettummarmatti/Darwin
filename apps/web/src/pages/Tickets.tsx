@@ -12,6 +12,7 @@ export default function Tickets() {
   const [data, reload, error] = usePoll<any>("/api/tickets", 5000);
   const [tab, setTab] = useState("mine");
   const [at, setAt] = useState<string | null>(null);
+  const [topic, setTopic] = useState("it");
   if (error) return <div className="refusal">{error}</div>;
   if (!data) return <div className="empty">Loading tickets…</div>;
   const tabs = [["mine", "My tickets"], ["new", "Ask for help"], ...(data.desk ? [["desk", `To answer (${data.numbers.open})`]] : [])];
@@ -21,7 +22,7 @@ export default function Tickets() {
       <div className="page-head"><h1>{say("Helpdesk")}</h1><p>Ask once, and it goes to the team that can fix it. For harassment, bullying or wrongdoing use Speak up, which is private.</p></div>
       <div className="tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => { setTab(id); setAt(null); }}>{label}</button>)}</div>
       {tab === "desk" && <p className="small muted">{n.late ? `${n.late} past the target. ` : "Nothing is past its target. "}{n.in_time != null && `${n.in_time}% answered in time. `}{n.score != null && `People gave ${n.score} out of 5.`}</p>}
-      {tab === "new" ? <Ask data={data} onSent={() => { setTab("mine"); reload(); }} /> : !list?.length ? <div className="empty">{tab === "desk" ? "Nothing to answer." : "No tickets yet."}</div> : (
+      {tab === "new" ? <Ask key={topic} first={topic} data={data} onSent={() => { setTab("mine"); reload(); }} /> : !list?.length ? tab === "desk" ? <div className="empty">Nothing to answer.</div> : <Topics data={data} pick={(id) => { setTopic(id); setTab("new"); }} /> : (
         <div className="split ticket-split"><div className="panel ticket-list">{list.map((t: any) => <button key={t.id} className={open?.id === t.id ? "active" : ""} onClick={() => setAt(t.id)}><b>{t.title}</b><span className="small muted">{t.id}{tab === "desk" && `, ${t.name}`}, {t.topic_label}</span>
           <span>{t.state === "closed" ? <span className="tag ok">Closed</span> : <span className="tag rule">Open</span>} {t.urgent && <span className="tag seal">Urgent</span>} {t.late && t.state !== "closed" && <span className="tag seal">Past its target</span>}</span></button>)}</div>
           {open && <Thread key={open.id + open.state} t={open} desk={tab === "desk"} reload={reload} />}</div>)}
@@ -43,9 +44,14 @@ function Thread({ t, desk, reload }: { t: any; desk: boolean; reload: () => void
   );
 }
 
-function Ask({ data, onSent }: { data: any; onSent: () => void }) {
+function Topics({ data, pick }: { data: any; pick: (topic: string) => void }) {
+  return <section><h2 style={{ margin: "0 0 12px" }}>What do you need help with?</h2><div className="journey-cards">{Object.entries(data.topics).map(([id, label]) =>
+    <button key={id} className="journey-card" onClick={() => pick(id)}><b>{label as string}</b><span>Usually answered within {data.targets[id]} hours</span></button>)}</div></section>;
+}
+
+function Ask({ data, first, onSent }: { data: any; first: string; onSent: () => void }) {
   const { go, toast } = useApp();
-  const [form, setForm] = useState<any>({ topic: "it", title: "", text: "", urgent: false });
+  const [form, setForm] = useState<any>({ topic: first, title: "", text: "", urgent: false });
   const [error, setError] = useState("");
   const [key] = useState(newKey);
   const send = async () => { try { await api.post("/api/tickets", { ...form, idempotency_key: key }); toast("Sent."); onSent(); } catch (e: any) { setError(e.message); } };

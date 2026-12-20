@@ -1,3 +1,4 @@
+import { Tabs } from "../components/Pretty";
 import { t as say } from "../languages";
 import { Pin, PinOff } from "lucide-react";
 import { useState } from "react";
@@ -20,8 +21,8 @@ export default function Stories() {
     <>
       <div className="page-head"><h1>{say("Stories")}</h1><p>What the reports say, in plain sentences. The figures are the ones you would see in Reports.</p></div>
       {!story ? <div className="empty">There is not enough data for a story yet.</div> : <>
-        <div className="row org-bar"><div className="seg" role="group" aria-label="Story">{tabs.map((t) => <button key={t.id} aria-pressed={t === story} className={`btn ${t === story ? "primary" : ""}`} onClick={() => setTab(t.id)}>{t.title}</button>)}</div>
-          <span className="spacer" /><button className="btn small ghost" onClick={() => go("reports")}>Open Reports</button></div>
+        <Tabs tabs={tabs.map((t) => [t.id, t.title])} at={story.id} pick={setTab} />
+        <div className="row" style={{ marginBottom: 12 }}><span className="spacer" /><button className="btn small ghost" onClick={() => go("reports")}>Open Reports</button></div>
         <div className="story-cards">{story.cards.map((c: any) => { const on = data.pins.includes(c.id); return (
           <section key={c.id} className="panel panel-pad"><div className="row"><h2>{c.question}</h2><span className="spacer" /><button className="btn small ghost" aria-label={`${on ? "Unpin" : "Pin"}: ${c.question}`} onClick={() => pin(c.id, !on)}>{on ? <PinOff size={15} /> : <Pin size={15} />} {on ? "Unpin" : "Pin"}</button></div>
             <p className="story-answer">{c.answer}</p><Bars bars={c.bars} unit={c.unit} /><p className="small muted">{c.note}</p></section>); })}</div></>}

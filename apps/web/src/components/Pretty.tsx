@@ -16,6 +16,11 @@ function Text({ s }: { s: string }) {
   return <span style={{ whiteSpace: "pre-wrap" }}>{s}</span>;
 }
 
+/** The one way a page switches between its parts. */
+export function Tabs({ tabs, at, pick }: { tabs: string[][]; at: string; pick: (id: any) => void }) {
+  return <div className="tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={at === id} className={at === id ? "active" : ""} onClick={() => pick(id)}>{label}</button>)}</div>;
+}
+
 export function Pretty({ v, depth = 0 }: { v: any; depth?: number }) {
   if (v === null || v === undefined || v === "") return <span className="muted">—</span>;
   if (typeof v === "boolean") return <span className={`tag ${v ? "ok" : "warn"}`}>{v ? "yes" : "no"}</span>;

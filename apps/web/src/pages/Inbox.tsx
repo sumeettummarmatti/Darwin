@@ -1,3 +1,4 @@
+import { Tabs } from "../components/Pretty";
 import { t as say } from "../languages";
 import { useState } from "react";
 import { api, fmtTime } from "../api";
@@ -53,11 +54,7 @@ export default function Inbox() {
         <h1>{say("Approvals")}</h1>
         <p>Things only a person can decide. Each one shows what HR Autopilot worked out and asks one question.</p>
       </div>
-      <div className="row" style={{ marginBottom: 12 }}>
-        <button className={`btn small ${tab === "mine" ? "primary" : ""}`} onClick={() => setTab("mine")}>For {user.name.split(" ")[0]}</button>
-        <button className={`btn small ${tab === "all" ? "primary" : ""}`} onClick={() => setTab("all")}>Everyone's</button>
-        <button className={`btn small ${tab === "receipts" ? "primary" : ""}`} onClick={() => setTab("receipts")}>Past decisions</button>
-      </div>
+      <Tabs tabs={[["mine", `For ${user.name.split(" ")[0]}`], ["all", "Everyone's"], ["receipts", "Past decisions"]]} at={tab} pick={setTab} />
 
       {tab === "receipts" ? <Receipts rows={receipts || []} /> : (
         <div className="split task-box">

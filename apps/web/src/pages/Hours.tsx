@@ -1,3 +1,4 @@
+import { Tabs } from "../components/Pretty";
 import { t as say } from "../languages";
 import { useState } from "react";
 import { api } from "../api";
@@ -22,7 +23,7 @@ export default function Hours() {
   return (
     <>
       <div className="page-head"><h1>{say("Shifts and hours")}</h1><p>Your shift today: {data.shifts[data.shift]}. Your manager decides every request.</p></div>
-      <div className="row org-bar"><div className="seg" role="group" aria-label="View">{tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} className={`btn ${tab === id ? "primary" : ""}`} onClick={() => setTab(id)}>{label}</button>)}</div></div>
+      <Tabs tabs={tabs} at={tab} pick={setTab} />
       {tab === "ask" && <div className="hours-two"><Shift data={data} send={send} /><Overtime data={data} send={send} /></div>}
       {tab === "timesheet" && <Timesheet data={data} send={send} />}
       {tab === "team" && <Team team={data.team} />}
