@@ -18,7 +18,7 @@ export default function Pay() {
   const [shown, setShown] = useState(false);
   if (error) return <div className="refusal">{error}</div>;
   if (!me) return <div className="empty">Loading your pay…</div>;
-  const tabs = [["slips", "My payslips"], ["tax", "My tax"], ["extras", "Extras and loans"], ...(me.sees_run ? [["run", "Pay run"]] : [])];
+  const tabs = [["slips", "My payslips"], ["package", "My pay package"], ["sheet", "Month by month"], ["tax", "My tax"], ["extras", "Extras and loans"], ...(me.sees_run ? [["run", "Pay run"]] : [])];
   return (
     <>
       <div className="page-head"><h1>{say("Pay")}</h1><p>Every figure is worked out by {me.policy}, never by AI. Demo figures, not tax advice.</p></div>
@@ -26,12 +26,51 @@ export default function Pay() {
         <button className="btn small" onClick={() => setShown(!shown)}>{shown ? <EyeOff size={15} /> : <Eye size={15} />} {shown ? "Hide amounts" : "Show amounts"}</button></div>
       <div className={shown ? "" : "pay-hidden"}>
         {tab === "slips" && <Slips me={me} />}
+        {tab === "package" && <Package me={me} />}
+        {tab === "sheet" && <Sheet me={me} />}
         {tab === "tax" && <Tax me={me} reload={reload} />}
         {tab === "extras" && <PayExtras />}
         {tab === "run" && <Run />}
       </div>
     </>
   );
+}
+
+const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+
+// Every change to your pay, and the parts of the one you pick, by the month and by the year.
+function Package({ me }: { me: any }) {
+  const [from, setFrom] = useState<string>(me.package.find((p: any) => p.state === "now")?.from);
+  const p = me.package.find((x: any) => x.from === from) || me.package[0];
+  if (!p) return <div className="empty">There is no salary on your record yet. Ask HR to add it.</div>;
+  const parts = [["Basic", p.basic], ["House rent allowance", p.house_rent], ["Other allowance", p.allowance]];
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <section className="panel"><table className="t"><thead><tr><th>From</th><th className="num">A month</th><th className="num">A year</th><th /></tr></thead>
+        <tbody>{me.package.map((x: any) => <tr key={x.from}><td>{day(x.from)} {x.state !== "before" && <span className={`tag ${x.state === "now" ? "ok" : "rule"}`}>{x.state === "now" ? "Now" : "Starts later"}</span>}</td><td className="num amt">{inr(x.gross)}</td><td className="num amt">{inr(x.gross * 12)}</td><td className="num"><button className="btn small" aria-pressed={x.from === p.from} onClick={() => setFrom(x.from)}>See parts</button></td></tr>)}</tbody></table></section>
+      <section className="panel panel-pad"><h2 style={{ margin: "0 0 8px" }}>From {day(p.from)}</h2>
+        <table className="t"><thead><tr><th>Part</th><th className="num">A month</th><th className="num">A year</th></tr></thead>
+          <tbody>{parts.map(([l, v]) => <tr key={l}><td>{l}</td><td className="num amt">{inr(v as number)}</td><td className="num amt">{inr((v as number) * 12)}</td></tr>)}<tr><td><b>Total</b></td><td className="num amt"><b>{inr(p.gross)}</b></td><td className="num amt"><b>{inr(p.gross * 12)}</b></td></tr></tbody></table>
+        <p className="small muted" style={{ margin: "10px 0 0" }}>Before Provident Fund and tax.</p></section>
+    </div>
+  );
+}
+
+// The signed payslips side by side. Nothing is added up here that is not on a payslip.
+const SHEET = [["Basic", "basic"], ["House rent allowance", "house_rent"], ["Other allowance", "allowance"], ["Bonus", "bonus"], ["Arrears", "arrears"], ["Expenses paid back", "expenses"], ["Salary loan paid to you", "loan_paid_out"], ["Unpaid days", "unpaid"], ["Provident Fund", "pf"], ["Professional tax", "professional_tax"], ["Income tax", "income_tax"], ["Advance taken back", "recover"], ["Loan paid back", "loan_due"], ["Take-home pay", "net"]];
+const TAKEN = ["unpaid", "pf", "professional_tax", "income_tax", "recover", "loan_due"];
+function Sheet({ me }: { me: any }) {
+  const months = [...me.slips].sort((a: any, b: any) => a.month.localeCompare(b.month));
+  if (!months.length) return <div className="empty">Nothing to show yet. Each month appears here when Finance signs it off.</div>;
+  const value = (s: any, f: string) => (TAKEN.includes(f) ? -1 : 1) * (s[f] || 0);
+  const rows = SHEET.filter(([, f]) => months.some((s: any) => s[f]));
+  const download = () => {
+    const text = [["", ...months.map((s: any) => monthName(s.month))], ...rows.map(([l, f]) => [l, ...months.map((s: any) => value(s, f))])].map((r) => r.join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = "my-pay.csv"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  return <section className="panel"><div className="panel-pad row"><h2 style={{ margin: 0 }}>Month by month</h2><span className="spacer" /><button className="btn small" onClick={download}>Download</button></div>
+    <div style={{ overflowX: "auto" }}><table className="t"><thead><tr><th>Part</th>{months.map((s: any) => <th key={s.id} className="num">{monthName(s.month)}</th>)}</tr></thead>
+      <tbody>{rows.map(([l, f]) => <tr key={f}><td>{f === "net" ? <b>{l}</b> : l}</td>{months.map((s: any) => <td key={s.id} className="num amt">{f === "net" ? <b>{inr(s.net)}</b> : inr(value(s, f))}</td>)}</tr>)}</tbody></table></div></section>;
 }
 
 function Slips({ me }: { me: any }) {

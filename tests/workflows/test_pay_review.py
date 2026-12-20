@@ -89,3 +89,13 @@ def test_budget_moves_that_are_refused(kernel, change, says):
 
 def test_a_manager_does_not_see_other_budgets(kernel):
     assert svc.page(kernel, _user(kernel))["budgets"] is None
+
+
+def test_an_approved_raise_shows_in_the_pay_package_before_it_starts(kernel):
+    person, review = _send(kernel)
+    assert [p["state"] for p in payroll.package(kernel, person["person_id"])] == ["now"]
+    _decide(kernel, review, "USR-103")
+    _decide(kernel, review, "USR-104")
+    later, now = payroll.package(kernel, person["person_id"])
+    assert (later["state"], now["state"]) == ("later", "now") and later["basic"] == review["lines"][0]["new_basic"] > now["basic"]
+    assert now["gross"] == now["basic"] + now["house_rent"] + now["allowance"]

@@ -62,6 +62,21 @@ def basic_on(k: Any, person_id: str, day: str) -> float | None:
     return basic
 
 
+def package(k: Any, person_id: str) -> list[dict[str, Any]]:
+    """Each time this person's pay changed, newest first, with its parts as today's rules split them."""
+    attrs, rules, today = k.sor.person(person_id)["attrs"], _pack(k), k.clock.today()
+    joined = str(attrs.get("date_of_joining") or attrs.get("start_date") or today)
+    starts = {loads(r["payload"], {})["from"] for r in k.store.query("SELECT payload FROM lifecycle_events WHERE event='pay.review_approved'")}
+    rows, last = [], None
+    for day in [joined, *sorted(s for s in starts if s > joined)]:
+        basic = basic_on(k, person_id, day)
+        if basic and basic != last:
+            rows.append({"from": day, **{f: rules.evaluate({**_tax_facts(k, person_id, day), "basic": basic}).outputs[f] for f in ("house_rent", "allowance", "gross")}, "basic": basic})
+            last = basic
+    now = max((r["from"] for r in rows if r["from"] <= today), default=None)
+    return [{**r, "state": "now" if r["from"] == now else "later" if r["from"] > today else "before"} for r in reversed(rows)]
+
+
 def declaration(k: Any, person_id: str) -> dict[str, Any]:
     """The latest tax choice. The recorded event only points to it, because events are copied into the history log."""
     with k.store.tx() as conn:
@@ -216,7 +231,7 @@ def mine(k: Any, user: dict[str, Any]) -> dict[str, Any]:
         ruled = rules.evaluate({**facts, "regime": regime})
         compare[regime] = {f: ruled.outputs.get(f) for f in ("taxable", "tax_year", "income_tax", "deductions")} if ruled.ok else None
     now = rules.evaluate(facts)
-    return {"person": k.sor.person(person_id)["display_name"], "slips": slips, "declared": said, "compare": compare,
+    return {"person": k.sor.person(person_id)["display_name"], "slips": slips, "package": package(k, person_id), "declared": said, "compare": compare,
             "pay": {"basic": facts["basic"], **{f: now.outputs.get(f) for f in ("house_rent", "allowance", "gross")}} if now.ok else None,
             "regimes": rules.tables["regimes"], "caps": rules.tables["deduction_cap"], "taxed": facts["jurisdiction"] == "India", "policy": rules.ref,
             "sees_run": _may(k, user, "view_roles")}
