@@ -1,0 +1,203 @@
+# v3: the company default is two days too, as the Code on Wages s.17(2) requires.
+# Exit clearance and the full-and-final (F&F) clock, version 2 (Round 2, modules exit_v2 + state_rules).
+#
+# Same as v1, except the F&F target can come from the employee's state: the exit v2 module passes
+# `fnf_days` from policies/state_rules (the version in force on the last working day). Without it
+# (state unknown) the company default below applies, exactly as in v1. With it, the case turns amber
+# the day before it is due.
+#
+# Deliberately absent, as in v1: any switch for "is Legal needed?". Every involuntary exit goes to the
+# HR Head and then Legal (discipline.terminate in the reserved registry).
+pack: exit_clearance
+version: 3
+effective_from: 2026-12-02
+owner: hr_head
+description: Exit clearance teams, task lead time, delay reasons, involuntary reasons and the F&F timer.
+
+defaults:
+  exit_type: voluntary
+  reason: null
+  evidence_note_chars: 0
+  last_working_day: null
+  today: null
+  fnf_signed_on: null
+  delay_reason: null
+  delay_text: ""
+  fnf_days: null           # from state_rules; null = the company default below
+
+tables:
+  # Who may open an exit case (start a voluntary exit for someone, or raise an involuntary one).
+  may_start_exit: { roles: [hr_business_partner, hr_head] }
+  # The three clearance cards. Keyed by workflow step; the approver role comes from the reserved registry.
+  clearance_tasks:
+    clearance_it:     { team: IT,      task: "Collect laptop and accessories" }
+    clearance_admin:  { team: Admin,   task: "Deactivate access card and collect ID" }
+    clearance_hr_ops: { team: HR Ops,  task: "Exit interview and documents" }
+  # Cards open this many days before the last working day (all three together).
+  clearance_lead_days: { default: 3 }
+  # F&F: target days after the last working day, and the day it turns amber.
+  fnf_target_days: { default: 2 }
+  fnf_amber_day: { default: 1 }
+  # Why a team can't complete its card. "other" needs a line of text.
+  delay_reasons:
+    laptop_not_returned: "Laptop not returned"
+    absconding: "Employee absconding"
+    employee_unreachable: "Employee unreachable"
+    pending_dues: "Pending dues"
+    other: "Other"
+  delay_reason_needs_text: { other: true, default: false }
+  # Involuntary exits: the reason HR gives, and a minimum evidence note.
+  involuntary_reasons:
+    performance: "Performance"
+    misconduct: "Misconduct"
+    absconding: "Absconding"
+    other: "Other"
+  evidence_note_min_chars: { default: 20 }
+  # At amber, remind the owner of each open card. At breach, escalate to the owner and the HR Head.
+  amber_remind:
+    clearance_it: [it_lead]
+    clearance_admin: [admin_ops]
+    clearance_hr_ops: [hr_ops]
+    payroll_sign_off: [finance_controller]
+  breach_escalate:
+    clearance_it: [it_lead, hr_head]
+    clearance_admin: [admin_ops, hr_head]
+    clearance_hr_ops: [hr_ops, hr_head]
+    payroll_sign_off: [finance_controller, hr_head]
+
+derive:
+  - id: EC-012
+    name: fnf_target_days
+    expr: "fnf_days if fnf_days != None else lookup('fnf_target_days', 'default')"
+  - id: EC-013
+    name: fnf_amber_day
+    expr: "max(fnf_target_days - 1, 1) if fnf_days != None else lookup('fnf_amber_day', 'default')"
+  - id: EC-001
+    name: clearance_lead_days
+    expr: "lookup('clearance_lead_days', 'default')"
+  - id: EC-002
+    name: clearance_opens_on
+    when: "last_working_day != None"
+    expr: "add_days(last_working_day, 0 - clearance_lead_days)"
+  - id: EC-003
+    name: fnf_due_on
+    when: "last_working_day != None"
+    expr: "add_days(last_working_day, fnf_target_days)"
+  - id: EC-004
+    name: fnf_amber_on
+    when: "last_working_day != None"
+    expr: "add_days(last_working_day, fnf_amber_day)"
+  # Days after the last working day: to sign-off if signed, else to today.
+  - id: EC-005
+    name: days_after_last_day
+    when: "last_working_day != None and (fnf_signed_on != None or today != None)"
+    expr: "days_between(last_working_day, fnf_signed_on if fnf_signed_on != None else today)"
+  - id: EC-006
+    name: fnf_done
+    expr: "fnf_signed_on != None"
+  # not_started: the last day has not passed. on_time / amber / breached otherwise.
+  - id: EC-007
+    name: fnf_status
+    when: "last_working_day != None and (fnf_signed_on != None or today != None)"
+    expr: >-
+      ('on_time' if days_after_last_day <= fnf_target_days else 'breached')
+      if fnf_signed_on != None else
+      ('not_started' if days_after_last_day <= 0 else
+       'breached' if days_after_last_day > fnf_target_days else
+       'amber' if days_after_last_day >= fnf_amber_day else 'on_time')
+  - id: EC-008
+    name: send_reminder
+    when: "last_working_day != None and (fnf_signed_on != None or today != None)"
+    expr: "fnf_signed_on == None and fnf_status == 'amber'"
+  - id: EC-009
+    name: escalate
+    when: "last_working_day != None and (fnf_signed_on != None or today != None)"
+    expr: "fnf_signed_on == None and fnf_status == 'breached'"
+  - id: EC-010
+    name: delay_reason_label
+    when: "delay_reason != None"
+    expr: "lookup('delay_reasons', delay_reason, delay_reason)"
+  - id: EC-011
+    name: reason_label
+    when: "exit_type == 'involuntary' and reason != None"
+    expr: "lookup('involuntary_reasons', reason, reason)"
+
+guards:
+  - id: EC-G1
+    when: "exit_type == 'involuntary'"
+    assert: "reason != None and in_table('involuntary_reasons', reason)"
+    error: "an involuntary exit needs a reason from the list: performance, misconduct, absconding or other"
+  - id: EC-G2
+    when: "exit_type == 'involuntary'"
+    assert: "evidence_note_chars >= lookup('evidence_note_min_chars', 'default')"
+    error: "an involuntary exit needs an evidence note (a sentence or two on what happened and what was tried)"
+  - id: EC-G3
+    assert: "exit_type in ['voluntary', 'involuntary']"
+    error: "exit type must be voluntary or involuntary"
+  - id: EC-G4
+    when: "delay_reason != None"
+    assert: "in_table('delay_reasons', delay_reason)"
+    error: "pick a delay reason from the list"
+  - id: EC-G5
+    when: "delay_reason != None"
+    assert: "not lookup('delay_reason_needs_text', delay_reason) or len(delay_text or '') > 0"
+    error: "say in a few words why, when the reason is other"
+
+tests:
+  - name: "cards open three days before the last day; F&F due two days after"
+    given: { last_working_day: "2026-12-31", today: "2026-12-20" }
+    expect: { clearance_opens_on: "2026-12-28", fnf_due_on: "2027-01-02", fnf_amber_on: "2027-01-01", fnf_status: not_started }
+  - name: "the clock has not started on the last day itself"
+    given: { last_working_day: "2026-12-20", today: "2026-12-20" }
+    expect: { days_after_last_day: 0, fnf_status: not_started, send_reminder: false, escalate: false }
+  - name: "day one is amber: dues are owed tomorrow"
+    given: { last_working_day: "2026-12-20", today: "2026-12-21" }
+    expect: { fnf_status: amber, send_reminder: true }
+  - name: "day two is still amber (due today)"
+    given: { last_working_day: "2026-12-20", today: "2026-12-22" }
+    expect: { fnf_status: amber, send_reminder: true, escalate: false }
+  - name: "day three is late"
+    given: { last_working_day: "2026-12-20", today: "2026-12-23" }
+    expect: { fnf_status: breached, escalate: true }
+  - name: "day four is a breach and escalates"
+    given: { last_working_day: "2026-12-20", today: "2026-12-24" }
+    expect: { fnf_status: breached, send_reminder: false, escalate: true }
+  - name: "signed on day two is on time, and nobody is chased"
+    given: { last_working_day: "2026-12-20", today: "2026-12-30", fnf_signed_on: "2026-12-22" }
+    expect: { fnf_done: true, days_after_last_day: 2, fnf_status: on_time, send_reminder: false, escalate: false }
+  - name: "signed on day five counts as breached"
+    given: { last_working_day: "2026-12-20", today: "2026-12-30", fnf_signed_on: "2026-12-25" }
+    expect: { days_after_last_day: 5, fnf_status: breached, escalate: false }
+  - name: "involuntary needs a reason from the list"
+    given: { exit_type: involuntary, reason: attitude, evidence_note_chars: 80 }
+    expect_error: "reason from the list"
+  - name: "involuntary needs an evidence note"
+    given: { exit_type: involuntary, reason: misconduct, evidence_note_chars: 5 }
+    expect_error: "evidence note"
+  - name: "a complete involuntary case passes and is labelled"
+    given: { exit_type: involuntary, reason: absconding, evidence_note_chars: 60 }
+    expect: { reason_label: "Absconding" }
+  - name: "a voluntary exit needs no reason"
+    given: { exit_type: voluntary }
+    expect: { clearance_lead_days: 3 }
+  - name: "unknown delay reasons are refused"
+    given: { delay_reason: forgot }
+    expect_error: "from the list"
+  - name: "other needs a line of text"
+    given: { delay_reason: other, delay_text: "" }
+    expect_error: "a few words"
+  - name: "a listed delay reason is labelled"
+    given: { delay_reason: laptop_not_returned }
+    expect: { delay_reason_label: "Laptop not returned" }
+  - name: "a state's F&F days move the due date (Haryana at 5 days)"
+    given: { last_working_day: "2026-12-20", today: "2026-12-21", fnf_days: 5 }
+    expect: { fnf_target_days: 5, fnf_due_on: "2026-12-25", fnf_amber_on: "2026-12-24", fnf_status: on_time }
+  - name: "with state days, amber is the day before due"
+    given: { last_working_day: "2026-12-20", today: "2026-12-24", fnf_days: 5 }
+    expect: { fnf_status: amber, send_reminder: true }
+  - name: "with state days, past due is a breach"
+    given: { last_working_day: "2026-12-20", today: "2026-12-26", fnf_days: 5 }
+    expect: { fnf_status: breached, escalate: true }
+  - name: "no state days: the company default (2)"
+    given: { last_working_day: "2026-12-20", today: "2026-12-21" }
+    expect: { fnf_target_days: 2, fnf_due_on: "2026-12-22" }
