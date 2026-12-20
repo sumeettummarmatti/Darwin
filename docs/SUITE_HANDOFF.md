@@ -154,7 +154,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   see what" (`access_view.py`, `Access.tsx`). **Not built: named groups of people that a policy or survey can be pointed at.** Audit Readiness and Global
   Workforce not seen. Known flaw: Pip can cover a bottom-right button on a short page.
 - **Also 20 Dec:** headcount as it was on a past day; Emails sent tab on the History log (`emails.py`, who and about what, never the words); pictures on dashboard cards.
-  **Next, in order:** attendance and performance reports with dashboards, a payroll checklist, named groups of people, then the unseen tours (Surveys, Studio hub, rewards insights,
+- **Built since:** attendance, review stage and goal progress reports with two dashboards; payroll checklist (`payroll_checklist.v1`, `_payroll_checklist_service.py`); groups of people for
+  surveys (`people_groups.v1`, `_people_groups_service.py`, on the Pulse surveys page).
+  **Next, in order:** the unseen tours (Surveys, Studio hub, rewards insights,
   travel), full checks, the detailed narrated video of every feature, then merge to `main` and deploy (the owner has said yes, once everything passes and the video is made).
 - **After the strategist's review (20 Dec):** `settlement.in.v5` + `exit.v5` (gratuity after one year on a fixed term), `org.v2` (fixed_term type), `leave_page.v2` and `expenses.v2`
   (limits moved out of code), history entries for saved reports and pinned stories, a second table in `make bench`, README, PROGRESS, DEMO_SCRIPT and the guides rewritten.
