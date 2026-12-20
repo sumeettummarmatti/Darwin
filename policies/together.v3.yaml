@@ -40,6 +40,8 @@ tables:
     win: { label: "Share good news", kind: post, text: "A win worth sharing: " }
     vote: { label: "Let people choose", kind: poll, text: "Which would you prefer?" }
     meet: { label: "Bring people together", kind: event, text: "Join us for … Where: " }
+  # Why a post is reported to HR. HR decides; nothing comes down by itself.
+  report_reasons: { private: "Shares something private", unkind: "Unkind or offensive", untrue: "Not true", other: "Something else" }
   limits: { longest: 600, thanks_a_month: 5, thanks_to_one_person: 2, fewest_choices: 2, most_choices: 5, shortest_group_name: 3, longest_group_name: 40, most_groups_made: 5 }
   # A poll with fewer votes than this hides its result, so that a vote cannot be guessed.
   show_result_from: { votes: 3 }

@@ -78,7 +78,9 @@ def _visible(k: Any, user: dict[str, Any]) -> list[dict[str, Any]]:
     mine, joined = (_department(k, user) or {}).get("id"), _my_groups(k, user)
     return [r for r in k.store.query("SELECT * FROM feed_posts WHERE removed=0 ORDER BY at DESC, rowid DESC LIMIT 200")
             if (not r["department"] or r["department"] == mine or r["user_id"] == user["id"])
-            and loads(r["detail"], {}).get("group") in {None, *joined}]
+            and loads(r["detail"], {}).get("group") in {None, *joined}
+            # A scheduled post is seen only by its author until its day comes.
+            and (str(loads(r["detail"], {}).get("goes_out") or "") <= k.clock.today() or r["user_id"] == user["id"])]
 
 
 def _view(k: Any, user: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
@@ -91,7 +93,8 @@ def _view(k: Any, user: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
             "can_remove": row["user_id"] == user["id"] or _can_announce(k, user), "likes": sum(a["kind"] == "like" for a in answers), "liked": "like" in mine, "saved": "save" in mine, "followed": bool(k.store.one("SELECT 1 AS x FROM feed_follows WHERE user_id=? AND follows=?", (user["id"], row["user_id"]))),
             "reported": "report" in mine,
             "pinned": bool(k.store.one("SELECT 1 AS x FROM feed_pins WHERE post_id=?", (row["id"],))), "can_pin": _can_announce(k, user),
-            "reports": sum(a["kind"] == "report" for a in answers) if _can_announce(k, user) else 0,
+            "reports": sorted(tables["report_reasons"][a["value"]] for a in answers if a["kind"] == "report") if _can_announce(k, user) else [],
+            "goes_out": detail.get("goes_out") if str(detail.get("goes_out") or "") > k.clock.today() else None,
             "going": sum(a["kind"] == "going" for a in answers), "i_go": "going" in mine, "my_vote": mine.get("vote"), "votes": len(votes), "result_hidden": not shown,
             "choices": [{"label": c, "votes": votes.count(c) if shown else None} for c in detail.get("choices", [])],
             "touched": row["user_id"] == user["id"] or bool(row["to_person"] and row["to_person"] == org.person_for_user(k, user)) or bool({"like", "vote", "going"} & mine.keys()) or bool(
@@ -133,7 +136,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     posts, tables, me = [_view(k, user, r) for r in _visible(k, user)], _pack(k).tables, org.person_for_user(k, user)
     got = k.store.query("SELECT name, text, value, at FROM feed_posts WHERE kind='thanks' AND removed=0 AND to_person=? ORDER BY at DESC", (me,)) if me else []
     return {"policy": _pack(k).ref, "news": [p for p in posts if p["kind"] == "news"][:2], "posts": sorted((p for p in posts if p["kind"] != "news"), key=lambda p: not p["pinned"]), "moments": _moments(k), "joiners": _joiners(k), "groups": _groups(k, user),
-            "starters": tables["starters"], "values": tables["values"], "thanks_left": tables["limits"]["thanks_a_month"] - len(_given(k, user)), "received": [{**g, "for": tables["values"].get(g["value"])} for g in got],
+            "starters": tables["starters"], "report_reasons": tables["report_reasons"], "can_announce": _can_announce(k, user), "today": k.clock.today(), "values": tables["values"], "thanks_left": tables["limits"]["thanks_a_month"] - len(_given(k, user)), "received": [{**g, "for": tables["values"].get(g["value"])} for g in got],
             "kinds": {i: label for i, label in tables["kinds"].items() if i != "news" or _can_announce(k, user)}, "department": (_department(k, user) or {}).get("name"),
             "people": sorted(({"id": p["id"], "name": p["display_name"]} for p in k.sor.people("employee") if p["id"] != me and p["attrs"].get("status") == "active"), key=lambda p: p["name"])}
 
@@ -228,9 +231,17 @@ def post(k: Any, user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
             ahead = None
         ruled = _check(k, user, {"kind": kind, "can_announce": _can_announce(k, user), "choices": len(choices), "days_ahead": ahead,
                                  "in_group": not group or group in _my_groups(k, user)}, " ".join([text, *choices]).strip())
+        goes_out = str(body.get("goes_out") or "")
+        if goes_out:
+            try:
+                later = date.fromisoformat(goes_out) > date.fromisoformat(k.clock.today())
+            except ValueError:
+                later = False
+            if not later:
+                raise TogetherError("Choose a later day for the post to go out, or leave it empty to post now.", 422)
         department = (_department(k, user) or {}).get("id") if body.get("only_department") and kind != "news" and not group else None
         _save(k, user, key, kind=kind, text=text, department=department, ruled=ruled, detail={
-            **({"choices": choices} if choices else {}), **({"date": body["date"]} if kind == "event" else {}), **({"group": group} if group else {}), **_photo_of(k, user, body)})
+            **({"choices": choices} if choices else {}), **({"date": body["date"]} if kind == "event" else {}), **({"group": group} if group else {}), **({"goes_out": goes_out} if goes_out else {}), **_photo_of(k, user, body)})
     return page(k, user)
 
 
@@ -259,10 +270,14 @@ def respond(k: Any, user: dict[str, Any], post_id: str, body: dict[str, Any]) ->
             with k.store.tx() as conn:
                 if not conn.execute("DELETE FROM feed_follows WHERE user_id=? AND follows=?", (user["id"], row["user_id"])).rowcount:
                     conn.execute("INSERT INTO feed_follows VALUES (?,?)", (user["id"], row["user_id"]))
-        elif what == "report" and row["user_id"] != user["id"]:
+        elif what == "keep" and _can_announce(k, user):
+            with k.store.tx() as conn:
+                conn.execute("DELETE FROM feed_answers WHERE post_id=? AND kind='report'", (post_id,))
+            _log(k, user, "kept after a report", post_id)
+        elif what == "report" and row["user_id"] != user["id"] and body.get("reason") in _pack(k).tables["report_reasons"]:
             # HR sees how many people reported a post, not who. Nothing is taken down until a person decides.
             with k.store.tx() as conn:
-                conn.execute("INSERT OR IGNORE INTO feed_answers VALUES (?,?,'report','yes')", (post_id, user["id"]))
+                conn.execute("INSERT OR IGNORE INTO feed_answers VALUES (?,?,'report',?)", (post_id, user["id"], body["reason"]))
         elif what == "vote" and row["kind"] == "poll" and body.get("choice") in loads(row["detail"], {})["choices"]:
             with k.store.tx() as conn:
                 conn.execute("INSERT OR IGNORE INTO feed_answers VALUES (?,?,'vote',?)", (post_id, user["id"], body["choice"]))

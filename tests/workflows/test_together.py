@@ -159,11 +159,13 @@ def test_a_report_reaches_hr_as_a_count_and_takes_nothing_down(kernel):
     post = _post(kernel)
     def seen(user): return next(p for p in svc.page(kernel, _user(kernel, user))["posts"] if p["id"] == post)
     with pytest.raises(svc.TogetherError, match="cannot do that"):
-        svc.respond(kernel, _user(kernel, RAHUL), post, {"what": "report"})        # not your own
+        svc.respond(kernel, _user(kernel, RAHUL), post, {"what": "report", "reason": "unkind"})        # not your own
     for _ in range(3):
-        svc.respond(kernel, _user(kernel, TANVI), post, {"what": "report"})
-    assert seen(DEEPA)["reports"] == 1 and seen(RAHUL)["reports"] == 0             # the author is not told
+        svc.respond(kernel, _user(kernel, TANVI), post, {"what": "report", "reason": "unkind"})
+    assert seen(DEEPA)["reports"] == ["Unkind or offensive"] and seen(RAHUL)["reports"] == []             # the author is not told
     assert "Tanvi" not in str(seen(DEEPA))
+    svc.respond(kernel, _user(kernel, DEEPA), post, {"what": "keep"})
+    assert seen(DEEPA)["reports"] == []
 
 
 def test_following_is_switched_on_and_off_and_shows_only_to_the_follower(kernel):
@@ -173,3 +175,15 @@ def test_following_is_switched_on_and_off_and_shows_only_to_the_follower(kernel)
     assert followed(TANVI) and not followed(RAHUL)
     svc.respond(kernel, _user(kernel, TANVI), post, {"what": "follow"})
     assert not followed(TANVI)
+
+
+def test_a_scheduled_post_waits_for_its_day(kernel):
+    from datetime import date, timedelta
+    day = date.fromisoformat(kernel.clock.today()) + timedelta(days=2)
+    post = _post(kernel, goes_out=day.isoformat())
+    def seen(user): return post in [p["id"] for p in svc.page(kernel, _user(kernel, user))["posts"]]
+    assert seen(RAHUL) and not seen(TANVI) and not seen(DEEPA)
+    kernel.clock.advance(2 * 86400)
+    assert seen(TANVI)
+    with pytest.raises(svc.TogetherError, match="later day"):
+        _post(kernel, key="k2", goes_out=kernel.clock.today())
