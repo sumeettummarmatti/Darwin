@@ -13,7 +13,10 @@ COPY core core
 COPY mocks mocks
 COPY tools tools
 COPY bench bench
-RUN pip install --no-cache-dir -e .
+RUN pip install --no-cache-dir -e ".[match]"
+# The chat's small sentence model runs inside this container. Its files are checked against fingerprints in the code.
+ENV SETU_MATCH_MODEL=/opt/match-model
+RUN python -m tools.fetch_match_model
 COPY . .
 COPY --from=web /web/dist apps/web/dist
 ENV SETU_VAR=/app/var

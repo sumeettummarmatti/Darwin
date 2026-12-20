@@ -3,7 +3,8 @@
 Web chat, Slack and Teams are thin adapters over ``handle``; the kernel cannot
 tell them apart except by the ``channel`` field in the audit log. Intent
 recognition is rules-first (the ``intents`` pack); no model is needed to
-recognise "I want to resign".
+recognise "I want to resign". Informal wording gets a second look (``core.understanding``),
+which may offer buttons or a private route but never starts anything.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from core.audit import AuditEntry
 from core.db import loads
 from core.leave_text import read_leave
+from core.understanding import buttons, second_look
 
 if TYPE_CHECKING:
     from core.kernel import Kernel
@@ -38,6 +40,16 @@ def parse_leave(kernel: "Kernel", text: str) -> dict[str, Any]:
     """The leave a message asks for. Short forms and Hinglish words come from the ``chat_words`` pack."""
     today = kernel.clock.today()
     return read_leave(text, date.fromisoformat(today), kernel.registry.pack("chat_words", today).tables["words"])
+
+
+def understood(kernel: "Kernel", actor: str, text: str) -> str | None:
+    """The meaning a surface may open a form for: the rule's reading, or a clear guess. None when the chat should ask first."""
+    decision = kernel.pdp.evaluate("intents", {"text": text}, actor=actor, audit=False)
+    intent = decision.outputs.get("intent")
+    if intent == "route_only":
+        return intent
+    look = second_look(kernel, actor, text, decision)
+    return {"rule": intent, "guess": (look["meanings"] or [None])[0]}.get(look["do"])
 
 
 def _confirm_leave(kernel: "Kernel", slots: dict[str, Any]) -> dict[str, Any]:
@@ -67,7 +79,9 @@ def _leave_receipt(kernel: "Kernel", person_id: str, slots: dict[str, Any]) -> t
     return False, f"v1-again{again}" if again else "v1"
 
 
-def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> dict[str, Any]:
+def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send_to: str | None = None) -> dict[str, Any]:
+    """Answer one message. ``send_to`` is set when the person pressed a button saying where their words should go:
+    a private route, or HR policy answers."""
     user = kernel.principal(user_id)
     profile = next((u for u in kernel.users() if u["id"] == user_id), {})
     person_id = profile.get("person_id")
@@ -80,20 +94,36 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
                                    policy_versions=[decision.pack_ref], rule_ids=decision.rule_ids,
                                    inputs={"channel": channel, "intent": intent, "chars": len(text)}))
 
-    if intent == "route_only":
-        action = decision.outputs["action"]
-        role = kernel.registry.reserved.route_only[action]
-        item = kernel.queue.create(
-            kind="route_only", title=f"Route only · {action}", action=action, approver_roles=[role],
-            question=f"Acknowledge receipt by the {role.replace('_', ' ')}; the matter is handled outside the platform.",
-            packet={"summary": "Route-only matter received through chat. The platform has not classified, scored or summarised it.",
-                    "matter_text": text, "visible_to": [role], "reported_by": user.id, "channel": channel,
-                    "platform_did": ["matched a route-only lexicon rule", "stopped", "handed off"],
-                    "platform_did_not": ["classify", "summarise", "recommend", "notify anyone named"],
-                    "clauses": [{"pack": decision.pack_ref, "rule_ids": decision.rule_ids}]})
-        return {**base, "reply": f"Thank you for telling us. This has been passed, as you wrote it, to the {role.replace('_', ' ')} — "
-                                 "no one else, and no automated system has assessed it. They will contact you directly.",
-                "queue_id": item["id"]}
+    if send_to == "helpdesk.answer" and intent != "route_only":
+        intent = base["intent"] = send_to
+    elif send_to not in (None, "helpdesk.answer"):
+        return {**base, "intent": "route_only", **_route_privately(kernel, user.id, text, channel, send_to,
+                                                                  "the person chose who should get it", base),
+                "noticed_by_matcher": True}
+    elif intent == "route_only":
+        return {**base, **_route_privately(kernel, user.id, text, channel, decision.outputs["action"],
+                                           "matched a route-only lexicon rule", base)}
+
+    look = second_look(kernel, user.label, text, decision) if send_to is None else {"do": "rule"}
+    if look["do"] != "rule":        # said on screen: a small model on this server recognised the message
+        base["recognised_locally"] = True
+    if look["do"] == "private":
+        return {**base, "intent": "private.offer", "tier": 0, "rule_ids": look["rule_ids"], "policy": look["policy"],
+                "choices": look["pack"].tables["private"], "reply": (
+                    "This sounds like something a person should handle privately, so I have stopped here. Nothing has been sent yet. "
+                    "Who should get your message, exactly as you wrote it?")}
+    screen = decision.outputs.get("screen") if send_to is None else None
+    if look["do"] in ("guess", "ask"):
+        meaning, answers = look["meanings"][0], look["pack"].tables["answers"]
+        if look["do"] == "guess" and meaning == "leave.apply" and person_id:
+            slots = parse_leave(kernel, text)
+            return {**base, "intent": "clarify", "tier": 0, **_confirm_leave(kernel, slots)}
+        if look["do"] == "ask" or meaning not in answers:
+            return {**base, "intent": "clarify", "tier": 0, "choices": buttons(look, 3 if look["do"] == "ask" else 1), "reply": (
+                "I'm not sure what you need. Did you mean one of these?" if look["do"] == "ask" else
+                "I think this is what you need. Nothing has been started yet.")}
+        intent, screen = meaning, answers[meaning]
+        base["intent"] = intent
 
     first_name = (profile.get("name") or "there").split()[0]
     if intent == "greeting":
@@ -103,9 +133,8 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
             "and answer HR policy questions like what to bring on day one. Anything sensitive, like a complaint, "
             "goes privately to the right person.")}
 
-    screen = decision.outputs.get("screen")
     if screen:   # a module intent: answered from that module's records, and linked to its screen
-        return {**base, **_module_answer(kernel, user.label, decision, screen, profile, text)}
+        return {**base, **_module_answer(kernel, user.label, decision, intent, screen, profile, text)}
 
     if person_id is None:
         return {**base, "reply": "I can only act for employees with a record. Please use the console."}
@@ -180,12 +209,30 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web") -> d
             "tier": step["tier"], "cost_inr": round(run["cost_inr"], 5), "retrieval_support": out.get("retrieval_support")}
 
 
+def _route_privately(kernel: "Kernel", user_id: str, text: str, channel: str, action: str, why: str,
+                     base: dict[str, Any]) -> dict[str, Any]:
+    """Hand the person's own words to the one role that may see them. Nothing is classified or summarised."""
+    role = kernel.registry.reserved.route_only.get(action)
+    if role is None:
+        raise ValueError(f"{action} is not a private route")
+    item = kernel.queue.create(
+        kind="route_only", title=f"Route only · {action}", action=action, approver_roles=[role],
+        question=f"Acknowledge receipt by the {role.replace('_', ' ')}; the matter is handled outside the platform.",
+        packet={"summary": "Route-only matter received through chat. The platform has not classified, scored or summarised it.",
+                "matter_text": text, "visible_to": [role], "reported_by": user_id, "channel": channel,
+                "platform_did": [why, "stopped", "handed off"],
+                "platform_did_not": ["classify", "summarise", "recommend", "notify anyone named"],
+                "clauses": [{"pack": base["policy"], "rule_ids": base["rule_ids"]}]})
+    return {"reply": f"Thank you for telling us. This has been passed, as you wrote it, to the {role.replace('_', ' ').replace('posh', 'POSH')} — "
+                     "no one else, and no automated system has judged or summarised it. They will contact you directly.",
+            "queue_id": item["id"]}
+
+
 # ── answers from the record (tier 0: no model) ────────────────────────────────
 
-def _module_answer(kernel: "Kernel", actor: str, decision: Any, screen: str, profile: dict[str, Any],
+def _module_answer(kernel: "Kernel", actor: str, decision: Any, intent: str, screen: str, profile: dict[str, Any],
                    text: str) -> dict[str, Any]:
     """Run the module's reader. Without one (module not loaded), point to the screen rather than guess."""
-    intent = decision.outputs["intent"]
     link = {"route": f"#/{screen}", "label": "Open in HR Autopilot"}
     reader = _RECORD_READERS.get(intent)
     answer = reader(kernel, profile, text) if reader else {

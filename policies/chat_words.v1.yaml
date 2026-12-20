@@ -33,6 +33,9 @@ tables:
     hafte: week
     bukhar: sick
     fever: sick
+    flu: sick
+    cold: sick
+    migraine: sick
     unwell: sick
     ill: sick
     tabiyat: sick

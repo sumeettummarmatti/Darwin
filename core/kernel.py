@@ -27,6 +27,7 @@ from core.pii import PiiProxy, Vault
 from core.devils_advocate import DevilsAdvocate, Objection
 from core.queue import HumanQueue
 from core.registry import Registry
+from core.router.local_match import LocalMatcher
 from core.router.router import CallContext, Router, RoutingConfig
 from core.sor import SystemOfRecord
 from core.sor_service import RoutedTransport, SorService
@@ -46,6 +47,7 @@ class Kernel:
         self.proxy = PiiProxy(lambda: self.registry.pack("dpdp", self.clock.today()), lambda: self.registry.prohibited_criteria())
         self.routing = RoutingConfig(config.CONFIG_DIR / "routing.yaml")
         self.router = Router(self.store, self.clock, self.audit, self.routing)
+        self.matcher = LocalMatcher()
         self.pdp = PolicyDecisionPoint(lambda: self.registry, self.vault, self.audit, self.clock.today)
         self.killswitch = KillSwitch(self.store, self.clock, self.audit)
         self.breaker = ConnectorBreaker(self.store, self.clock, self.audit)
