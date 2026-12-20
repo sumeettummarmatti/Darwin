@@ -682,3 +682,7 @@ Open **Performance** in the menu.
 | Rahul | Expenses, then New claim | Choose Meals and add a colleague under **Shared with** | The limit counts both people. The colleague can't claim that meal again |
 | Rahul | Shifts and hours | Under **Worked on a day off?**, choose the Sunday and a day you want | The request goes to Rohan. The days come from your own check-ins |
 | Rohan | Shifts and hours, then My team's week | Tick two people, choose a shift and dates, save | Their week changes. Rohan can't plan for people who don't report to him |
+
+## A bill from a picture
+Sign in as Rahul Menon, open **Expenses → New claim**, and attach `tests/fixtures/bill.png` (an invented bill).
+**You'll see:** the day, who was paid, the amount and the tax fill in. Check them, then add the expense. Nothing is claimed until you send it.

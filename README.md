@@ -39,7 +39,7 @@ The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_
 
 | Command | What it does |
 |---|---|
-| `make test` | 572 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
+| `make test` | 579 tests (test functions in `tests/`, counted with `grep -rh "def test_" tests \| wc -l`): policy packs, governance, golden runs, chaos, Hypothesis idempotency property, API contract, fault corpus, and one suite per module |
 | `./hrx validate` | Schema, load-time invariants and the governance lint (Devil's Advocate gate C) |
 | `./hrx test` | Replays synthetic runs under an injected retry storm; fails on any duplicate side effect |
 | `make bench` | Every number in this README comes from here → [`bench/results/latest.md`](bench/results/latest.md) |
@@ -255,6 +255,7 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 | Component | Licence |
 |---|---|
 | FastAPI, Pydantic, PyYAML, pytest, pip-licenses | MIT |
+| Tesseract OCR and its English data: read pictures of bills on our own server | Apache-2.0 |
 | onnxruntime (MIT), tokenizers (Apache-2.0), numpy (BSD-3-Clause): run the chat's local sentence model | MIT / Apache-2.0 / BSD |
 | Uvicorn, Starlette, httpx | BSD-3-Clause |
 | Hypothesis (tests only) | MPL-2.0 |

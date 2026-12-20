@@ -17,6 +17,10 @@ booked the 21st). `core/leave_text.py` now asks instead.
 **Steps:** 1 test set (tuning and held-out halves, synthetic), 2 choose the model by measurement and check its licence, 3 `core/` matcher and the
 `intents.handle` change in its own commit, 4 example pack with tests, 5 "did you mean" in the chat, 6 before and after numbers, 7 full check, server memory, deploy.
 
+## Bills from a picture (branch `ocr`, by Tanisha Jayabalan): merged and corrected on 20 December
+Code: `apps/api/routes/_receipt_text.py`, `Router.read_picture`, `tests/workflows/test_receipt_reading.py`. The server image now installs Tesseract.
+Left: full check, deploy, try it live. The AI button stays hidden until `SETU_VISION_*` is set.
+
 ## To do later, only after the user authorises it: the bot in real Microsoft Teams
 Asked for on 20 December; the user said to leave it until all other work is over. **Do not start it without their yes.**
 1. The user starts a Microsoft 365 Business Basic trial (one month, needs a card, charges unless cancelled) under their own demo name, never TBO's or

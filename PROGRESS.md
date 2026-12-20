@@ -6,6 +6,12 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## 20 December, late night: bills from a picture
+- **Merged** the `ocr` branch by Tanisha Jayabalan: a picture of a bill fills the expense form. It is read on our own server with Tesseract.
+- **Corrected after review:** a tax rate was read as tax, a bill number as tax, and a subtotal as the total. Doubtful fields now stay empty.
+- **Moved:** the optional AI reading went straight to the internet from the expenses code. It now goes through `core/router`, is metered and logged, and the button appears only when a model is configured. This is why `core/` changed.
+- **Open:** tried on one clean invented bill. Crumpled or handwritten bills are not measured. No picture model is configured, so the AI reading is tested only against a stand-in.
+
 ## 20 December, late night: informal messages
 - **Built:** a second look for informal English and Hinglish (`core/understanding.py`, `core/router/local_match.py`, `policies/understanding.v1.yaml`), and reading informal dates (`core/leave_text.py`, `policies/chat_words.v1.yaml`). `core/` changed with the user's approval: the chat entry point lives there.
 - **Found and fixed:** a date the chat could not read was booked as tomorrow. Informal complaints reached the language model (22 of 24 in the test set).
