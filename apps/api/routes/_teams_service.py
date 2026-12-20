@@ -133,7 +133,7 @@ def handle_activity(k: Any, activity: dict[str, Any]) -> dict[str, Any] | None:
             return json.loads(seen["reply"])
 
     answer = _answer(k, activity)
-    reply = _reply_activity(activity, answer["text"], answer.get("card"))
+    reply = _reply_activity(activity, answer["text"], answer.get("card"), answer.get("choices"))
     if key:
         with k.store.tx() as conn:
             conn.execute("INSERT OR IGNORE INTO teams_activities (activity_key, reply, created_at) VALUES (?,?,?)",
@@ -174,7 +174,7 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
         return {"text": text_out, "card": card}
 
     try:
-        result = intents.handle(k, user["id"], text, channel=CHANNEL)
+        result = intents.handle(k, user["id"], text, channel=CHANNEL, send_to=(activity.get("value") or {}).get("send_to"))
     except Exception as exc:   # an adapter never leaves the chat without an answer
         k.audit.append(AuditEntry(actor=actor, action="teams.activity", kind="step", outcome="failed",
                                   inputs={"channel": CHANNEL}, detail={"error": type(exc).__name__}))
@@ -183,7 +183,7 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
     reply = result.get("reply") or ""
     citations = result.get("citations") or []
     if not citations:
-        return {"text": reply}
+        return {"text": reply, "choices": result.get("choices")}
     if result.get("link"):      # a module answer names its own screen
         url = f"{base_url()}/{result['link']['route']}"
     elif result.get("run_id"):
@@ -203,7 +203,8 @@ def _fact(citation: dict[str, Any]) -> dict[str, str]:
     return {"title": title, "value": str(value)}
 
 
-def _reply_activity(incoming: dict[str, Any], text: str, card: dict[str, Any] | None) -> dict[str, Any]:
+def _reply_activity(incoming: dict[str, Any], text: str, card: dict[str, Any] | None,
+                    choices: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """A reply in the Bot Framework shape: sender and recipient swapped, same conversation, replyToId set."""
     reply: dict[str, Any] = {
         "type": "message",
@@ -218,6 +219,8 @@ def _reply_activity(incoming: dict[str, Any], text: str, card: dict[str, Any] | 
     }
     if card:
         reply["attachments"] = [{"contentType": CARD_TYPE, "content": card}]
+    if choices:     # Teams shows these as buttons under the message; none of them decides anything
+        reply["suggestedActions"] = {"actions": [{"type": "messageBack", "title": c["label"], "value": c} for c in choices]}
     return reply
 
 
@@ -301,7 +304,7 @@ def may_preview(k: Any, viewer: dict[str, Any], user_id: str) -> bool:
     return any(rules.evaluate({"role": role}).outputs.get("may_preview_others") for role in viewer.get("roles") or [])
 
 
-def preview_activity(user: dict[str, Any], text: str, activity_id: str) -> dict[str, Any]:
+def preview_activity(user: dict[str, Any], text: str, activity_id: str, send_to: str | None = None) -> dict[str, Any]:
     """The activity Teams would send if this person typed `text` to the bot — for the preview screen."""
     link = link_for(user["id"]) or {}
     return {
@@ -310,7 +313,7 @@ def preview_activity(user: dict[str, Any], text: str, activity_id: str) -> dict[
         "from": {"id": link.get("teams_id") or f"unlinked:{user['id']}", "aadObjectId": link.get("aad_object_id"),
                  "name": user["name"]},
         "recipient": {"id": "hr-autopilot", "name": "HR Autopilot"},
-        "text": text,
+        "text": text, **({"value": {"send_to": send_to}} if send_to else {}),
     }
 
 
@@ -321,8 +324,8 @@ def card_to_open(k: Any, user: dict[str, Any], text: str) -> dict[str, Any] | No
     evaluation logs it; the entry below keeps only its length and which card was offered.
     """
     actor = f"human:{user['id']}"
-    intent = k.pdp.evaluate("intents", {"text": text}, actor=actor, audit=False).outputs.get("intent")
-    decision = k.pdp.evaluate(PACK, {"text": text, "intent": intent}, actor=actor, audit=False)
+    intent = intents.understood(k, actor, text)
+    decision = k.pdp.evaluate(PACK, {"text": text, "intent": intent or "route_only"}, actor=actor, audit=False)
     kind = next((name.removeprefix("card_") for name, on in decision.outputs.items() if name.startswith("card_") and on), None)
     k.audit.append(AuditEntry(actor=actor, action="teams.card_offered", kind="policy", outcome=kind or "none",
                               inputs={"channel": CHANNEL, "chars": len(text)}, policy_versions=[decision.pack_ref], rule_ids=decision.rule_ids))

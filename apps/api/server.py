@@ -611,7 +611,7 @@ def drill(request: Request, body: dict[str, Any] = Body(default={})) -> dict[str
 
 @app.post("/api/intent")
 def intent(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    return intents.handle(K(), _me(request), body["text"], body.get("channel", "web"))
+    return intents.handle(K(), _me(request), body["text"], body.get("channel", "web"), body.get("send_to"))
 
 
 # ── models, metrics, payload viewer ───────────────────────────────────────────

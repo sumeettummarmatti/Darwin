@@ -69,7 +69,8 @@ def preview(body: dict[str, Any] = Body(...), viewer: dict = Depends(current_use
     text = str(body.get("text") or "").strip()
     if not text:
         return JSONResponse({"error": "Type a message first."}, status_code=400)
-    activity = svc.preview_activity(viewer, text, activity_id=f"preview-{secrets.token_hex(6)}")
+    activity = svc.preview_activity(viewer, text, activity_id=f"preview-{secrets.token_hex(6)}",
+                                    send_to=body.get("send_to"))
     reply = svc.handle_activity(kernel(), activity)
     return {"activity": activity, "reply": reply}
 

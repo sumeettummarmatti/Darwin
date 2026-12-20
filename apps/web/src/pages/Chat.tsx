@@ -16,8 +16,8 @@ function Proof({ r }: { r: any }) {
   return (
     <div className="proof">
       {r.citations?.length > 0 && <span className="tag rule">Source: {r.citations.map((c: any) => c.clause || humanize(c.field || "")).join(", ")}</span>}
-      {r.tier !== undefined && <span className={`tag ${r.tier ? "agent" : ""}`}>{r.tier ? "Used AI" : "No AI needed"}</span>}
-      {r.queue_id && <span className="tag seal">Passed to a person. The AI didn't read it.</span>}
+      {r.tier !== undefined && <span className={`tag ${r.tier ? "agent" : ""}`}>{r.tier ? "Used AI" : r.recognised_locally ? "Recognised on our own server" : "No AI needed"}</span>}
+      {r.queue_id && <span className="tag seal">{r.noticed_by_matcher ? "Passed to a person. No AI judged or summarised it." : "Passed to a person. The AI didn't read it."}</span>}
       {r.link && <button className="btn small ghost" onClick={() => go(r.link.route.replace(/^#\//, ""))}>{r.link.label}</button>}
       {r.run_id && r.link?.route !== `#/runs/${r.run_id}` && <button className="btn small ghost" onClick={() => go(`runs/${r.run_id}`)}>Open the process</button>}
     </div>

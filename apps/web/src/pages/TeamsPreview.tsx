@@ -35,12 +35,12 @@ export default function TeamsPreview() {
     api.get(`/api/teams/cards/${whose}`).then(setCards).catch((e: any) => { setCards(null); setCardsError(e.message); });
   }, [whose]);
 
-  async function ask(text: string) {
-    const { card } = linked?.me_linked ? await api.post("/api/teams/card", { text }) : { card: null };
+  async function ask(text: string, sendTo?: string) {
+    const { card } = linked?.me_linked && !sendTo ? await api.post("/api/teams/card", { text }) : { card: null };
     if (card) return { card };
-    const { reply } = await api.post("/api/teams/preview", { text });
+    const { reply } = await api.post("/api/teams/preview", { text, send_to: sendTo });
     const attached = (reply?.attachments || []).map((a: any) => a.content);
-    return attached.length ? { extra: <>{attached.map((c: any, i: number) => <AdaptiveCard key={i} card={c} />)}</> } : { text: reply?.text || "" };
+    return attached.length ? { extra: <>{attached.map((c: any, i: number) => <AdaptiveCard key={i} card={c} />)}</> } : { text: reply?.text || "", choices: reply?.suggestedActions?.actions.map((a: any) => a.value) };
   }
 
   const people: any[] = linked?.people || [];
