@@ -102,6 +102,8 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   approvals to a stand-in is built (`stand_in.v1.yaml`, `_stand_in_service.py`): it adds the stand-in to the request's approval chain, so
   `core/` is unchanged. Downloading the everyday requests as a sheet,
   filling in decisions and importing it is built (`decisionSheet.ts`, same route).
+- **Compensation demo** walked to near the end. Built from it: pay review v2 (place in range before and after, teammates on the same grade, the HR
+  Head moves unspent budget). Not built: separate plans for variable pay and long-term rewards, pay growth charts.
 - **Languages**: `languages.ts` and one JSON file per language; wrap words in `t("…")` and add them to every file. Rules, questions to
   approvers and the history stay in English on purpose. The Hindi and Tamil need reading by a native speaker.
 - **Second managers** (`second_managers.v1.yaml`, `_second_manager_service.py`): see days away, offered first for feedback, approve nothing.
