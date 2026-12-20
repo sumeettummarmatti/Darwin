@@ -147,6 +147,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   Global Workforce (916,515). Role access seen to making a "user assignment" (a named group by unit, office and type that policies are tied to). Built: "Who can
   see what" (`access_view.py`, `Access.tsx`). **Not built: named groups of people that a policy or survey can be pointed at.** Audit Readiness and Global
   Workforce not seen. Known flaw: Pip can cover a bottom-right button on a short page.
+- **Reports v3, dashboards v3:** hiring (stages, applicants) and pay (by month, by group, unpaid days). `only_for` in the pack keeps a report to fewer roles; pay is
+  for HR head, HR operations and Finance. A small group's pay is hidden, and so is the total beside it. Helpdesk messages can carry a picture or PDF.
+  Still missing: attendance and performance dashboards, payroll checklist, bills from a photo, named groups of people.
 - **Kernel fixes done**: India date and chat rebooking, each its own commit with tests. So `core/` now differs from main: say "two engine bug fixes".
 - **People analytics demo**: headcount dashboard walked to the end; cost, attrition, recruitment, performance, storyboards and search topics not opened.
   Built from it: seven ready-made dashboards (dashboards v2) and four reports (reports v2: length of service, tickets, tickets in time, thanks).
