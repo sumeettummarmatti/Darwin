@@ -10,6 +10,7 @@ import threading
 from typing import Any
 
 from apps.api.routes._kernel_record import NotRecorded, record_own
+from apps.api.routes import _talent_review_service as talent
 from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
 
@@ -37,17 +38,32 @@ def _in_view(k: Any, user: dict[str, Any]) -> set[str]:
     return {p for p in leaders if p != me and (sees_all or bool(me) and org.is_above(k, me, p))}
 
 
+def _beside(k: Any, named: list[dict[str, Any]], places: dict[str, str]) -> list[dict[str, Any]]:
+    """What can be set side by side about the people named. Facts only: nobody is scored or put in order."""
+    out = []
+    for n in named:
+        person = k.sor.person(n["person_id"])
+        attrs, today = person["attrs"], k.clock.today()
+        joined = str(attrs.get("date_of_joining") or today)
+        months = (int(today[:4]) - int(joined[:4])) * 12 + int(today[5:7]) - int(joined[5:7])
+        out.append({**n, "name": person["display_name"], "role": attrs.get("role_title"), "grade": attrs.get("grade"), "location": org.state_of(k, n["person_id"]),
+                    "years_here": round(max(months, 0) / 12, 1), "leads": len(org.reports_of(k, n["person_id"])), "place": places.get(n["person_id"])})
+    return out
+
+
 def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     with k.store.tx() as conn:
         conn.execute(SCHEMA)
     rules, me, out, below = _pack(k), org.person_for_user(k, user), [], set()
+    view = talent.page(k, user)                 # only the people this viewer may already see there
+    places = {p["person_id"]: f"{view['results'][p['place']['results']]}; {view['growth'][p['place']['growth']]}" for p in view["people"] if p["place"]}
     for holder in _in_view(k, user):
         person = k.sor.person(holder)
         # A person in HR who was named for a role is not shown that line.
         named = k.store.query("SELECT * FROM successors WHERE holder_id=? AND person_id!=? ORDER BY CASE ready WHEN 'now' THEN 0 WHEN 'year' THEN 1 ELSE 2 END, at", (holder, me or ""))
         out.append({"holder_id": holder, "holder": person["display_name"], "role": person["attrs"].get("role_title"), "team": len(org.reports_of(k, holder)),
                     "state": rules.evaluate({"names": len(named), "ready_now": sum(n["ready"] == "now" for n in named)}).outputs["state"],
-                    "named": [{**n, "name": k.sor.person(n["person_id"])["display_name"], "role": k.sor.person(n["person_id"])["attrs"].get("role_title")} for n in named]})
+                    "named": _beside(k, named, places)})
     if out:
         below = {p["id"] for p in k.sor.people("employee") if p["attrs"].get("status") == "active"} - {me}
     order = {"none": 0, "growing": 1, "covered": 2}

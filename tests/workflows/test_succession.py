@@ -43,3 +43,13 @@ def test_naming_twice_changes_the_line_and_removing_takes_it_off(kernel):
     line = [n for r in page["roles"] if r["holder_id"] == "EMP-2101" for n in r["named"] if n["person_id"] == "EMP-2207"]
     assert len(line) == 1 and line[0]["ready"] == "now"
     assert "EMP-2207" not in str([r["named"] for r in svc.name(kernel, deepa, "EMP-2101", {"person_id": "EMP-2207", "remove": True})["roles"]])
+
+
+def test_people_named_can_be_set_side_by_side_without_a_score(kernel):
+    deepa = _user(kernel, DEEPA)
+    for person in ("EMP-3310", "EMP-2207"):
+        svc.name(kernel, deepa, "EMP-2101", {**OK, "person_id": person})
+    named = next(r for r in svc.page(kernel, deepa)["roles"] if r["holder_id"] == "EMP-2101")["named"]
+    both = [n for n in named if n["person_id"] in ("EMP-3310", "EMP-2207")]
+    assert len(both) == 2 and all(n["years_here"] > 0 and n["grade"] and "leads" in n for n in both)
+    assert not any("score" in n or "rank" in n for n in both)
