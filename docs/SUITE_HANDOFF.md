@@ -136,8 +136,9 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
   report decision; built: report reasons, HR keeps or takes down, scheduled posts. Left to see: post approval, group pages, awards column.
   **Next demos:** Studio, employee experience, core HR role access, travel; then the half-seen manager and admin sides. Not built: emoji picker, translating a post, followers list.
 - **Studio demo** has three parts: API Management (649,578), Connector Library (785,578), Automation Hub (920,578). Library seen to recipes; built a
-  ready-made automations tab and system search. **To build next: API access** (HR admin gives an outside system its own read-only key, sees its calls, and
-  can switch it off; store only a hash of the key). Automation Hub and the rest of API Management not seen yet.
+  ready-made automations tab and system search. **API access is built** (Automations, "Keys for other systems";
+  `outside_access.v1`, `_outside_service.py`): totals only, small groups joined, key shown once, hourly limit, switch off. One more public route in `auth.py`.
+  Automation Hub and the rest of API Management not seen yet.
 - **Employee experience demo** only bundles others; new in it were Rewards & Recognition (883,547) and Surveys (576,509). Rewards seen to "Recognise"; Awards now
   has points earned, used and left, the quarter's thanks and the latest ones. Left to see: its Insights tab, and Surveys.
 - **Strategist's two checks, done.** Payroll: confirmed and fixed (`payroll.v3`, PR-G8 stops a person with no state on record). Engagement: not a leak. Each group
