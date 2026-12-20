@@ -167,7 +167,10 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Attendance manager tour seen** (step menu). Built: a manager plans shifts for several of their own people from the weekly table, and a day off for working on a day off (`hours.v2`,
   event `day_off.given`). Left out on purpose: approving many requests with one click, because each of our approvals shows its facts.
 - **Every demo now opened; features closed on 20 Dec.** Leave manager, API management and succession tours held nothing new.
-  **Next, in order:** full checks, the detailed narrated video of every feature, then merge to `main` and deploy (the owner has said yes, once everything passes and the video is made).
+- **Live since 20 Dec, 19:11.** `main`, `deploy` and the server were at `6e28330`. Video: `~/Desktop/HR_Autopilot_full_walkthrough.mp4`. Testing the live site found that asking "If I resign, how long is
+  my notice?" started a resignation, and "How do I apply for leave?" booked a day. Fixed in `intents.v7`: a question starts nothing (`test_chat_questions.py`).
+  Roll back on the server: container `setu-old`, image `setu:before-suite`, data in the newest `/opt/setu/var.bak-*`.
+  **Earlier plan, now done:** full checks, the detailed narrated video of every feature, then merge to `main` and deploy (the owner has said yes, once everything passes and the video is made).
 - **After the strategist's review (20 Dec):** `settlement.in.v5` + `exit.v5` (gratuity after one year on a fixed term), `org.v2` (fixed_term type), `leave_page.v2` and `expenses.v2`
   (limits moved out of code), history entries for saved reports and pinned stories, a second table in `make bench`, README, PROGRESS, DEMO_SCRIPT and the guides rewritten.
   Final dues: two days (`state_rules.v2`). **Owner's decisions, 20 Dec:** nothing about AI assistants goes in the README. Order: finish features and layout, full checks, a detailed
@@ -200,7 +203,7 @@ To continue, tell the new session: "Read CLAUDE.md, docs/SUITE_HANDOFF.md and do
 - **Known limit**: `core/clock.py` gives today's date in UTC, so from midnight to 5:30 am in India the app still shows yesterday.
 - **Background jobs**: `apps/api/background.py` (outside `core/`). Add a job there if it is safe to call twice.
 - A rule file dated later than the test clock does not apply yet: date new versions 2026-12-01.
-- `intents.v6` recognises "keeps harassing me" and similar, which v5 missed.
+- `intents.v7` recognises "keeps harassing me" and similar, which v5 missed.
 
 ## How to test and push
 Commit, then run the full suite on that commit, `hrx validate` and `hrx test`, and push only if all pass.
