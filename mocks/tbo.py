@@ -294,12 +294,16 @@ class TboMocks:
         email = f"{p['email_local']}@tbo-synthetic.example"
         rec = self._insert("directory", "account", {"email": email, "display_name": p["display_name"],
                                                     "manager_id": p.get("manager_id"), "buddy_id": p.get("buddy_id"),
-                                                    "org_unit": p.get("org_unit")}, p.get("reference"), status="active")
+                                                    "org_unit": p.get("org_unit"), "employee_ref": p.get("employee_ref")},
+                           p.get("reference"), status="active")
         return {"account_id": rec["id"], "email": email}
 
     def _suspend_account(self, p: dict[str, Any]) -> dict[str, Any]:
         rec = self._insert("directory", "suspension", {"employee_ref": p["employee_ref"], "effective_at": p.get("effective_at")},
                            p.get("reference"), status="closed")
+        # The account itself is marked suspended, so anything that reads it (sign-in included) sees the change.
+        self._exec("UPDATE records SET status='suspended' WHERE system='directory' AND kind='account' "
+                   "AND json_extract(data, '$.employee_ref') = ?", (p["employee_ref"],))
         return {"suspension_id": rec["id"], "status": "suspended"}
 
     # ── payroll ───────────────────────────────────────────────────────────────
