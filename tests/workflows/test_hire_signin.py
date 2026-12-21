@@ -146,3 +146,16 @@ def test_a_hire_can_use_the_teams_view_from_day_one(api):
     _sign_in(client)
     out = client.post("/api/teams/preview", json={"text": "hi"}).json()
     assert "isn't linked" not in out["reply"]["text"]
+
+
+def test_staff_never_see_a_hires_code_and_the_pretend_inbox_is_demo_only(api, monkeypatch):
+    client, server = api
+    k = server.K()
+    _hire(k)
+    client.post("/api/auth/first-signin/code", json={"email": EMAIL})
+    code = _code(k)
+    client.post("/api/auth/login", json={"user_id": "USR-113", "password": "demo1234"})       # HR ops
+    assert code not in str(client.get("/api/mocks/records", params={"system": "mail"}).json())
+    assert code in str(client.get("/api/demo/inbox", params={"email": EMAIL}).json())
+    monkeypatch.setenv("SETU_DEMO_SWITCH", "0")
+    assert client.get("/api/demo/inbox", params={"email": EMAIL}).status_code == 404
