@@ -1,3 +1,4 @@
+import { AppPicture } from "../components/AppPicture";
 import { t } from "../languages";
 import { useState } from "react";
 import { ChevronRight, Footprints, Inbox } from "lucide-react";
@@ -33,10 +34,10 @@ export default function Home({ pages }: { pages: Page[] }) {
             <span className="small muted">{x.label}</span></span><ChevronRight size={18} aria-hidden /></button>)}
           {!mine.length && !steps.length && <p className="muted" style={{ margin: "8px 0 0" }}>{t("You are up to date.")}</p>}</section>
         <section className="panel panel-pad"><div className="row"><h2>{t("Your apps")}</h2><span className="spacer" /><button className="btn small ghost" onClick={() => go("apps")}>{t("All apps")}</button></div>
-          <div className="app-grid">{shortcuts.map((p) => <button key={p.id} className={`app-tile tint-${p.group.toLowerCase()}`} onClick={() => go(p.id)}><i><p.icon size={50} strokeWidth={1.5} aria-hidden /></i><span>{p.label}</span></button>)}</div></section>
+          <div className="app-grid">{shortcuts.map((p) => <button key={p.id} className={`app-tile tint-${p.group.toLowerCase()}`} onClick={() => go(p.id)}><i><AppPicture page={p} /></i><span>{p.label}</span></button>)}</div></section>
       </div>
       <aside className="home-side">
-        <section className="panel panel-pad"><h2>{t("Quick requests")}</h2><div className="ask-grid">{asks.map(({ label, page }, i) => { const Icon = page!.icon; return <button key={label} className={`ask ask-${i % 3}`} onClick={() => go(page!.id)}><Icon size={22} /><span>{t(label)}</span></button>; })}</div></section>
+        <section className="panel panel-pad"><h2>{t("Quick requests")}</h2><div className="ask-grid">{asks.map(({ label, page }, i) => { return <button key={label} className={`ask ask-${i % 3}`} onClick={() => go(page!.id)}><AppPicture page={page!} size={24} /><span>{t(label)}</span></button>; })}</div></section>
         {feed?.moments?.length > 0 && <section className="panel panel-pad"><h2>{t("Work anniversaries")}</h2>{feed.moments.slice(0, 4).map((m: any) => <p key={m.name} className="small" style={{ margin: "8px 0 0" }}><b>{m.name}</b>, {m.years} {m.years === 1 ? "year" : "years"} on {nice(m.day)}</p>)}</section>}
       </aside>
     </div>

@@ -587,7 +587,10 @@ select.language { width: auto; flex: none; } .app-tile span { overflow-wrap: any
 /* App tiles: a large picture, six to a row. */
 .app-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 24px 20px; }
 .app-tile { gap: 10px; font-size: 14px; } .app-tile i { position: relative; overflow: hidden; width: 100%; max-width: 148px; height: auto; aspect-ratio: 1.15; border-radius: 16px; color: var(--pic); background: linear-gradient(150deg, var(--pic-soft), #fff 130%); border: 1px solid var(--line); transition: box-shadow .15s; }
-.app-tile i::before { content: ""; position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--pic-two); opacity: .38; right: 8%; bottom: 4%; }
+.app-tile i { display: grid; place-items: center; }
+/* The circle sits in the middle of the tile, and the picture in the middle of the circle. */
+.app-tile i::before { content: ""; position: absolute; width: 66%; aspect-ratio: 1; border-radius: 50%; background: var(--pic-two); opacity: .38; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.app-tile i > * { grid-area: 1 / 1; position: relative; } .app-picture { display: block; flex: none; }
 .app-tile i svg { position: relative; fill: rgba(255,255,255,.45); stroke: currentColor; } .app-tile:hover i { filter: none; box-shadow: 0 6px 18px rgba(24,32,58,.12); }
 .app-tile { --pic: #1f5f83; --pic-soft: #dcebf3; --pic-two: #f0b84c; }
 .app-tile:nth-child(5n+2) { --pic: #2b7a52; --pic-soft: #dff0e5; --pic-two: #6fb7d6; } .app-tile:nth-child(5n+3) { --pic: #a8482f; --pic-soft: #fae6df; --pic-two: #f2c14e; }
