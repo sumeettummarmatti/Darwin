@@ -19,6 +19,8 @@ The mocks keep their own database: they are "external", not part of our record.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import secrets
 import sqlite3
@@ -54,6 +56,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+
+def _hash_secret(secret: str) -> str:
+    salt = secrets.token_hex(8)
+    return salt + "$" + hashlib.pbkdf2_hmac("sha256", secret.encode(), salt.encode(), 200_000).hex()
+
+
+def _check_secret(secret: str, stored: str) -> bool:
+    salt, digest = stored.split("$", 1)
+    return hmac.compare_digest(hashlib.pbkdf2_hmac("sha256", secret.encode(), salt.encode(), 200_000).hex(), digest)
+
+
 class TboMocks:
     def __init__(self, path: Path | str):
         self._lock = threading.RLock()
@@ -74,6 +87,10 @@ class TboMocks:
             ("access", "cards_for"): self._cards_for,
             ("directory", "create_account"): self._create_account,
             ("directory", "suspend_account"): self._suspend_account,
+            ("directory", "accounts"): self._accounts,
+            ("directory", "issue_activation"): self._issue_activation,
+            ("directory", "activate"): self._activate,
+            ("directory", "verify_credential"): self._verify_credential,
             ("payroll", "setup_employee"): self._payroll_setup,
             ("payroll", "prepare_settlement"): self._prepare_settlement,
             ("payroll", "deactivate"): self._payroll_deactivate,
@@ -292,6 +309,9 @@ class TboMocks:
 
     def _create_account(self, p: dict[str, Any]) -> dict[str, Any]:
         email = f"{p['email_local']}@tbo-synthetic.example"
+        same = self._rows("SELECT id FROM records WHERE system='directory' AND kind='account' AND reference=?", (p.get("reference"),))
+        if p.get("reference") and same:                       # the same request again: the account already exists
+            return {"account_id": same[0]["id"], "email": email}
         rec = self._insert("directory", "account", {"email": email, "display_name": p["display_name"],
                                                     "manager_id": p.get("manager_id"), "buddy_id": p.get("buddy_id"),
                                                     "org_unit": p.get("org_unit"), "employee_ref": p.get("employee_ref")},
@@ -303,8 +323,64 @@ class TboMocks:
                            p.get("reference"), status="closed")
         # The account itself is marked suspended, so anything that reads it (sign-in included) sees the change.
         self._exec("UPDATE records SET status='suspended' WHERE system='directory' AND kind='account' "
-                   "AND json_extract(data, '$.employee_ref') = ?", (p["employee_ref"],))
+                   "AND (json_extract(data, '$.employee_ref') = ? OR json_extract(data, '$.email') = ?)",
+                   (p["employee_ref"], p["employee_ref"]))
         return {"suspension_id": rec["id"], "status": "suspended"}
+
+    # Sign-in for accounts the directory holds. Like a real identity provider, the directory keeps the
+    # secrets: codes and passwords are stored only as salted hashes, and a code works once, before it expires.
+
+    def _accounts(self, p: dict[str, Any]) -> dict[str, Any]:
+        rows = self._rows("SELECT id, status, data FROM records WHERE system='directory' AND kind='account'")
+        return {"accounts": [{"account_id": r["id"], "status": r["status"], "email": r["data"].get("email"),
+                              "display_name": r["data"].get("display_name"), "employee_ref": r["data"].get("employee_ref"),
+                              "org_unit": r["data"].get("org_unit"), "manager_id": r["data"].get("manager_id"),
+                              "has_password": bool(r["data"].get("password_hash"))} for r in rows]}
+
+    def _account(self, employee_ref: str) -> dict[str, Any] | None:
+        rows = [r for r in self._rows("SELECT * FROM records WHERE system='directory' AND kind='account'")
+                if r["data"].get("employee_ref") == employee_ref]
+        return rows[0] if rows else None
+
+    def _save_account(self, rec: dict[str, Any]) -> None:
+        self._exec("UPDATE records SET data=? WHERE id=?", (json.dumps(rec["data"]), rec["id"]))
+
+    def _issue_activation(self, p: dict[str, Any]) -> dict[str, Any]:
+        """Email a one-time sign-in code straight to the person. The code is never returned to the caller."""
+        rec = self._account(p["employee_ref"])
+        if rec is None or rec["status"] != "active":
+            return {"issued": False, "reason": "no active account"}
+        if rec["data"].get("activation_reference") == p.get("reference"):      # the same request again: nothing new
+            return {"issued": True, "expires_at": rec["data"]["activation_expires_at"], "repeat": True}
+        code = secrets.token_hex(4).upper()
+        rec["data"].update(activation_hash=_hash_secret(code), activation_expires_at=p["expires_at"], activation_used=False,
+                           activation_reference=p.get("reference"))
+        self._save_account(rec)
+        self._send_mail({"to": rec["data"]["email"], "subject": "Set up your sign-in",
+                         "body": f"Welcome. Your one-time code is {code}. It works once and expires at {p['expires_at']}.",
+                         "reference": f"{p.get('reference')}:mail"})
+        return {"issued": True, "expires_at": p["expires_at"]}
+
+    def _activate(self, p: dict[str, Any]) -> dict[str, Any]:
+        rec = self._account(p["employee_ref"])
+        d = rec["data"] if rec else {}
+        if rec is None or rec["status"] != "active" or not d.get("activation_hash"):
+            return {"ok": False, "reason": "no account waiting for activation"}
+        if d.get("activation_used"):
+            return {"ok": False, "reason": "this code has already been used"}
+        if p["now"] > d["activation_expires_at"]:
+            return {"ok": False, "reason": "this code has expired"}
+        if not _check_secret(p["code"].strip().upper(), d["activation_hash"]):
+            return {"ok": False, "reason": "wrong code"}
+        d.update(password_hash=_hash_secret(p["password"]), activation_used=True)
+        self._save_account(rec)
+        return {"ok": True}
+
+    def _verify_credential(self, p: dict[str, Any]) -> dict[str, Any]:
+        rec = self._account(p["employee_ref"])
+        ok = bool(rec and rec["status"] == "active" and rec["data"].get("password_hash")
+                  and _check_secret(p["password"], rec["data"]["password_hash"]))
+        return {"ok": ok}
 
     # ── payroll ───────────────────────────────────────────────────────────────
 

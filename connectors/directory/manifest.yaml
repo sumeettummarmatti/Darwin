@@ -6,4 +6,6 @@ description: Email + directory (mock). Exit suspends; it never deletes.
 actions:
   create_account:  { side_effect: true, irreversible: true, compensation: suspend_account, capability: provision }
   suspend_account: { side_effect: true, irreversible: false, capability: deprovision }
+  issue_activation: { side_effect: true, irreversible: false, capability: provision }
+  activate:        { side_effect: true, irreversible: false, capability: provision }
 cost_inr_per_call: 0.0
