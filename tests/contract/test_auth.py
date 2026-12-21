@@ -13,6 +13,8 @@ ALLOW_ANONYMOUS = {
     "GET /api/auth/me",
     "POST /api/auth/login",
     "POST /api/auth/logout",
+    "POST /api/auth/first-signin/code", "POST /api/auth/first-signin/password",   # a hire before their first sign-in
+    "GET /api/demo/inbox",                     # demo mode only; 404 otherwise (tests/workflows/test_hire_signin.py)
     "POST /api/teams/messages", "GET /api/outside/read/{what}",    # checks SETU_TEAMS_SECRET instead of a session
 }
 

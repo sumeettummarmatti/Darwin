@@ -182,3 +182,11 @@ def test_a_candidate_hired_through_the_rounds_gets_an_account_that_opens_on_thei
     assert kernel.registry.connectors["directory"].execute("activate", {"employee_ref": employee, "code": code, "password": PASSWORD,
                                                                         "now": "2026-12-21T05:00:00+00:00"}, f"a:{employee}")["ok"]
     assert (employee in [u["id"] for u in kernel.users()]) == (kernel.clock.today() >= start)
+
+
+def test_a_directory_outage_stops_hire_sign_in_and_nothing_else(kernel, monkeypatch):
+    directory = kernel.registry.connectors["directory"]
+    def down(*a, **k):
+        raise RuntimeError("directory returned 500")
+    monkeypatch.setattr(directory, "query", down)
+    assert kernel.hire_accounts() == [] and kernel.principal("USR-3310").id == "USR-3310"
