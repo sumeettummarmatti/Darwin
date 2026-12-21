@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import threading
 import time
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -70,10 +71,35 @@ class Kernel:
         return {u["id"]: u for u in yaml.safe_load(path.read_text())["users"]}
 
     def users(self) -> list[dict[str, Any]]:
-        return list(self._users.values())
+        """Everyone who may sign in: the seeded staff, plus hires whose own directory account is ready."""
+        return list(self._users.values()) + self.hire_accounts()
+
+    def hire_accounts(self) -> list[dict[str, Any]]:
+        """Hires the directory holds an active, password-set account for, once the joiners pack says sign-in
+        has opened. Read each time, so a suspension takes effect at once, open sessions included."""
+        directory = self.registry.connectors.get("directory")
+        if directory is None:
+            return []
+        today = self.clock.today()
+        signin = self.registry.pack("joiners", today).tables.get("signin") or {}
+        opens_early = int(signin.get("opens_days_before_start", 0))
+        out = []
+        for acc in directory.query("accounts", {}):
+            ref = acc.get("employee_ref")
+            if acc["status"] != "active" or not acc["has_password"] or not ref or ref in self._users:
+                continue
+            spells = self.store.query("SELECT start_date FROM employment_spells WHERE person_id=? ORDER BY start_date", (ref,))
+            if not spells:
+                continue
+            opens = (date.fromisoformat(spells[0]["start_date"]) - timedelta(days=opens_early)).isoformat()
+            if today < opens:
+                continue
+            out.append({"id": ref, "name": acc["display_name"], "roles": ["employee"], "org_units": [acc["org_unit"]] if acc.get("org_unit") else [],
+                        "email": acc["email"], "person_id": ref, "hire": True})
+        return out
 
     def principal(self, user_id: str) -> Principal:
-        user = self._users.get(user_id)
+        user = self._users.get(user_id) or next((u for u in self.hire_accounts() if u["id"] == user_id), None)
         if user is None:
             raise KeyError(f"unknown user {user_id}")
         from core import org   # staff accounts are linked from the people record, not from users.yaml
