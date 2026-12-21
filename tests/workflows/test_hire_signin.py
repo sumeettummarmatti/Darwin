@@ -159,3 +159,24 @@ def test_staff_never_see_a_hires_code_and_the_pretend_inbox_is_demo_only(api, mo
     assert code in str(client.get("/api/demo/inbox", params={"email": EMAIL}).json())
     monkeypatch.setenv("SETU_DEMO_SWITCH", "0")
     assert client.get("/api/demo/inbox", params={"email": EMAIL}).status_code == 404
+
+
+def test_a_candidate_hired_through_the_rounds_gets_an_account_that_opens_on_their_joining_day(kernel):
+    """The whole path, not a planted account: requisition → rounds → accepted offer → onboarding → sign-in."""
+    from apps.api.routes import _recruitment_service as svc
+    from tests.conftest import settle
+    from tests.workflows.test_recruitment import open_job, to_offer_extended
+
+    a = to_offer_extended(kernel, open_job(kernel))
+    svc.candidate_act(kernel, a["application_id"], a["access_code"], "offer_response", {"response": "accept"})
+    settle(kernel)
+    employee = "EMP-R" + a["application_id"].split("-")[1]
+    accounts = [x for x in kernel.registry.connectors["directory"].query("accounts", {}) if x["employee_ref"] == employee]
+    assert len(accounts) == 1 and accounts[0]["status"] == "active"
+    start = kernel.sor.spells(employee)[0]["start_date"]
+    kernel.registry.connectors["directory"].execute("issue_activation", {"employee_ref": employee, "expires_at": "2999-01-01T00:00:00+00:00"}, f"t:{employee}")
+    mail = [m for m in kernel.mocks.records("mail", "message") if m["data"]["to"] == accounts[0]["email"]][-1]
+    code = re.search(r"code is ([0-9A-F]{8})", mail["data"]["body"]).group(1)
+    assert kernel.registry.connectors["directory"].execute("activate", {"employee_ref": employee, "code": code, "password": PASSWORD,
+                                                                        "now": "2026-12-21T05:00:00+00:00"}, f"a:{employee}")["ok"]
+    assert (employee in [u["id"] for u in kernel.users()]) == (kernel.clock.today() >= start)
