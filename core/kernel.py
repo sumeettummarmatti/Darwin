@@ -95,7 +95,8 @@ class Kernel:
             if today < opens:
                 continue
             out.append({"id": ref, "name": acc["display_name"], "roles": ["employee"], "org_units": [acc["org_unit"]] if acc.get("org_unit") else [],
-                        "email": acc["email"], "person_id": ref, "hire": True})
+                        "email": acc["email"], "person_id": ref, "hire": True,
+                        "title": "Employee (new joiner)"})
         return out
 
     def principal(self, user_id: str) -> Principal:
