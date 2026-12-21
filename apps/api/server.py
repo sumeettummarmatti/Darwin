@@ -175,6 +175,14 @@ def _hire_login(request: Request, k: Any, email: str, password: str) -> JSONResp
     acc = _account_for(k, email)
     user = next((u for u in k.hire_accounts() if acc and u["id"] == acc.get("employee_ref")), None)
     ok = bool(user) and k.registry.connectors["directory"].query("verify_credential", {"employee_ref": user["id"], "password": password})
+    if not ok and acc and acc["status"] == "active" and acc.get("employee_ref") and \
+            k.registry.connectors["directory"].query("verify_credential", {"employee_ref": acc["employee_ref"], "password": password}):
+        # The right password, but the joiners pack has not opened sign-in yet: say when it will.
+        spells = k.sor.spells(acc["employee_ref"])
+        k.audit.append(AuditEntry(actor=f"human:{acc['employee_ref']}", action="auth.login", kind="system", outcome="refused",
+                                  inputs={"email": email}, detail={"reason": "sign-in not open yet"}))
+        when = spells[0]["start_date"] if spells else "your joining day"
+        return JSONResponse({"error": f"Welcome! Your sign-in opens on your joining day, {when}."}, status_code=403)
     if not ok:
         k.audit.append(AuditEntry(actor="anonymous", action="auth.login", kind="system", outcome="refused", inputs={"email": email}))
         return refuse

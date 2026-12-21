@@ -91,7 +91,9 @@ def test_no_sign_in_before_the_joining_day(api):
     k = server.K()
     _hire(k, start="2027-01-04")
     _set_password(client, k)
-    assert _sign_in(client).status_code == 401
+    early = _sign_in(client)
+    assert early.status_code == 403 and "2027-01-04" in early.json()["error"]
+    assert _sign_in(client, "wrong-password-here").status_code == 401        # a wrong password learns nothing
     assert HIRE not in [u["id"] for u in k.users()]
 
 
