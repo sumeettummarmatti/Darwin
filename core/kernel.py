@@ -83,8 +83,12 @@ class Kernel:
         today = self.clock.today()
         signin = self.registry.pack("joiners", today).tables.get("signin") or {}
         opens_early = int(signin.get("opens_days_before_start", 0))
+        try:
+            accounts = directory.query("accounts", {})
+        except Exception:   # directory down: fail closed (no hire can sign in), staff and workflows carry on
+            return []
         out = []
-        for acc in directory.query("accounts", {}):
+        for acc in accounts:
             ref = acc.get("employee_ref")
             if acc["status"] != "active" or not acc["has_password"] or not ref or ref in self._users:
                 continue
