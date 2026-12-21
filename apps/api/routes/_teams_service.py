@@ -84,22 +84,25 @@ def check_secret(authorization: str | None, key: str | None) -> None:
 
 # ── who is this Teams user? ─────────────────────────────────────────────────────
 
-def links() -> list[dict[str, Any]]:
+def links(k: Any = None) -> list[dict[str, Any]]:
+    """Seeded staff come from the links file; a hire is linked by their work email, the way a directory sync
+    matches a Teams sign-in to an employee, so a new joiner works in Teams from their first day."""
     data = yaml.safe_load(LINKS_FILE.read_text()) or {}
-    return list(data.get("links") or [])
+    hires = [{"aad_object_id": None, "teams_id": f"29:{u['email']}", "user_id": u["id"]} for u in (k.hire_accounts() if k else [])]
+    return list(data.get("links") or []) + hires
 
 
 def linked_user(k: Any, sender: dict[str, Any]) -> dict[str, Any] | None:
     """The demo user a Teams sender is linked to: by `aadObjectId` first, then by `id`."""
     aad, teams_id = sender.get("aadObjectId"), sender.get("id")
-    for link in links():
+    for link in links(k):
         if (aad and link.get("aad_object_id") == aad) or (teams_id and link.get("teams_id") == teams_id):
             return next((u for u in k.users() if u["id"] == link["user_id"]), None)
     return None
 
 
-def link_for(user_id: str) -> dict[str, Any] | None:
-    return next((link for link in links() if link.get("user_id") == user_id), None)
+def link_for(user_id: str, k: Any = None) -> dict[str, Any] | None:
+    return next((link for link in links(k) if link.get("user_id") == user_id), None)
 
 
 # ── the activity protocol ───────────────────────────────────────────────────────
@@ -281,7 +284,7 @@ def card_for_item(k: Any, item: dict[str, Any]) -> dict[str, Any]:
 
 def cards_for(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     """Every card this person would be sent in Teams, with the proactive activity that would carry it (not sent)."""
-    link = link_for(user["id"])
+    link = link_for(user["id"], k)
     cards = []
     for item in items_for(k, user):
         card = card_for_item(k, item)
@@ -308,7 +311,7 @@ def may_preview(k: Any, viewer: dict[str, Any], user_id: str) -> bool:
 def preview_activity(user: dict[str, Any], text: str, activity_id: str, send_to: str | None = None,
                      anonymous: bool | None = None) -> dict[str, Any]:
     """The activity Teams would send if this person typed `text` to the bot — for the preview screen."""
-    link = link_for(user["id"]) or {}
+    link = link_for(user["id"]) or ({"teams_id": f"29:{user['email']}"} if user.get("hire") else {})   # hires: by work email
     return {
         "type": "message", "id": activity_id, "channelId": "msteams", "serviceUrl": "https://preview.invalid/",
         "conversation": {"id": f"preview:{user['id']}"},

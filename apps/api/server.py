@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 import threading
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -118,7 +119,7 @@ async def _key_error(_: Request, exc: KeyError) -> JSONResponse:
 @app.get("/api/auth/accounts")
 def auth_accounts() -> dict[str, Any]:
     """Public: the demo accounts a person can sign in as (synthetic), and the password hint while it is the default."""
-    return {"accounts": [{"id": u["id"], "name": u["name"], "title": u["title"]} for u in K().users()],
+    return {"accounts": [{"id": u["id"], "name": u["name"], "title": u["title"]} for u in K().users() if not u.get("hire")],
             "password_hint": auth.password_hint()}
 
 
@@ -133,7 +134,9 @@ def auth_login(request: Request, body: dict[str, Any] = Body(...)) -> JSONRespon
     from core.audit import AuditEntry
 
     k = K()
-    user = next((u for u in k.users() if u["id"] == body.get("user_id")), None)
+    if body.get("email"):
+        return _hire_login(request, k, str(body["email"]).strip().lower(), str(body.get("password", "")))
+    user = next((u for u in k.users() if u["id"] == body.get("user_id") and not u.get("hire")), None)
     if user is None or not auth.password_ok(str(body.get("password", ""))):
         k.audit.append(AuditEntry(actor="anonymous", action="auth.login", kind="system", outcome="refused",
                                   inputs={"user_id": str(body.get("user_id", ""))[:20]}))
@@ -144,6 +147,85 @@ def auth_login(request: Request, body: dict[str, Any] = Body(...)) -> JSONRespon
     return response
 
 
+def _signin_rules(k: Any) -> dict[str, Any]:
+    return k.registry.pack("joiners", k.clock.today()).tables.get("signin") or {}
+
+
+def _recent_failures(k: Any, email: str) -> int:
+    """Wrong passwords or codes for this email in the last hour; the joiners pack sets how many lock it."""
+    since = (k.clock.now() - timedelta(hours=1)).isoformat()
+    row = k.store.one("SELECT COUNT(*) AS n FROM audit WHERE action IN ('auth.login', 'auth.activate') AND outcome='refused' "
+                      "AND json_extract(inputs, '$.email') = ? AND at >= ?", (email, since))
+    return int(row["n"]) if row else 0
+
+
+def _account_for(k: Any, email: str) -> dict[str, Any] | None:
+    return next((a for a in k.registry.connectors["directory"].query("accounts", {}) if (a.get("email") or "").lower() == email), None)
+
+
+def _hire_login(request: Request, k: Any, email: str, password: str) -> JSONResponse:
+    """A hire signs in with their work email and their own password, which only the directory can check."""
+    from core.audit import AuditEntry
+
+    refuse = JSONResponse({"error": "That email and password don't match."}, status_code=401)
+    if _recent_failures(k, email) >= int(_signin_rules(k).get("wrong_tries_before_lock", 5)):
+        k.audit.append(AuditEntry(actor="anonymous", action="auth.login", kind="system", outcome="refused",
+                                  inputs={"email": email}, detail={"reason": "locked after too many wrong tries"}))
+        return JSONResponse({"error": "Too many wrong tries. Wait an hour, or ask HR to help."}, status_code=429)
+    acc = _account_for(k, email)
+    user = next((u for u in k.hire_accounts() if acc and u["id"] == acc.get("employee_ref")), None)
+    ok = bool(user) and k.registry.connectors["directory"].query("verify_credential", {"employee_ref": user["id"], "password": password})
+    if not ok:
+        k.audit.append(AuditEntry(actor="anonymous", action="auth.login", kind="system", outcome="refused", inputs={"email": email}))
+        return refuse
+    k.audit.append(AuditEntry(actor=f"human:{user['id']}", action="auth.login", kind="system", outcome="ok", inputs={"email": email}))
+    response = JSONResponse(auth.me(user))
+    auth.set_session(response, request, user["id"])
+    return response
+
+
+@app.post("/api/auth/first-signin/code")
+def first_signin_code(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """A hire asks for a one-time code. The directory emails it to their work address; the reply is the same
+    whether or not the email exists, so nobody can use this to find out who works here."""
+    from core.audit import AuditEntry
+
+    k = K()
+    email = str(body.get("email", "")).strip().lower()
+    acc = _account_for(k, email)
+    if acc and acc["status"] == "active" and acc.get("employee_ref"):
+        minutes = int(_signin_rules(k).get("code_valid_minutes", 30))
+        expires = (k.clock.now() + timedelta(minutes=minutes)).isoformat()
+        key = f"signin:{acc['employee_ref']}:{k.clock.now().strftime('%Y%m%dT%H%M')}"   # one code per person per minute
+        k.registry.connectors["directory"].execute("issue_activation", {"employee_ref": acc["employee_ref"], "expires_at": expires}, key)
+        k.audit.append(AuditEntry(actor=f"human:{acc['employee_ref']}", action="auth.code_sent", kind="system", outcome="ok",
+                                  inputs={"email": email}, detail={"idempotency_key": key, "expires_at": expires}))
+    return {"ok": True, "message": "If that is a work email we know, a one-time code is on its way."}
+
+
+@app.post("/api/auth/first-signin/password")
+def first_signin_password(body: dict[str, Any] = Body(...)) -> JSONResponse:
+    """The hire enters the code and chooses a password. The directory checks the code and keeps the password."""
+    from core.audit import AuditEntry
+
+    k = K()
+    email = str(body.get("email", "")).strip().lower()
+    password = str(body.get("password", ""))
+    if len(password) < int(_signin_rules(k).get("min_password_length", 10)):
+        return JSONResponse({"error": "Choose a longer password."}, status_code=400)
+    if _recent_failures(k, email) >= int(_signin_rules(k).get("wrong_tries_before_lock", 5)):
+        return JSONResponse({"error": "Too many wrong tries. Wait an hour, or ask HR to help."}, status_code=429)
+    acc = _account_for(k, email)
+    out = {"ok": False, "reason": "wrong code"} if not acc else k.registry.connectors["directory"].execute(
+        "activate", {"employee_ref": acc["employee_ref"], "code": str(body.get("code", "")), "password": password,
+                     "now": k.clock.now().isoformat()}, f"activate:{acc['employee_ref']}")
+    k.audit.append(AuditEntry(actor=f"human:{acc['employee_ref']}" if acc else "anonymous", action="auth.activate", kind="system",
+                              outcome="ok" if out.get("ok") else "refused", inputs={"email": email}, detail={"reason": out.get("reason")}))
+    if not out.get("ok"):
+        return JSONResponse({"error": "That code didn't work. Ask for a new one."}, status_code=400)
+    return JSONResponse({"ok": True, "message": "Your password is set. Sign in with your work email."})
+
+
 @app.post("/api/auth/switch")
 def auth_switch(request: Request, body: dict[str, Any] = Body(...)) -> JSONResponse:
     """Demo only (SETU_DEMO_SWITCH=1, the default): re-sign-in as another demo user without the password."""
@@ -152,7 +234,7 @@ def auth_switch(request: Request, body: dict[str, Any] = Body(...)) -> JSONRespo
     k = K()
     if not auth.demo_switch_enabled():
         return JSONResponse({"error": "Switching user is turned off on this server. Sign out and sign in again."}, status_code=403)
-    target = next((u for u in k.users() if u["id"] == body.get("to")), None)
+    target = next((u for u in k.users() if u["id"] == body.get("to") and not u.get("hire")), None)   # never a real hire
     if target is None:
         return JSONResponse({"error": "no such demo account"}, status_code=404)
     k.audit.append(AuditEntry(actor=f"human:{target['id']}", action="auth.demo_switch", kind="system", outcome="ok",

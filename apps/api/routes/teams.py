@@ -58,9 +58,9 @@ def linked(viewer: dict = Depends(current_user)) -> dict[str, Any]:
     k = kernel()
     names = {u["id"]: u for u in k.users()}
     people = [{"id": link["user_id"], "name": names[link["user_id"]]["name"], "title": names[link["user_id"]].get("title")}
-              for link in svc.links() if link.get("user_id") in names]
+              for link in svc.links(k) if link.get("user_id") in names]
     others = any(svc.may_preview(k, viewer, p["id"]) for p in people if p["id"] != viewer["id"])
-    return {"me": viewer["id"], "me_linked": svc.link_for(viewer["id"]) is not None, "people": people,
+    return {"me": viewer["id"], "me_linked": svc.link_for(viewer["id"], k) is not None, "people": people,
             "may_preview_others": others}
 
 

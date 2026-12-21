@@ -41,6 +41,8 @@ PUBLIC_ROUTES = {
     "GET /api/auth/accounts",      # the public part of bootstrap: who can sign in
     "GET /api/auth/me",            # answers "nobody" when signed out
     "POST /api/auth/login",
+    "POST /api/auth/first-signin/code",       # a hire asks for a one-time code before they can sign in
+    "POST /api/auth/first-signin/password",   # ...and uses it to set their password
     "POST /api/auth/logout",
     # The Teams bot endpoint. Teams and the Bot Framework Emulator cannot carry a browser session, so
     # this route checks its own shared secret (SETU_TEAMS_SECRET) instead and refuses when it is unset
