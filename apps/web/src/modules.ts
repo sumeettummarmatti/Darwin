@@ -75,8 +75,7 @@ export const MODULES: ModulePage[] = [
   // Home
   // HR and admin see the preview; IT and employees too, since the chat runs as the signed-in person
   // and the IT lead is who an exit clearance card is for.
-  { id: "teams-preview", label: "Teams preview", icon: MessageSquare as Icon, group: "Home", order: 50, component: TeamsPreview,
-    roles: ["hr_head", "hr_business_partner", "hr_ops", "admin_ops", "it_lead", "employee"] },
+  { id: "teams-preview", label: "Teams preview", icon: MessageSquare as Icon, group: "Home", order: 50, component: TeamsPreview },
 
   { id: "together", label: "Together", icon: HandHeart as Icon, group: "Home", order: 34, component: Together },
   { id: "awards", label: "Awards", icon: Trophy as Icon, group: "Home", order: 12, component: Awards },

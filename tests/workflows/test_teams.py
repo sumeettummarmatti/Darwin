@@ -165,9 +165,9 @@ def test_preview_chats_as_the_signed_in_person(api):
     out = client.post("/api/teams/preview", json={"text": "approve my leave"}).json()
     assert out["activity"]["from"]["aadObjectId"] == RAHUL["aadObjectId"]
     assert "can't approve" in out["reply"]["text"]
-    _login(client, "USR-114")                  # not linked to Teams
+    _login(client, "USR-114")                  # every account is linked to Teams now
     out = client.post("/api/teams/preview", json={"text": "hi"}).json()
-    assert "isn't linked" in out["reply"]["text"]
+    assert "isn't linked" not in out["reply"]["text"] and out["activity"]["from"]["name"] == "Sameer Kapoor"
 
 
 def test_an_agent_acting_for_a_teams_user_cannot_decide_the_clearance(api):
