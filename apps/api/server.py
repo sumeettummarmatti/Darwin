@@ -788,9 +788,33 @@ def clock_reset() -> dict[str, Any]:
     return {"clock": k.clock.now_iso()}
 
 
+SIGNIN_MAIL = "Set up your sign-in"
+
+
+def _hide_codes(record: dict[str, Any]) -> dict[str, Any]:
+    """A one-time sign-in code is for the person it was sent to. Nobody else reading the mail system sees it."""
+    data = record.get("data") or {}
+    if record.get("system") == "mail" and data.get("subject") == SIGNIN_MAIL:
+        return {**record, "data": {**data, "body": "A one-time sign-in code was sent to this person. It is not shown here."}}
+    return record
+
+
 @app.get("/api/mocks/records")
 def mock_records(system: str | None = None, kind: str | None = None) -> list[dict[str, Any]]:
-    return K().mocks.records(system, kind)
+    return [_hide_codes(r) for r in K().mocks.records(system, kind)]
+
+
+@app.get("/api/demo/inbox")
+def demo_inbox(email: str) -> JSONResponse:
+    """Demo only, and only while demo mode is on: stands in for a hire's own mailbox, so a judge can read the
+    sign-in code that a real company would deliver to the person's inbox. Turned off, it does not exist."""
+    if not auth.demo_switch_enabled():
+        return JSONResponse({"error": "not found"}, status_code=404)
+    wanted = email.strip().lower()
+    mails = [{"subject": r["data"].get("subject"), "body": r["data"].get("body"), "at": r["created_at"]}
+             for r in K().mocks.records("mail", "message") if str(r["data"].get("to") or "").lower() == wanted
+             and r["data"].get("subject") == SIGNIN_MAIL]
+    return JSONResponse({"note": "Pretend inbox for the demo. A real company sends this to the person's own email.", "mails": mails[-3:]})
 
 
 @app.get("/api/mocks/chaos")
