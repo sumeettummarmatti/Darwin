@@ -6,6 +6,16 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+## 22 December: new hires sign in as themselves; Teams for everyone; anonymous choice; icons
+- **Shipped and live:** a candidate hired through the rounds can sign in on their joining day with their own work email and password. The first sign-in uses a one-time code that the company directory emails itself (expires, works once, stored hashed). Passwords are stored hashed per account. Sign-in opens on the start date (`joiners.v3`, table `signin`), and five wrong tries lock it for an hour.
+- **Fixed:** suspending an account in the directory only wrote a note; the account stayed active. It is now suspended, and an open session stops working at once.
+- **Core change (own commit):** the kernel's user list is the seed users plus directory accounts whose sign-in has opened. If the directory is down, no new hire can sign in and staff carry on (found by the chaos test).
+- **Reserved:** `access.grant_role` belongs to the HR head (`reserved_decisions.v10`). New hires start as employees only.
+- **Teams view for all 17 demo staff**, managers included. Viewing as someone else stays HR-only.
+- **Chat:** before a harassment or bullying complaint is sent, the person chooses with or without their name (`understanding.v2`). Fraud goes straight to the ethics officer.
+- **Icons:** 21 apps use our own drawn icons, centred in their circles.
+- **Open:** a withdrawn offer does not switch the account off automatically (no `hire.offer_withdrawn` event yet; HR suspends it). No screen yet for the HR head to grant a higher role. On the live site, the demo data has no hire with an offer waiting, so the first-sign-in path was checked there only up to the code request; the whole path is covered by `tests/workflows/test_hire_signin.py`.
+
 ## 21 December, after midnight: three date bugs the full check exposed
 - **The demo data would not load from 22 December to 5 January.** Devil's Advocate called an earlier settlement out of date because the chat wording rules had a new version. `reserved_decisions.v9` lists the packs that only read wording; every other pack is still compared. `tests/workflows/test_dates.py` loads the data on six days around the finale.
 - **Times in a workflow were read as UTC.** Email stopped at 5 in the morning after the last day instead of 23:30. They are now office time.

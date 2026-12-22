@@ -19,7 +19,7 @@ Done / to do:
 - [x] reserved_decisions v10: `access.grant_role` reserved to hr_head, with tests.
 - [x] Tests: N retries ⇒ one account; withdrawn ⇒ no sign-in; suspended session refused; code single-use;
       hire cannot hold reserved verbs; before start date refused.
-- [ ] Docs: PROGRESS.md, SUITE_HANDOFF.md, TRY_IT.md.
+- [x] Docs: PROGRESS.md, SUITE_HANDOFF.md, TRY_IT.md.
 
 Notes on what shipped:
 - Activation is asked for at first sign-in ("First day here?"), not sent by onboarding: the code is only

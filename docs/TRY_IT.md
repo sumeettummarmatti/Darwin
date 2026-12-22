@@ -686,3 +686,11 @@ Open **Performance** in the menu.
 ## A bill from a picture
 Sign in as Rahul Menon, open **Expenses → New claim**, and attach `tests/fixtures/bill.png` (an invented bill).
 **You'll see:** the day, who was paid, the amount and the tax fill in. Check them, then add the expense. Nothing is claimed until you send it.
+
+## A new hire signs in (added 22 December)
+1. **You are: Ananya Rao** (recruiter) → **Hiring**: take a candidate to an offer. The candidate accepts on their own offer page.
+2. **You are: Pooja Nair** (HR Ops) → **New joiners**: the onboarding has run, including "Create email account".
+3. Sign out. On the sign-in page choose **First day here?**, enter the new hire's work email and press **Send code**. The answer is the same for an email we don't know.
+4. In demo mode, open the pretend inbox from the link under the form, copy the code, and choose a password of at least 10 characters.
+5. Sign in with **Work email**. Before the joining day you'll see "Your sign-in opens on your joining day". Move the demo clock to that day and sign in again: you are the new joiner, as an employee, and **Teams preview** works for you.
+6. Staff never see the code: it is hidden in the emails list. Five wrong passwords lock the account for an hour.

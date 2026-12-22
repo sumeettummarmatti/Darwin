@@ -29,6 +29,15 @@ Asked for on 20 December; the user said to leave it until all other work is over
 3. Rebuild the chat cards as Adaptive Cards that submit, register the bot, upload `teams/manifest.json`, link the demo people, test.
 The built-in Teams preview stays as the fallback.
 
+## Done on 22 December (live)
+- New hires sign in as themselves on their joining day (plan and open items: `docs/NEW_HIRE_SIGNIN.md`).
+- Suspending a directory account really ends access, including open sessions.
+- Teams view open to all 17 demo staff; viewing as someone else stays HR-only.
+- "With my name or without?" before a harassment or bullying complaint is sent.
+- 21 apps use our own drawn icons.
+- Videos on the user's Desktop, folder "chatbot video": `HR_Autopilot_chatbot.mp4` (3.4 min) and `HR_Autopilot_new_hire_and_updates.mp4` (3.6 min). The full walkthrough video is the older one; re-record only when the user says so.
+- Open: withdrawn offer → account off; HR head screen to grant a higher role.
+
 ## What the user asked for
 - Cover every feature a suite like Darwinbox has, on top of what we have. Remove nothing.
 - Study their interactive demos in Chrome, including the Microsoft Teams one. Made-up form details are fine.
