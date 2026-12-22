@@ -104,7 +104,7 @@ def _seed(k: "Kernel") -> dict[str, Any]:
     plan = {"backend_engineer": ["applied", "applied", "applied", "screened", "screened", "screened", "screened",
                                  "shortlisted", "shortlisted", "interview", "offer", "rejected", "applied", "screened"],
             "data_analyst": ["applied", "applied", "screened", "screened", "screened", "applied", "shortlisted",
-                             "rejected", "screened", "applied", "applied"]}
+                             "rejected", "screened", "applied", "applied", "offer_sent"]}
     made: dict[str, list[str]] = {}
     n = 0
     for role, stages in plan.items():
@@ -141,7 +141,15 @@ def _seed(k: "Kernel") -> dict[str, Any]:
                                 "Could go deeper on testing strategy."})
             decide(run_id, "hire.final_decision", "USR-102")
             decide(run_id, "hire.final_decision", "USR-103")
-            staff(run_id, "draft_offer", "USR-110", {"offer_ctc_inr": 1950000, "start_date": "2027-01-18", "band_exception_note": ""})
+            staff(run_id, "draft_offer", "USR-110", {"offer_ctc_inr": 1950000 if role == "backend_engineer" else 1200000,
+                                                     "start_date": "2027-01-18", "band_exception_note": ""})
+            if stage == "offer":
+                continue
+            # One offer already approved and sent, so a demo can start at "the candidate says yes"
+            # and follow the new hire through onboarding to their own first sign-in.
+            decide(run_id, "hire.offer_approve", "USR-103")
+            decide(run_id, "hire.offer_approve", "USR-104")
+            decide(run_id, "hire.extend_offer", "USR-103")
     return {"requisitions": 3, "jobs": list(jobs.values()), "applicants": n,
             "by_stage": {s: len(v) for s, v in made.items()}}
 
