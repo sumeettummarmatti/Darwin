@@ -110,7 +110,11 @@ class Kernel:
             ref = acc.get("employee_ref")
             if acc["status"] != "active" or not acc["has_password"] or not ref or ref in self._users:
                 continue
-            spells = self.store.query("SELECT start_date FROM employment_spells WHERE person_id=? ORDER BY start_date", (ref,))
+            person = self.sor.person(ref)
+            if person and person["attrs"].get("status") == "offer_withdrawn":
+                continue    # the company's own record decides, even if the directory could not be told yet
+            # The newest spell: someone who is hired again waits for the new joining day, not the old one.
+            spells = self.store.query("SELECT start_date FROM employment_spells WHERE person_id=? ORDER BY start_date DESC", (ref,))
             if not spells:
                 continue
             opens = (date.fromisoformat(spells[0]["start_date"]) - timedelta(days=opens_early)).isoformat()

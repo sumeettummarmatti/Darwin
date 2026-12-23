@@ -806,7 +806,8 @@ class Orchestrator:
             if sr["status"] not in TERMINAL:
                 self._set_step(run_id, sid, status="cancelled", note="run compensated")
         self._close(run_id, "compensated")
-        self.k.audit.append(AuditEntry(actor="kernel", action="run.compensate", kind="step", outcome="ok", run_id=run_id,
+        undone = all(r["outcome"] in ("executed", "deduplicated") for r in results)
+        self.k.audit.append(AuditEntry(actor="kernel", action="run.compensate", kind="step", outcome="ok" if undone else "partial", run_id=run_id,
                                        detail={"reason": reason, "results": results}))
         return results
 
