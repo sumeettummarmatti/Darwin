@@ -19,6 +19,7 @@ from fastapi import APIRouter, Body, Depends, Header, Query
 from fastapi.responses import JSONResponse, Response
 
 from apps.api.auth import current_user
+from apps.api.routes import _teams_feed as feeds
 from apps.api.routes import _teams_service as svc
 from apps.api.routes import kernel
 
@@ -64,6 +65,24 @@ def linked(viewer: dict = Depends(current_user)) -> dict[str, Any]:
             "may_preview_others": others}
 
 
+@router.get("/feed")
+def feed(viewer: dict = Depends(current_user)) -> dict[str, Any]:
+    """The viewer's own news, unread count and earlier conversation. There is no way to ask for somebody else's."""
+    return feeds.feed(kernel(), viewer)
+
+
+@router.post("/seen")
+def seen(viewer: dict = Depends(current_user)) -> dict[str, bool]:
+    feeds.mark_seen(kernel(), viewer)
+    return {"ok": True}
+
+
+@router.post("/chat/clear")
+def clear_chat(viewer: dict = Depends(current_user)) -> dict[str, bool]:
+    feeds.forget(kernel(), viewer)
+    return {"ok": True}
+
+
 @router.post("/preview")
 def preview(body: dict[str, Any] = Body(...), viewer: dict = Depends(current_user)) -> Any:
     text = str(body.get("text") or "").strip()
@@ -72,9 +91,15 @@ def preview(body: dict[str, Any] = Body(...), viewer: dict = Depends(current_use
     activity = svc.preview_activity(viewer, text, activity_id=f"preview-{secrets.token_hex(6)}",
                                     send_to=body.get("send_to"), anonymous=body.get("anonymous"))
     reply = svc.handle_activity(kernel(), activity)
+    if body.get("send_to") is None:        # a complaint on its way to a named person is never kept here
+        feeds.remember(kernel(), viewer, text, (reply or {}).get("text") or "")
     return {"activity": activity, "reply": reply}
 
 
 @router.post("/card")
 def card(body: dict[str, Any] = Body(...), viewer: dict = Depends(current_user)) -> dict[str, Any]:
-    return {"card": svc.card_to_open(kernel(), viewer, str(body.get("text") or "").strip())}
+    text = str(body.get("text") or "").strip()
+    found = svc.card_to_open(kernel(), viewer, text)
+    if found:
+        feeds.remember(kernel(), viewer, text, "I opened a card for this.", opened_card=True)
+    return {"card": found}

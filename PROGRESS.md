@@ -15,7 +15,9 @@ Found by opening every page as all 17 people and using each feature, not by read
 - **Sign-in codes by real email**, off unless `SETU_SIGNIN_*` is set (`mocks/signin_mail.py`, Python's own SMTP client). This is the one exception to "mail is never really sent": every code goes to one fixed test inbox, and our records never hold it. At most five codes an hour per person (joiners v4).
 - The history log names new hires; Automations is offered only to the HR head, who is the only one who can use it.
 - **Core changed** (own commit): roles granted by the HR head are read at sign-in; undoing a run closes its open questions.
-- **Open:** a resignation sent in chat does not pass on whether the person has a salary loan, so Finance should check for one before signing final pay. Real Microsoft Teams is on hold.
+- **Salary loans.** Finance is asked about an open loan however the exit began, chat included (`exit.facts` reader).
+- **Teams window finished** (`teams.v4`): Activity, channels, calendar and search read real records; the assistant tells people when their request is decided; expense and payslip cards; the conversation is kept, but never words that could be private.
+- **Decided:** no real Microsoft tenant. The account would take too long to activate, so the simulation is what we show.
 
 ## 22 December: new hires sign in as themselves; Teams for everyone; anonymous choice; icons
 - **Shipped and live:** a candidate hired through the rounds can sign in on their joining day with their own work email and password. The first sign-in uses a one-time code that the company directory emails itself (expires, works once, stored hashed). Passwords are stored hashed per account. Sign-in opens on the start date (`joiners.v3`, table `signin`), and five wrong tries lock it for an hour.

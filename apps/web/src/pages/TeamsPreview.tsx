@@ -8,7 +8,7 @@ import { More } from "../components/Pretty";
 // HR Autopilot inside Microsoft Teams, without Teams. Typed messages take the same path as a real Teams message
 // (POST /api/teams/preview, then the bot's activity handler), as the signed-in person.
 
-const EXAMPLES = ["I need leave next Monday and Tuesday", "Who is my manager?", "approve my leave"];
+const EXAMPLES = ["I need leave next Monday and Tuesday", "Who is my manager?", "approve my leave", "Show my payslip"];
 
 /** One Adaptive Card, as Teams would draw it. */
 function AdaptiveCard({ card }: { card: any }) {
@@ -23,7 +23,7 @@ function AdaptiveCard({ card }: { card: any }) {
   );
 }
 
-export default function TeamsPreview() {
+export default function TeamsPreview({ pages = [] }: { arg?: string | null; pages?: { id: string; label: string }[] }) {
   const { user, setUser } = useApp();
   const [linked, setLinked] = useState<any>(null);
   const [whose, setWhose] = useState(user.id);
@@ -34,6 +34,11 @@ export default function TeamsPreview() {
     setCardsError("");
     api.get(`/api/teams/cards/${whose}`).then(setCards).catch((e: any) => { setCards(null); setCardsError(e.message); });
   }, [whose]);
+
+  const [feed, setFeed] = useState<any>(null);
+  const loadFeed = () => api.get("/api/teams/feed").then(setFeed).catch(() => {});
+  useEffect(() => { setFeed(null); loadFeed(); const t = setInterval(loadFeed, 8000); return () => clearInterval(t); }, [user.id]);
+  const side = { feed, pages, seen: () => { api.post("/api/teams/seen", {}).then(loadFeed); }, clear: () => { api.post("/api/teams/chat/clear", {}); } };
 
   async function ask(text: string, sendTo?: string, anonymous?: boolean) {
     const { card } = linked?.me_linked && !sendTo ? await api.post("/api/teams/card", { text }) : { card: null };
@@ -48,7 +53,7 @@ export default function TeamsPreview() {
   return (
     <>
       <h1 className="sr-only">{say("Teams preview")}</h1>
-      <ChatWindow teams key={user.id} name={user.name} ask={ask} examples={EXAMPLES}
+      <ChatWindow teams side={side} key={user.id} name={user.name} ask={ask} examples={EXAMPLES}
         note="This is a preview. Connecting it to a real Teams account needs the company's Microsoft administrator."
         picker={<label className="convo-as">Signed in as<select value={user.id} onChange={(e) => setUser(e.target.value)} aria-label="Person">
           {!people.some((p) => p.id === user.id) && <option value={user.id}>{user.name} (not linked)</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}

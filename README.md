@@ -100,7 +100,7 @@ Each module is a workflow and/or policy pack, a thin route in `apps/api/routes/`
 | **Anonymous feedback (Speak up)** | `feedback_theme.v1.yaml` | `grievance.v1.yaml` | `SpeakUp.tsx`, `FeedbackInsights.tsx` | POSH, grievance and whistleblower reports are route-only; themes under 5 people are hidden |
 | **Pulse surveys** | `feedback_theme.v1.yaml` (comment themes) | `pulse.v1.yaml` | `Pulse.tsx` | None; results hidden below 5 answers |
 | **Career paths** | `career_explain.v1.yaml`, `career_move.v1.yaml` | `career.v1.yaml` | `Career.tsx` | Internal move: the reporting manager, then the HR business partner (chain `career_default`) |
-| **Microsoft Teams bot** | (reuses the chat intents) | `teams.v3.yaml` | `TeamsPreview.tsx`; app manifest `teams/manifest.json`; [docs/TEAMS.md](docs/TEAMS.md) | Nothing can be decided from Teams (TM-003); cards link back to the console |
+| **Microsoft Teams bot** | (reuses the chat intents) | `teams.v4.yaml` | `TeamsPreview.tsx`; app manifest `teams/manifest.json`; [docs/TEAMS.md](docs/TEAMS.md) | Nothing can be decided from Teams (TM-003); cards link back to the console |
 
 ### The everyday suite
 

@@ -11,7 +11,9 @@ protocol it needs with FastAPI and the standard library.
 |---|---|
 | `apps/api/routes/teams.py` | `POST /api/teams/messages` (the bot endpoint), `GET /api/teams/cards/{user_id}`, `GET /api/teams/linked`, `POST /api/teams/preview` |
 | `apps/api/routes/_teams_service.py` | Secret check, Teams user → demo user, activity in → reply activity out, Adaptive Cards |
-| `policies/teams.v3.yaml` | Channel rules: no decisions from Teams (TM-001..003), which page a card opens (TM-004), who may preview others' cards (TM-005), which card a sentence opens (TM-006 on) |
+| `policies/teams.v4.yaml` | Channel rules: no decisions from Teams (TM-001..003), which page a card opens (TM-004), who may preview others' cards (TM-005), which card a sentence opens (TM-006 on), which finished requests the person is told about (TM-017) |
+| `apps/api/routes/_teams_feed.py` | The person's news, unread count and saved conversation |
+| `apps/web/src/components/TeamsPanels.tsx` | Activity, channels, calendar and search |
 | `data/seed/teams_users.yaml` | Teams identity → demo user. Synthetic object IDs only |
 | `teams/manifest.json` | Teams app manifest template with `{{placeholders}}` |
 | `apps/web/src/pages/TeamsPreview.tsx` | "Teams preview" screen: HR Autopilot inside a Teams window, with the cards a person would get |
@@ -49,6 +51,21 @@ open as a card in the chat. `POST /api/teams/card` applies rules TM-006 on and o
 from the sentence; nothing is booked or sent until the person presses the button, and then the card calls the same
 service as the page. A complaint, a resignation or a decision never opens a card. In the preview the cards act through
 the signed-in web session; a real Teams tenant would need them built as Adaptive Cards that submit.
+
+## The rest of the window
+
+Every part shows records HR Autopilot already has. There is no sample data behind any button.
+
+* **Activity**: requests of yours that somebody decided, answers on your tickets, and items waiting for you. New ones
+  are counted until you open it, and also arrive in the chat. TM-017 lists what may be told this way: reviews,
+  improvement plans, exits and complaints are not, because that news should come from a person.
+* **Teams**: company news and your groups as channels. The same posts and rules as the Together page.
+* **Calendar**: your leave, holidays, one-to-ones and interviews. Outlook meetings are not part of HR Autopilot.
+* **Search**: people, and the pages you may open.
+* **Conversation**: kept for you, and you can clear it (About). Words are kept only when the rules clearly understood
+  them as everyday HR. A complaint, or anything unclear, is stored as "Not kept".
+
+Calls is left out: HR Autopilot has nothing to do with calls.
 
 ## Security
 

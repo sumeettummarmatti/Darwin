@@ -2,6 +2,7 @@ import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../context";
+import { readFile } from "../files";
 
 // The cards the assistant opens inside a conversation. A card only collects details: it calls the same services
 // as the pages, so the same rules refuse the same things, and a manager still decides what a manager must decide.
@@ -199,6 +200,61 @@ export function PolicyList({ data }: { data: any }) {
 
 const PoliciesCard = ({ data }: Props) => <><h3>Company policies</h3><PolicyList data={data} /></>;
 
+/** One bill, claimed from the chat. A photo fills the form in; the rules check it, and a person decides. */
+function ExpenseCard({ data, done }: Props) {
+  const [line, setLine] = useState<any>({ category: data.kinds.find((k: any) => k.id === "meals")?.id || data.kinds[0].id, day: data.today, amount: "", merchant: "", reason: "", quantity: "1", currency: "INR" });
+  const [bill, setBill] = useState("");
+  const [note, setNote] = useState("");
+  const [key] = useState(newKey);
+  const { busy, run, refusal } = useSend();
+  const kind = data.kinds.find((k: any) => k.id === line.category);
+  const set = (f: string) => (e: any) => setLine({ ...line, [f]: e.target.value });
+  const attach = (file?: File) => file && run(async () => {
+    const body = await readFile(file);
+    const kept = await api.post<any>("/api/expenses/receipts", body);
+    setLine((l: any) => ({ ...l, receipt_id: kept.id })); setBill(file.name); setNote("");
+    if (!file.type.startsWith("image/") || !data.reads_pictures) return;
+    const read = await api.post<any>("/api/expenses/receipts/extract", body).catch((e: any) => { setNote(e.message); return null; });
+    if (!read) return;
+    const f = read.fields;
+    setLine((l: any) => ({ ...l, merchant: f.merchant ?? l.merchant, day: f.day ?? l.day, amount: f.amount ?? l.amount, tax_amount: f.tax ?? l.tax_amount, currency: f.currency in data.currencies ? f.currency : l.currency }));
+    setNote("Filled in from the bill. Please check every field.");
+  });
+  const send = () => run(async () => {
+    const checked = await api.post<any>("/api/expenses/lines/check", { ...line, others: [] });
+    await api.post("/api/expenses/claims", { title: line.merchant || kind.label, trip_id: null, lines: [checked], idempotency_key: key });
+    done("Sent. Your manager decides, and you'll hear back here.");
+  });
+  return (
+    <><h3>Claim an expense</h3>
+      <label>Photo or PDF of the bill<input type="file" accept="image/png,image/jpeg,application/pdf" onChange={(e) => attach(e.target.files?.[0])} /></label>
+      {bill && <p className="muted small">Attached: {bill}. {note}</p>}
+      <div className="card-pair"><label>What for<select value={line.category} onChange={set("category")}>{data.kinds.map((k: any) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
+        <label>Day<input type="date" max={data.today} value={line.day} onChange={set("day")} /></label></div>
+      <div className="card-pair"><label>Amount<input inputMode="decimal" value={line.amount} onChange={set("amount")} /></label>
+        <label>Currency<select value={line.currency} onChange={set("currency")}>{Object.keys(data.currencies).map((c) => <option key={c}>{c}</option>)}</select></label></div>
+      {kind?.unit && <label>How many {kind.unit}<input inputMode="decimal" value={line.quantity} onChange={set("quantity")} /></label>}
+      <label>Paid to<input value={line.merchant} onChange={set("merchant")} /></label>
+      <label>Reason, if it is over the limit<input value={line.reason} onChange={set("reason")} /></label>
+      {refusal}
+      <div className="card-actions"><button className="go" disabled={busy || !line.amount || !line.merchant.trim()} onClick={send}>Send claim</button></div></>
+  );
+}
+
+/** The latest payslip. Amounts stay hidden until asked for, because a chat window is easy to read over a shoulder. */
+function PayslipCard({ data }: Props) {
+  const { go } = useApp();
+  const [shown, setShown] = useState(false);
+  const slip = data.slips[0];
+  if (!slip) return <><h3>Payslip</h3><p>You don't have a payslip yet.</p></>;
+  const money = (n: number) => shown ? `₹${n.toLocaleString("en-IN")}` : "₹ •••••";
+  return (
+    <><h3>Payslip for {new Date(`${slip.month}-01T12:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h3>
+      <Facts rows={[["Earned", money(slip.gross)], ["Income tax", money(slip.income_tax)], ["Provident fund", money(slip.pf)], ["Take-home pay", money(slip.net)]]} />
+      <div className="card-actions"><button onClick={() => setShown(!shown)}>{shown ? "Hide amounts" : "Show amounts"}</button><button onClick={() => go("pay")}>Open Pay</button></div></>
+  );
+}
+
 // Which page's data each card reads, and how it is drawn.
 const CARDS: Record<string, { from: string; Form: (p: Props) => JSX.Element }> = {
   leave: { from: "/api/leave", Form: LeaveCard },
@@ -208,6 +264,8 @@ const CARDS: Record<string, { from: string; Form: (p: Props) => JSX.Element }> =
   ticket: { from: "/api/tickets", Form: TicketCard },
   profile: { from: "", Form: ProfileCard },
   holidays: { from: "/api/leave", Form: HolidaysCard },
+  expense: { from: "/api/expenses", Form: ExpenseCard },
+  payslip: { from: "/api/payroll/mine", Form: PayslipCard },
   policies: { from: "/api/handbook", Form: PoliciesCard },
 };
 
