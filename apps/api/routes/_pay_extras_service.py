@@ -16,6 +16,7 @@ from apps.api.routes._private_words import sounds_private
 from apps.api.routes._quiet_rules import evaluate_quietly
 from core import org
 from core.db import loads
+from core.intents import record_reader
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS pay_extras (id TEXT PRIMARY KEY, idem_key TEXT NOT NULL UNIQUE, person_id TEXT NOT NULL, kind TEXT NOT NULL, month TEXT NOT NULL,
             amount REAL NOT NULL, months INTEGER, monthly REAL, reason TEXT NOT NULL, asked_by TEXT NOT NULL, run_id TEXT, at TEXT NOT NULL)"""
@@ -79,6 +80,12 @@ def has_loan(k: Any, person_id: str) -> bool:
     """A loan that is asked for, approved or being paid back."""
     history = _history(k)
     return any(r["kind"] == "loan" and r["person_id"] == person_id and r["state"] != "turned_down" and _loan(r, history, "9999-12")[1] > 0 for r in _rows(k))
+
+
+@record_reader("exit.facts")
+def _exit_facts(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
+    """A resignation sent in chat carries the open loan, so Finance is asked to confirm it before final pay."""
+    return {"has_loan": has_loan(k, profile["person_id"])}
 
 
 def owed(k: Any, person_id: str) -> float:

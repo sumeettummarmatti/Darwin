@@ -106,3 +106,15 @@ def test_requests_that_are_refused(kernel, by, change, says):
 def test_other_people_do_not_see_it(kernel):
     _ask(kernel)
     assert svc.page(kernel, _user(kernel, "USR-2207"))["all"] == [] and len(svc.page(kernel, _user(kernel, VIKRAM))["all"]) == 1
+
+
+def test_a_resignation_in_chat_tells_finance_about_an_open_loan(kernel):
+    from core.intents import handle
+
+    _ask(kernel, RAHUL, kind="loan", amount=10000, months=3)
+    _approve(kernel, "loan")
+    _run(kernel)
+    with_loan = handle(kernel, RAHUL, "I want to resign")["run_id"]
+    without = handle(kernel, "USR-2207", "I want to resign")["run_id"]
+    assert kernel.orchestrator.run(with_loan)["inputs"]["has_loan"] is True
+    assert kernel.orchestrator.run(without)["inputs"]["has_loan"] is False

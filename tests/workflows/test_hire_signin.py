@@ -177,7 +177,7 @@ def test_a_candidate_hired_through_the_rounds_gets_an_account_that_opens_on_thei
     assert len(accounts) == 1 and accounts[0]["status"] == "active"
     start = kernel.sor.spells(employee)[0]["start_date"]
     kernel.registry.connectors["directory"].execute("issue_activation", {"employee_ref": employee, "expires_at": "2999-01-01T00:00:00+00:00"}, f"t:{employee}")
-    mail = [m for m in kernel.mocks.records("mail", "message") if m["data"]["to"] == accounts[0]["email"]][-1]
+    mail = [m for m in kernel.mocks.records("mail", "message") if m["data"]["to"] == accounts[0]["email"] and "code is" in m["data"]["body"]][-1]
     code = re.search(r"code is ([0-9A-F]{8})", mail["data"]["body"]).group(1)
     assert kernel.registry.connectors["directory"].execute("activate", {"employee_ref": employee, "code": code, "password": PASSWORD,
                                                                         "now": "2026-12-21T05:00:00+00:00"}, f"a:{employee}")["ok"]
@@ -314,3 +314,10 @@ def test_the_history_log_names_a_hire(api):
     _staff(client, "USR-103")
     entry = next(e for e in client.get("/api/audit").json() if e["actor"] == f"human:{HIRE}")
     assert entry["who"] == "Asha Verma"
+
+
+def test_the_email_gives_the_expiry_in_indian_time():
+    from mocks.tbo import _plain_time
+
+    assert _plain_time("2026-12-23T08:55:35+00:00") == "2:25 pm on 23 December, Indian time"
+    assert _plain_time("2026-12-23T19:05:00+00:00") == "12:35 am on 24 December, Indian time"

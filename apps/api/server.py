@@ -27,7 +27,7 @@ from core.connectors_sdk import TransportError
 from core.db import loads
 from core.kernel import Kernel
 from mocks import signin_mail
-from apps.api.routes._pay_extras_service import confirming_loan
+from apps.api.routes._pay_extras_service import confirming_loan, has_loan
 from apps.api.routes.decide_together import can_join
 from core.queue import QueueError
 from core.rules.packs import PackLoadError, parse_pack
@@ -370,6 +370,8 @@ def start_run(request: Request, body: dict[str, Any] = Body(...)) -> dict[str, A
         raise HTTPException(422, "subject_id and inputs.person_id name two different people.")
     inputs["person_id"] = subject
     viewer.require_may_start(body["workflow"], subject)
+    if body["workflow"] == "exit":      # looked up, never taken from the caller: Finance must confirm an open loan
+        inputs["has_loan"] = has_loan(k, subject)
     run_id = k.orchestrator.start(body["workflow"], subject_id=subject, inputs=inputs, principal=k.principal(viewer.id),
                                   channel=body.get("channel", "web"))
     return {"run_id": run_id, "run": k.orchestrator.run(run_id)}

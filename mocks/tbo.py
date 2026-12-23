@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core.connectors_sdk import TransportError
+from core.clock import COMPANY_ZONE
 from mocks import signin_mail
 
 SCHEMA = """
@@ -57,6 +58,12 @@ READ_OPS = {"allocations_for", "returns_for", "cards_for", "signals", "applicant
 def _now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
+
+
+def _plain_time(iso: str) -> str:
+    """'2:25 pm on 23 December, Indian time': what a person reads in the email."""
+    at = datetime.fromisoformat(iso).astimezone(COMPANY_ZONE)
+    return f"{at.hour % 12 or 12}:{at:%M} {'am' if at.hour < 12 else 'pm'} on {at.day} {at:%B}, Indian time"
 
 
 def _hash_secret(secret: str) -> str:
@@ -359,7 +366,7 @@ class TboMocks:
                            activation_reference=p.get("reference"))
         self._save_account(rec)
         subject = "Set up your sign-in"
-        body = f"Welcome. Your one-time code is {code}. It works once and expires at {p['expires_at']}."
+        body = f"Welcome. Your one-time code is {code}. It works once and expires at {_plain_time(p['expires_at'])}."
         if signin_mail.ready():          # a real inbox: our own copy says that a code went out, never what it was
             sent = self._send_mail({"to": rec["data"]["email"], "subject": subject, "body": "Sent to a real inbox.",
                                     "reference": f"{p.get('reference')}:mail"})
