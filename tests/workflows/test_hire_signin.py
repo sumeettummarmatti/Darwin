@@ -347,3 +347,39 @@ def test_the_pretend_inbox_shows_the_newest_code_and_a_forgotten_password_can_be
         client.post("/api/auth/logout")
         k.clock.advance(120)
     assert _sign_in(client, "the-first-password").status_code == 401
+
+
+def test_a_withdrawn_hire_never_signs_in_even_if_the_directory_was_down_and_the_undo_is_finished_later(api):
+    from apps.api.routes import _joiner_service as joiners, _recruitment_service as svc
+    from tests.conftest import settle
+    from tests.workflows.test_recruitment import open_job, to_offer_extended
+
+    client, server = api
+    k = server.K()
+    a = to_offer_extended(k, open_job(k))
+    svc.candidate_act(k, a["application_id"], a["access_code"], "offer_response", {"response": "accept"})
+    settle(k)
+    person = "EMP-R" + a["application_id"].split("-")[1]
+    directory = k.registry.connectors["directory"]
+    account = lambda: next(x for x in directory.query("accounts", {}) if x["employee_ref"] == person)  # noqa: E731
+    email = account()["email"]
+    client.post("/api/auth/first-signin/code", json={"email": email})
+    code = re.search(r"code is ([0-9A-F]{8})", client.get("/api/demo/inbox", params={"email": email}).json()["mails"][-1]["body"]).group(1)
+    assert client.post("/api/auth/first-signin/password", json={"email": email, "code": code, "password": PASSWORD}).status_code == 200
+
+    head = next(u for u in k.users() if "hr_head" in u["roles"])
+    k.mocks.set_chaos("directory", "down")
+    out = joiners.withdraw(k, head, person, "the post was closed")
+    assert out["failed"], "the failed undo must be reported"
+    k.mocks.clear_chaos("directory")
+    assert account()["status"] == "active", "the outage left the account on: this is the dangerous case"
+
+    k.clock.advance(60 * 24 * 3600)      # sixty days: past the joining day
+    assert client.post("/api/auth/login", json={"email": email, "password": PASSWORD}).status_code in (401, 403)
+    assert person not in [h["id"] for h in k.hire_accounts()]
+
+    unfinished = joiners.page(k, head)["unfinished"]
+    assert [u["person_id"] for u in unfinished] == [person] and unfinished[0]["left"]
+    done = joiners.finish_undo(k, head, person)
+    assert done["failed"] == [] and account()["status"] == "suspended"
+    assert joiners.page(k, head)["unfinished"] == []

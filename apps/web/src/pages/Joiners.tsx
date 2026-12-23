@@ -89,7 +89,8 @@ function Office({ data, reload }: { data: any; reload: () => void }) {
   const [back, setBack] = useState<any>(null);   // whose offer is being withdrawn
   const [why, setWhy] = useState("");
   const [refused, setRefused] = useState("");
-  const withdraw = async () => { try { const r = await api.post<any>(`/api/joiners/${back.person_id}/withdraw`, { reason: why }); toast(`${r.withdrawn}'s offer is withdrawn. ${r.undone} steps were undone.`); setBack(null); setRefused(""); reload(); } catch (e: any) { setRefused(e.message); } };
+  const withdraw = async () => { try { const r = await api.post<any>(`/api/joiners/${back.person_id}/withdraw`, { reason: why }); toast(r.failed.length ? `${r.withdrawn}'s offer is withdrawn and they can't sign in, but ${r.failed.length} step(s) could not be undone yet. See the top of this page.` : `${r.withdrawn}'s offer is withdrawn. ${r.undone} steps were undone.`); setBack(null); setRefused(""); reload(); } catch (e: any) { setRefused(e.message); } };
+  const finishUndo = async (u: any) => { try { const r = await api.post<any>(`/api/joiners/${u.person_id}/finish-undo`); toast(r.failed.length ? "The other system still isn't answering. Try again later." : `Everything for ${u.name} is undone.`); reload(); } catch (e: any) { toast(e.message); } };
   const looking = data.joiners.find((j: any) => j.person_id === open && j.sections);
   const remind = async (j: any) => { try { await api.post(`/api/joiners/${j.person_id}/remind`, {}); toast(`${j.name} will see your reminder.`); reload(); } catch (e: any) { toast(e.message); } };
   const ready = data.joiners.filter((j: any) => !j.blocked).map((j: any) => j.person_id);
@@ -98,6 +99,9 @@ function Office({ data, reload }: { data: any; reload: () => void }) {
     <>
       <div className="page-head"><h1>{say("New joiners")}</h1><p>People who said yes and have not started yet. Starting onboarding orders the laptop, access card, accounts and payroll set-up for each of them.</p></div>
       {result && <div className={result.left_out.length ? "refusal" : "notice"} style={{ marginBottom: 16 }}>{result.started.length > 0 && `Started for ${result.started.join(", ")}. `}{result.left_out.map((x: any) => `${x.name}: ${x.why}. `)}</div>}
+      {data.unfinished.map((u: any) => <div key={u.person_id} className="refusal stack" style={{ marginBottom: 16, gap: 8 }}>
+        <span><b>{u.name}'s withdrawal isn't finished.</b> Another system was down, so this is still in place: {u.left.join(", ")}. {u.name} can't sign in.</span>
+        <div><button className="btn small" onClick={() => finishUndo(u)}>Try again</button></div></div>)}
       {looking && <CheckDetails joiner={looking} sections={data.sections} reload={reload} close={() => setOpen("")} />}
       {back && <section className="panel panel-pad stack" style={{ marginBottom: 16 }}><h2 style={{ margin: 0 }}>Withdraw {back.name}'s offer?</h2>
         <p style={{ margin: 0 }}>The onboarding is undone: the laptop goes back, the access card is cancelled, payroll is closed and the email account is suspended, so {back.name} can't sign in. This can't be reversed here. HiRa doesn't write to them, so call them first.</p>

@@ -188,7 +188,7 @@ def _hire_login(request: Request, k: Any, email: str, password: str) -> JSONResp
         spells = k.sor.spells(acc["employee_ref"])
         k.audit.append(AuditEntry(actor=f"human:{acc['employee_ref']}", action="auth.login", kind="system", outcome="refused",
                                   inputs={"email": email}, detail={"reason": "sign-in not open yet"}))
-        when = spells[0]["start_date"] if spells else "your joining day"
+        when = max(s["start_date"] for s in spells) if spells else "your joining day"
         return JSONResponse({"error": f"Welcome! Your sign-in opens on your joining day, {when}."}, status_code=403)
     if not ok:
         k.audit.append(AuditEntry(actor="anonymous", action="auth.login", kind="system", outcome="refused", inputs={"email": email}))

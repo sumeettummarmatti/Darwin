@@ -99,7 +99,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     people = [p for p in waiting if can_start or (me and org.manager_of(k, p["id"]) == me)]
     mine = next((p for p in waiting if p["id"] == me), None)
     return {"policy": rules.ref, "tasks": tasks, "most": rules.tables["limits"]["most_at_once"], "can_start": can_start,
-            "can_withdraw": _may_withdraw(k, user),
+            "can_withdraw": _may_withdraw(k, user), "unfinished": _unfinished(k) if _may_withdraw(k, user) else [],
             "sections": rules.tables["sections"],
             "joiners": [_view(k, p, private=can_start) for p in people if p["id"] != me], "mine": _view(k, mine, private=True) if mine else None}
 
@@ -133,6 +133,37 @@ def _may_withdraw(k: Any, user: dict[str, Any]) -> bool:
     return k.registry.reserved.classify("hire.withdraw_offer", "human", user["roles"]).outcome == "permit"
 
 
+def _not_undone(results: list[dict[str, Any]]) -> list[str]:
+    return [r["step"] for r in results if r["outcome"] not in ("ok", "done", "executed", "deduplicated")]
+
+
+def _unfinished(k: Any) -> list[dict[str, Any]]:
+    """Withdrawn offers where another system was down, so something it did is still in place."""
+    out = []
+    for run in k.store.query("SELECT id, subject, workflow, version FROM workflow_runs WHERE workflow='onboarding' AND status='compensated'"):
+        person = k.sor.person(run["subject"])
+        if not person or person["attrs"].get("status") != "offer_withdrawn":
+            continue
+        steps = k.orchestrator.steps(run["id"])
+        left = [s.title or s.id for s in k.registry.workflow(run["workflow"], run["version"]).steps
+                if s.kind == "connector" and s.compensation and steps[s.id]["status"] == "done"]
+        if left:
+            out.append({"person_id": person["id"], "name": person["display_name"], "left": left, "run_id": run["id"]})
+    return out
+
+
+def finish_undo(k: Any, user: dict[str, Any], person_id: str) -> dict[str, Any]:
+    """Try the missing reversals again. Each keeps its first key, so nothing is undone twice."""
+    if not _may_withdraw(k, user):
+        raise JoinerError("Only the HR head can withdraw an accepted offer.", 403)
+    with _lock:
+        item = next((u for u in _unfinished(k) if u["person_id"] == person_id), None)
+        if not item:
+            raise JoinerError("Everything for this person is already undone.", 409)
+        failed = _not_undone(k.orchestrator.compensate(item["run_id"], reason="offer withdrawn: finishing what another system missed"))
+    return {**page(k, user), "failed": failed, "name": item["name"]}
+
+
 def withdraw(k: Any, user: dict[str, Any], person_id: str, reason: str) -> dict[str, Any]:
     """Take back an accepted offer. A person who is no longer waiting is refused, so pressing twice undoes once."""
     actor = f"human:{user['id']}"
@@ -148,10 +179,10 @@ def withdraw(k: Any, user: dict[str, Any], person_id: str, reason: str) -> dict[
             raise JoinerError(f"{ruled.error.capitalize()} (rule {ruled.error_rule}).", 422)
         run = _run(k, person_id)
         undone = k.orchestrator.compensate(run["id"], reason="offer withdrawn") if run else []
-        failed = [r["step"] for r in undone if r["outcome"] not in ("ok", "done", "executed", "deduplicated")]
+        failed = _not_undone(undone)
         k.sor.update_attrs(person_id, {"status": "offer_withdrawn"}, actor, "offer withdrawn")
         k.sor.event(person_id, "hire.offer_withdrawn", {"reason": reason.strip(), "undone": [r["step"] for r in undone]}, actor)
-        k.audit.append(AuditEntry(actor=actor, action="hire.withdraw_offer", kind="reserved", outcome="ok", run_id=run and run["id"],
+        k.audit.append(AuditEntry(actor=actor, action="hire.withdraw_offer", kind="reserved", outcome="partial" if failed else "ok", run_id=run and run["id"],
                                   inputs={"person": person_id}, policy_versions=[_pack(k).ref], detail={"undone": undone, "failed": failed}))
     return {**page(k, user), "withdrawn": person["display_name"], "undone": len(undone) - len(failed), "failed": failed}
 
