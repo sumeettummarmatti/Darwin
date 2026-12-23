@@ -86,6 +86,10 @@ function Office({ data, reload }: { data: any; reload: () => void }) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [result, setResult] = useState<any>(null);
   const [open, setOpen] = useState("");
+  const [back, setBack] = useState<any>(null);   // whose offer is being withdrawn
+  const [why, setWhy] = useState("");
+  const [refused, setRefused] = useState("");
+  const withdraw = async () => { try { const r = await api.post<any>(`/api/joiners/${back.person_id}/withdraw`, { reason: why }); toast(`${r.withdrawn}'s offer is withdrawn. ${r.undone} steps were undone.`); setBack(null); setRefused(""); reload(); } catch (e: any) { setRefused(e.message); } };
   const looking = data.joiners.find((j: any) => j.person_id === open && j.sections);
   const remind = async (j: any) => { try { await api.post(`/api/joiners/${j.person_id}/remind`, {}); toast(`${j.name} will see your reminder.`); reload(); } catch (e: any) { toast(e.message); } };
   const ready = data.joiners.filter((j: any) => !j.blocked).map((j: any) => j.person_id);
@@ -95,6 +99,10 @@ function Office({ data, reload }: { data: any; reload: () => void }) {
       <div className="page-head"><h1>{say("New joiners")}</h1><p>People who said yes and have not started yet. Starting onboarding orders the laptop, access card, accounts and payroll set-up for each of them.</p></div>
       {result && <div className={result.left_out.length ? "refusal" : "notice"} style={{ marginBottom: 16 }}>{result.started.length > 0 && `Started for ${result.started.join(", ")}. `}{result.left_out.map((x: any) => `${x.name}: ${x.why}. `)}</div>}
       {looking && <CheckDetails joiner={looking} sections={data.sections} reload={reload} close={() => setOpen("")} />}
+      {back && <section className="panel panel-pad stack" style={{ marginBottom: 16 }}><h2 style={{ margin: 0 }}>Withdraw {back.name}'s offer?</h2>
+        <p style={{ margin: 0 }}>The onboarding is undone: the laptop goes back, the access card is cancelled, payroll is closed and the email account is suspended, so {back.name} can't sign in. This can't be reversed here. HR Autopilot doesn't write to them, so call them first.</p>
+        <div className="time-fix"><label>Why<input autoFocus value={why} maxLength={200} onChange={(e) => setWhy(e.target.value)} /></label></div>{refused && <div className="refusal small">{refused}</div>}
+        <div className="row"><button className="btn seal" onClick={withdraw}>Withdraw the offer</button><button className="btn" onClick={() => setBack(null)}>Keep the offer</button></div></section>}
       {!data.joiners.length ? <div className="empty">{data.can_start ? "Nobody is waiting to join." : "Nobody is joining your team soon."}</div> : <section className="panel">
         {data.can_start && <div className="panel-pad row"><button className="btn ghost" disabled={!ready.length} onClick={() => setChosen(chosen.length ? [] : ready.slice(0, data.most))}>{chosen.length ? "Clear" : `Choose everyone who is ready (${Math.min(ready.length, data.most)})`}</button><span className="spacer" />
           <button className="btn primary" disabled={!chosen.length} onClick={start}>{chosen.length ? `Start onboarding for ${chosen.length}` : "Start onboarding"}</button></div>}
@@ -102,7 +110,7 @@ function Office({ data, reload }: { data: any; reload: () => void }) {
           <tr key={j.person_id}>{data.can_start && <td><input type="checkbox" aria-label={`Choose ${j.name}`} disabled={!!j.blocked} checked={chosen.includes(j.person_id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, j.person_id] : chosen.filter((c) => c !== j.person_id))} /></td>}
             <td><b>{j.name}</b><div className="small muted">{j.role}</div></td><td>{inDays(j.days)}<div className="small muted">{nice(j.joins)}</div></td>
             <td>{j.run_id ? <button className="btn small ghost" onClick={() => go(`runs/${j.run_id}`)}>{j.done} of {j.steps} steps done</button> : <span className="small muted">{j.blocked ? j.blocked : "Not started"}</span>}{j.with_people > 0 && <span className="tag rule">{j.with_people} with a person</span>}</td>
-            <td>{j.left ? `${j.left} left to do` : "Finished"}{data.can_start && <div className="row"><button className="btn small ghost" onClick={() => setOpen(j.person_id)}>Details{Object.values(j.sections).some((s: any) => s.state === "sent") && <span className="tag warn">To check</span>}</button>{j.left > 0 && <button className="btn small ghost" onClick={() => remind(j)}>Remind</button>}</div>}{j.answers.shirt && <div className="small muted">T-shirt {j.answers.shirt}</div>}</td><td className="small">{j.answers.hello}</td></tr>))}</tbody></table></div></section>}
+            <td>{j.left ? `${j.left} left to do` : "Finished"}{data.can_start && <div className="row"><button className="btn small ghost" onClick={() => setOpen(j.person_id)}>Details{Object.values(j.sections).some((s: any) => s.state === "sent") && <span className="tag warn">To check</span>}</button>{j.left > 0 && <button className="btn small ghost" onClick={() => remind(j)}>Remind</button>}{data.can_withdraw && <button className="btn small ghost" onClick={() => { setBack(j); setWhy(""); setRefused(""); window.scrollTo(0, 0); }}>Withdraw offer</button>}</div>}{j.answers.shirt && <div className="small muted">T-shirt {j.answers.shirt}</div>}</td><td className="small">{j.answers.hello}</td></tr>))}</tbody></table></div></section>}
     </>
   );
 }

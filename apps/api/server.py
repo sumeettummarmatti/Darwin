@@ -26,6 +26,7 @@ from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
 from core.db import loads
 from core.kernel import Kernel
+from mocks import signin_mail
 from apps.api.routes._pay_extras_service import confirming_loan
 from apps.api.routes.decide_together import can_join
 from core.queue import QueueError
@@ -120,7 +121,7 @@ async def _key_error(_: Request, exc: KeyError) -> JSONResponse:
 def auth_accounts() -> dict[str, Any]:
     """Public: the demo accounts a person can sign in as (synthetic), and the password hint while it is the default."""
     return {"accounts": [{"id": u["id"], "name": u["name"], "title": u["title"]} for u in K().users() if not u.get("hire")],
-            "password_hint": auth.password_hint()}
+            "password_hint": auth.password_hint(), "real_mail": signin_mail.ready()}
 
 
 @app.get("/api/auth/me")
@@ -156,6 +157,12 @@ def _recent_failures(k: Any, email: str) -> int:
     since = (k.clock.now() - timedelta(hours=1)).isoformat()
     row = k.store.one("SELECT COUNT(*) AS n FROM audit WHERE action IN ('auth.login', 'auth.activate') AND outcome='refused' "
                       "AND json_extract(inputs, '$.email') = ? AND at >= ?", (email, since))
+    return int(row["n"]) if row else 0
+
+
+def _codes_sent(k: Any, email: str) -> int:
+    since = (k.clock.now() - timedelta(hours=1)).isoformat()
+    row = k.store.one("SELECT COUNT(*) AS n FROM audit WHERE action='auth.code_sent' AND json_extract(inputs, '$.email') = ? AND at >= ?", (email, since))
     return int(row["n"]) if row else 0
 
 
@@ -201,7 +208,7 @@ def first_signin_code(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     k = K()
     email = str(body.get("email", "")).strip().lower()
     acc = _account_for(k, email)
-    if acc and acc["status"] == "active" and acc.get("employee_ref"):
+    if acc and acc["status"] == "active" and acc.get("employee_ref") and _codes_sent(k, email) < int(_signin_rules(k).get("codes_per_hour", 5)):
         minutes = int(_signin_rules(k).get("code_valid_minutes", 30))
         expires = (k.clock.now() + timedelta(minutes=minutes)).isoformat()
         key = f"signin:{acc['employee_ref']}:{k.clock.now().strftime('%Y%m%dT%H%M')}"   # one code per person per minute
@@ -271,7 +278,7 @@ def health() -> dict[str, Any]:
 def bootstrap() -> dict[str, Any]:
     k = K()
     return {
-        "users": k.users(),
+        "users": [u for u in k.users() if not u.get("hire")],   # a new hire is never offered by the demo shortcuts
         "registry": k.registry.summary(),
         "workflows": [_workflow_view(k, wf) for wf in k.registry.latest_workflows()],
         "clock": k.clock.now_iso(),
@@ -344,7 +351,7 @@ def get_run(run_id: str, request: Request) -> dict[str, Any]:
         "run": run,
         "subject": {"id": subject["id"], "display_name": subject["display_name"], **{x: subject["attrs"].get(x) for x in ("grade", "role_title", "org_unit", "location")}} if subject else None,
         "steps": [{**defs[sid], **s} for sid, s in k.orchestrator.steps(run_id).items()],
-        "audit": k.audit.for_run(run_id),
+        "audit": _with_names(k, k.audit.for_run(run_id)),
         "queue": [viewer.annotate(viewer.withhold(i)) for i in viewer.queue_items() if i["run_id"] == run_id],
         "model_calls": k.store.query("SELECT id, step_id, skill, tier, model, tokens_in, tokens_out, inr, escalation_reason, at FROM model_calls WHERE run_id=? ORDER BY at", (run_id,)),
         "objections": [{**o, "evidence": loads(o["evidence"], [])} for o in k.store.query("SELECT * FROM objections WHERE run_id=? ORDER BY at", (run_id,))],
@@ -431,7 +438,18 @@ def verify_receipt(receipt_id: str) -> dict[str, Any]:
 
 @app.get("/api/audit")
 def audit(limit: int = 200, kind: str | None = None, outcome: str | None = None) -> list[dict[str, Any]]:
-    return K().audit.recent(limit, kind, outcome)
+    return _with_names(K(), K().audit.recent(limit, kind, outcome))
+
+
+def _with_names(k: Kernel, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Adds who acted, in words. The people record knows everyone, including a hire who cannot sign in yet or any more."""
+    names = {u["id"]: u["name"] for u in k.users()}
+    for e in entries:
+        who = str(e.get("actor") or "").removeprefix("human:")
+        if str(e.get("actor") or "").startswith("human:"):
+            person = None if who in names else k.sor.person(who)
+            e["who"] = names.get(who) or (person and person["display_name"])
+    return entries
 
 
 @app.get("/api/audit/verify")
@@ -818,6 +836,8 @@ def demo_inbox(email: str) -> JSONResponse:
     sign-in code that a real company would deliver to the person's inbox. Turned off, it does not exist."""
     if not auth.demo_switch_enabled():
         return JSONResponse({"error": "not found"}, status_code=404)
+    if signin_mail.ready():
+        return JSONResponse({"note": "Codes go to a real inbox now, so they are not shown here.", "mails": []})
     wanted = email.strip().lower()
     mails = [{"subject": r["data"].get("subject"), "body": r["data"].get("body"), "at": r["created_at"]}
              for r in K().mocks.records("mail", "message") if str(r["data"].get("to") or "").lower() == wanted

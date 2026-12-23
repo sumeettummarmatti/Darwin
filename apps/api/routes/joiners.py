@@ -30,6 +30,11 @@ def start(body: dict[str, Any] = Body(...), user: dict = Depends(current_user)) 
     return _call(svc.start, user, body["people"] if isinstance(body.get("people"), list) else [])
 
 
+@router.post("/{person_id}/withdraw")
+def withdraw(person_id: str, body: dict[str, Any] = Body(default={}), user: dict = Depends(current_user)) -> Any:
+    return _call(svc.withdraw, user, person_id, str(body.get("reason", "")))
+
+
 @router.post("/me/{task_id}")
 def answer(task_id: str, body: dict[str, Any] = Body(default={}), user: dict = Depends(current_user)) -> Any:
     return _call(svc.answer, user, task_id, str(body.get("answer") or ""))

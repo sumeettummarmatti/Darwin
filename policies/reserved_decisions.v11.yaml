@@ -1,0 +1,119 @@
+# v10: a role above employee for any account is a human decision for the HR head.
+# v9: adds wording_only_packs. Nothing else changed.
+# Reserved-decision registry — EXTENSION POINT 5. Configuration HR can change.
+# v3 adds the FairHire (talent intelligence) entries — config only, no code.
+# v4 adds probation confirmation (live-extension rehearsal 2).
+# v5 adds the Round 2 modules up front (exit clearance, performance, workforce
+#    planning, offers, career moves) so module builders never edit this file in parallel.
+# An agent can never complete any action below. The kernel enforces it; the UI
+# merely reflects it. Editing this file changes kernel behaviour with no deploy.
+registry: reserved_decisions
+version: 11
+owner: hr_head
+
+reserved:
+  # Exit
+  - { action: exit.accept_resignation,     approver_role: [reporting_manager, hr_business_partner], mode: sequential }
+  - { action: exit.notice_buyout_agree,    approver_role: [hr_head] }
+  - { action: exit.set_release_date,       approver_role: [reporting_manager] }
+  # Hiring
+  - { action: hire.final_decision,         approver_role: [hiring_manager, hr_head], mode: sequential }
+  - { action: hire.offer_approve,          approver_role: [hr_head, finance_controller], mode: sequential }
+  - { action: hire.reject_candidate,       approver_role: [hiring_manager] }
+  # Compensation and policy
+  - { action: comp.change_salary_grade_role, approver_role: [hr_head, finance_controller], mode: sequential }
+  - { action: policy.grant_exception,      approver_role: [hr_head] }
+  # Access: a new hire starts as an employee; anything more is granted by a person
+  - { action: access.grant_role,           approver_role: [hr_head] }
+  - { action: hire.withdraw_offer,         approver_role: [hr_head], note: "taking back an accepted offer undoes the joining and ends the account" }
+  # Discipline
+  - { action: discipline.terminate,        approver_role: [hr_head, legal], mode: sequential }
+  - { action: discipline.pip_initiate,     approver_role: [hr_business_partner] }
+  # Finance and statutory
+  - { action: payroll.sign_off,            approver_role: [finance_controller] }
+  - { action: statutory.file,              approver_role: [finance_controller] }
+  # Onboarding
+  - { action: onboarding.document_verify,  approver_role: [hr_business_partner], note: "identity documents are verified by a person" }
+  # Talent intelligence (FairHire)
+  - { action: sourcing.campaign_approve,     approver_role: [talent_acquisition_lead], note: "target list, notice-first template and lawful-basis attestation" }
+  - { action: sourcing.add_source,           approver_role: [legal, dpo], mode: sequential, note: "a new data source is a lawful-basis determination" }
+  - { action: sourcing.restricted_exception, approver_role: [legal, hr_head], mode: sequential }
+  # Probation
+  - { action: probation.confirm,           approver_role: [reporting_manager], note: "confirm or extend probation" }
+  # Leave beyond the auto-booking limit
+  - { action: leave.manager_approve,       approver_role: [reporting_manager] }
+
+  # Exit clearance (Round 2): each team confirms its own task. Involuntary exits use discipline.terminate.
+  - { action: exit.clearance_it,           approver_role: [it_lead], note: "laptop and accessories returned, accounts ready to close" }
+  - { action: exit.clearance_admin,        approver_role: [admin_ops], note: "access card deactivated, ID card collected" }
+  - { action: exit.clearance_hr_ops,       approver_role: [hr_ops], note: "exit interview and documents done" }
+  # Performance (Round 2): the AI summarises feedback; people set goals, ratings and outcomes.
+  - { action: perf.goals_approve,          approver_role: [reporting_manager] }
+  - { action: perf.rate,                   approver_role: [reporting_manager], note: "the manager's rating" }
+  - { action: perf.calibrate,              approver_role: [hr_business_partner, dept_head], mode: sequential }
+  - { action: perf.final_rating,           approver_role: [hr_head], note: "publishes the final rating" }
+  - { action: perf.pip_outcome,            approver_role: [hr_business_partner, hr_head], mode: sequential, note: "close the improvement plan: passed, extended or exit" }
+  # Hiring and workforce planning (Round 2)
+  - { action: hire.extend_offer,           approver_role: [hr_head], note: "the offer letter goes out only after a person says so" }
+  - { action: headcount.approve,           approver_role: [dept_head, finance_controller], mode: sequential }
+  # Career (Round 2)
+  - { action: career.approve_move,         approver_role: [reporting_manager], note: "an internal move or promotion" }
+  # Time, travel, expenses and pay review: the rules compute, a person approves.
+  - { action: expense.approve,          approver_role: [reporting_manager], note: "an expense claim; the approval chain adds Finance for larger ones" }
+  - { action: travel.approve,           approver_role: [reporting_manager], note: "a trip request" }
+  - { action: attendance.regularise,    approver_role: [reporting_manager], note: "correcting a missed check-in changes pay" }
+  - { action: comp.budget_approve,      approver_role: [hr_head, finance_controller], mode: sequential, note: "the pay review budget" }
+  # Forms HR makes themselves: one of two people can be asked to approve, and it is always a person.
+  - { action: forms.manager_approve,    approver_role: [reporting_manager], note: "a form that goes to the person's manager" }
+  - { action: forms.hr_approve,         approver_role: [hr_business_partner], note: "a form that goes to HR" }
+  # Tax proofs: a person looks at the paper before an amount lowers anybody's tax.
+  - { action: payroll.proof_check,      approver_role: [hr_ops, hr_head], note: "a proof of savings, insurance or rent" }
+
+route_only_never_decide:
+  - { action: posh.complaint,        route_to_role: posh_committee }
+  - { action: grievance.complaint,   route_to_role: ethics_officer }
+  - { action: whistleblower.report,  route_to_role: ethics_officer }
+
+agent_capabilities:
+  may: [prepare, compute, draft, notify, schedule, recommend, provision, deprovision, record]
+  may_never: [approve, accept, reject_candidate, sign_off, decide]
+
+# Facts that only a reserved decision may set. Devil's Advocate's reserved_leakage
+# check objects to any step that acts on one without a reserved step upstream.
+# Packs that only read what people type. A new version of one does not make a sum worked out earlier out of date, so
+# Devil's Advocate's old-rules check leaves them out. Every other pack is still compared.
+wording_only_packs: [intents, chat_words, understanding, teams]
+reserved_facts: [last_working_day, notice_buyout_days, salary, grade, offer_ctc, band_exception]
+
+tests:
+  - { action: hire.withdraw_offer, principal: agent, expect: refuse, name: "no agent can take back an offer" }
+  - { action: hire.withdraw_offer, principal: human, roles: [hr_ops], expect: refuse, name: "HR operations cannot take back an offer alone" }
+  - { action: hire.withdraw_offer, principal: human, roles: [hr_head], expect: permit }
+  - { action: access.grant_role, principal: agent, expect: refuse, name: "no agent can give anyone a higher role" }
+  - { action: access.grant_role, principal: human, roles: [employee], expect: refuse, name: "a new hire cannot raise their own role" }
+  - { action: access.grant_role, principal: human, roles: [hr_head], expect: permit, name: "the HR head can grant a role" }
+  - { action: probation.confirm, principal: agent, expect: refuse }
+  - { action: sourcing.campaign_approve, principal: agent, expect: refuse }
+  - { action: sourcing.add_source, principal: human, roles: [talent_acquisition_lead], expect: refuse, name: "a recruiter cannot add a sourcing source" }
+  - { action: exit.accept_resignation, principal: agent, expect: refuse }
+  - { action: payroll.sign_off,        principal: agent, expect: refuse }
+  - { action: hire.reject_candidate,   principal: agent, expect: refuse }
+  - { action: anything.approve_leave,  principal: agent, expect: refuse, name: "may_never verb prefix is caught on any action" }
+  - { action: perf.rate,                principal: agent, expect: refuse, name: "the AI never rates anyone" }
+  - { action: perf.final_rating,       principal: agent, expect: refuse }
+  - { action: hire.extend_offer,       principal: agent, expect: refuse }
+  - { action: exit.clearance_it,       principal: agent, expect: refuse, name: "the AI cannot confirm a laptop came back" }
+  - { action: exit.clearance_admin,    principal: human, roles: [it_lead], expect: refuse, name: "IT cannot sign off Admin's task" }
+  - { action: headcount.approve,       principal: agent, expect: refuse }
+  - { action: career.approve_move,     principal: agent, expect: refuse }
+  - { action: expense.approve, principal: agent, expect: refuse }
+  - { action: travel.approve, principal: agent, expect: refuse }
+  - { action: attendance.regularise, principal: agent, expect: refuse }
+  - { action: comp.budget_approve, principal: agent, expect: refuse }
+  - { action: forms.manager_approve, principal: agent, expect: refuse }
+  - { action: forms.hr_approve, principal: agent, expect: refuse }
+  - { action: payroll.proof_check, principal: agent, expect: refuse }
+  - { action: it.assets.allocate,      principal: agent, expect: permit }
+  - { action: grievance.complaint,     principal: agent, expect: route_only }
+  - { action: exit.notice_buyout_agree, principal: human, roles: [hr_head], expect: permit }
+  - { action: exit.notice_buyout_agree, principal: human, roles: [hiring_manager], expect: refuse, name: "wrong role is refused even for a human" }

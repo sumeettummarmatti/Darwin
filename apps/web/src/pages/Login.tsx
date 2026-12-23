@@ -12,6 +12,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
   const [mode, setMode] = useState<Mode>("staff");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [hint, setHint] = useState<string | null>(null);
+  const [realMail, setRealMail] = useState(false);
   const [userId, setUserId] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -23,7 +24,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
 
   useEffect(() => {
     api.get("/api/auth/accounts")
-      .then((r) => { setAccounts(r.accounts); setHint(r.password_hint); setUserId(r.accounts[0]?.id || ""); })
+      .then((r) => { setAccounts(r.accounts); setHint(r.password_hint); setRealMail(!!r.real_mail); setUserId(r.accounts[0]?.id || ""); })
       .catch(() => setError("HR Autopilot is starting. Refresh in a moment."));
   }, []);
 
@@ -84,7 +85,9 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
         </label>}
         {mode === "staff" && hint && <p className="small muted" style={{ margin: 0 }}>Demo password: <b>{hint}</b></p>}
         {note && <p className="small" style={{ margin: 0 }}>{note}</p>}
-        {mode === "first-day" && codeSent && hint && <p className="small muted" style={{ margin: 0 }}>
+        {mode === "first-day" && codeSent && realMail && <p className="small muted" style={{ margin: 0 }}>
+          The code was sent by real email. The people here are invented, so it goes to the team's test inbox. Look in spam too.</p>}
+        {mode === "first-day" && codeSent && hint && !realMail && <p className="small muted" style={{ margin: 0 }}>
           Demo: there is no real email, so <a href={`/api/demo/inbox?email=${encodeURIComponent(email)}`} target="_blank" rel="noreferrer">open the pretend inbox</a> to read the code.</p>}
         {error && <div className="refusal">{error}</div>}
         <button className="btn primary" type="submit" disabled={busy || !ready}><LogIn size={15} /> {label}</button>

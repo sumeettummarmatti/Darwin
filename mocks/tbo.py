@@ -3,7 +3,8 @@
 TBO will hand every team the same starter kit; until its contracts arrive
 (PROGRESS.md Q3) these mocks implement the systems the brief names — ticketing,
 asset allocation, access cards, email + directory, payroll setup — plus an ATS,
-a sourcing mock and a mail mock (no real sends, ever).
+a sourcing mock and a mail mock. Nothing is really sent, except a sign-in code when
+that is set up (see signin_mail.py).
 
 Deliberately realistic in the ways that matter for the demo:
 
@@ -30,6 +31,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core.connectors_sdk import TransportError
+from mocks import signin_mail
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS records (
@@ -356,9 +358,15 @@ class TboMocks:
         rec["data"].update(activation_hash=_hash_secret(code), activation_expires_at=p["expires_at"], activation_used=False,
                            activation_reference=p.get("reference"))
         self._save_account(rec)
-        self._send_mail({"to": rec["data"]["email"], "subject": "Set up your sign-in",
-                         "body": f"Welcome. Your one-time code is {code}. It works once and expires at {p['expires_at']}.",
-                         "reference": f"{p.get('reference')}:mail"})
+        subject = "Set up your sign-in"
+        body = f"Welcome. Your one-time code is {code}. It works once and expires at {p['expires_at']}."
+        if signin_mail.ready():          # a real inbox: our own copy says that a code went out, never what it was
+            sent = self._send_mail({"to": rec["data"]["email"], "subject": subject, "body": "Sent to a real inbox.",
+                                    "reference": f"{p.get('reference')}:mail"})
+            signin_mail.deliver_later(rec["data"]["email"], subject, body,
+                                      lambda state: self._exec("UPDATE records SET status=? WHERE id=?", (state, sent["message_id"])))
+        else:
+            self._send_mail({"to": rec["data"]["email"], "subject": subject, "body": body, "reference": f"{p.get('reference')}:mail"})
         return {"issued": True, "expires_at": p["expires_at"]}
 
     def _activate(self, p: dict[str, Any]) -> dict[str, Any]:

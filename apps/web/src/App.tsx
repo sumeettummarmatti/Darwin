@@ -139,7 +139,7 @@ export default function App() {
   const access = (id: string): PageAccess => {
     if (current.pages[id]) return current.pages[id];
     const mod = MODULES.find((m) => m.id === id);
-    const allowed = current.full_access || !mod?.roles || mod.roles.some((r) => user.roles.includes(r));
+    const allowed = (current.full_access && !mod?.onlyRoles) || !mod?.roles || mod.roles.some((r) => user.roles.includes(r));
     return { allowed, needs_roles: mod?.roles };
   };
   const all: NavItem[] = [...PAGES, ...MODULES];

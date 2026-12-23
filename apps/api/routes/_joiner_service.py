@@ -5,6 +5,8 @@
 * A joiner sees only their own list. Their short answers are seen by their manager and HR.
 * The form in sections (emergency contact, education, last job, identity document) is seen by the joiner and HR only.
   HR checks each section or sends it back with a reason. Changing a section means it is checked again.
+* The HR head can take back an accepted offer before the joining day. The onboarding is undone step by step (laptop
+  released, card cancelled, account suspended, payroll closed), so the person can no longer sign in.
 """
 from __future__ import annotations
 
@@ -97,6 +99,7 @@ def page(k: Any, user: dict[str, Any]) -> dict[str, Any]:
     people = [p for p in waiting if can_start or (me and org.manager_of(k, p["id"]) == me)]
     mine = next((p for p in waiting if p["id"] == me), None)
     return {"policy": rules.ref, "tasks": tasks, "most": rules.tables["limits"]["most_at_once"], "can_start": can_start,
+            "can_withdraw": _may_withdraw(k, user),
             "sections": rules.tables["sections"],
             "joiners": [_view(k, p, private=can_start) for p in people if p["id"] != me], "mine": _view(k, mine, private=True) if mine else None}
 
@@ -124,6 +127,33 @@ def start(k: Any, user: dict[str, Any], chosen: list[Any]) -> dict[str, Any]:
             k.orchestrator.start("onboarding", subject_id=person_id, inputs={"person_id": person_id}, principal=k.principal(user["id"]))
             started.append(person["display_name"])
     return {**page(k, user), "started": started, "left_out": left_out}
+
+
+def _may_withdraw(k: Any, user: dict[str, Any]) -> bool:
+    return k.registry.reserved.classify("hire.withdraw_offer", "human", user["roles"]).outcome == "permit"
+
+
+def withdraw(k: Any, user: dict[str, Any], person_id: str, reason: str) -> dict[str, Any]:
+    """Take back an accepted offer. A person who is no longer waiting is refused, so pressing twice undoes once."""
+    actor = f"human:{user['id']}"
+    if not _may_withdraw(k, user):
+        k.audit.append(AuditEntry(actor=actor, action="hire.withdraw_offer", kind="reserved", outcome="refused", inputs={"person": person_id}))
+        raise JoinerError("Only the HR head can withdraw an accepted offer.", 403)
+    with _lock:
+        person = next((p for p in _waiting(k) if p["id"] == person_id), None)
+        if not person:
+            raise JoinerError("This person is not waiting to join.", 409)
+        ruled = k.pdp.evaluate("joiners", {"withdraw_reason_length": len(reason.strip()), "days_to_joining": _days(k, person)}, actor=actor)
+        if not ruled.ok:
+            raise JoinerError(f"{ruled.error.capitalize()} (rule {ruled.error_rule}).", 422)
+        run = _run(k, person_id)
+        undone = k.orchestrator.compensate(run["id"], reason="offer withdrawn") if run else []
+        failed = [r["step"] for r in undone if r["outcome"] not in ("ok", "done", "executed", "deduplicated")]
+        k.sor.update_attrs(person_id, {"status": "offer_withdrawn"}, actor, "offer withdrawn")
+        k.sor.event(person_id, "hire.offer_withdrawn", {"reason": reason.strip(), "undone": [r["step"] for r in undone]}, actor)
+        k.audit.append(AuditEntry(actor=actor, action="hire.withdraw_offer", kind="reserved", outcome="ok", run_id=run and run["id"],
+                                  inputs={"person": person_id}, policy_versions=[_pack(k).ref], detail={"undone": undone, "failed": failed}))
+    return {**page(k, user), "withdrawn": person["display_name"], "undone": len(undone) - len(failed), "failed": failed}
 
 
 def answer(k: Any, user: dict[str, Any], task_id: str, text: str) -> dict[str, Any]:

@@ -52,3 +52,11 @@ def decide_open(k: Kernel, *, kind: str | None = None, action: str | None = None
     assert items, f"no open queue item kind={kind} action={action}"
     item = items[0]
     return k.decide(item["id"], user, decision, context_hash=item["context_hash"], values=values or {})
+
+
+@pytest.fixture(autouse=True)
+def no_real_mail(monkeypatch):
+    """A developer's own mail settings must never make a test send anything."""
+    from mocks import signin_mail
+    for name in signin_mail.NAMES:
+        monkeypatch.delenv(name, raising=False)

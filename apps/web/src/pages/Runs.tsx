@@ -194,7 +194,7 @@ export function AuditList({ entries }: { entries: any[] }) {
                   {e.outcome && e.outcome !== "ok" && <span className={`tag ${bad ? "seal" : e.outcome === "cleared" ? "ok" : e.outcome === "objected" ? "rule" : ""}`}>{plainStatus(e.outcome)}</span>}
                 </div>
                 <div className="small muted">
-                  {describeActor(e.actor, users)} · {fmtTime(e.at)}{e.inr > 0 ? ` · ${fmtInr(e.inr)}` : ""}{why ? ` · ${why}` : ""}
+                  {e.who || describeActor(e.actor, users)} · {fmtTime(e.at)}{e.inr > 0 ? ` · ${fmtInr(e.inr)}` : ""}{why ? ` · ${why}` : ""}
                 </div>
               </td>
             </tr>

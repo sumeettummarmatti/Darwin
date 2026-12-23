@@ -190,3 +190,127 @@ def test_a_directory_outage_stops_hire_sign_in_and_nothing_else(kernel, monkeypa
         raise RuntimeError("directory returned 500")
     monkeypatch.setattr(directory, "query", down)
     assert kernel.hire_accounts() == [] and kernel.principal("USR-3310").id == "USR-3310"
+
+
+# ── real email for the code ───────────────────────────────────────────────────
+
+def _signin_mail(k):
+    return [m for m in k.mocks.records("mail", "message") if m["data"]["to"] == EMAIL][-1]
+
+
+def _real_mail(monkeypatch, sent, fail=False):
+    from mocks import signin_mail
+    for name in signin_mail.NAMES:
+        monkeypatch.setenv(name, "set-for-this-test")
+    def deliver(for_address, subject, body):
+        if fail:
+            raise OSError("mail server is down")
+        sent.append((for_address, body))
+    monkeypatch.setattr(signin_mail, "deliver", deliver)
+    def now(for_address, subject, body, done):          # the same work, without the background thread
+        try:
+            signin_mail.deliver(for_address, subject, body); done("delivered")
+        except Exception:
+            done("not_delivered")
+    monkeypatch.setattr(signin_mail, "deliver_later", now)
+
+
+def test_with_real_mail_on_the_code_is_in_the_email_and_nowhere_in_our_records(api, monkeypatch):
+    client, server = api
+    k, sent = server.K(), []
+    _hire(k)
+    _real_mail(monkeypatch, sent)
+    client.post("/api/auth/first-signin/code", json={"email": EMAIL})
+    assert len(sent) == 1 and sent[0][0] == EMAIL
+    code = re.search(r"code is ([0-9A-F]{8})", sent[0][1]).group(1)
+    assert code not in str(k.mocks.records()) and code not in str(k.store.query("SELECT * FROM audit"))
+    assert client.get("/api/demo/inbox", params={"email": EMAIL}).json()["mails"] == []
+    assert _signin_mail(k)["status"] == "delivered"
+    r = client.post("/api/auth/first-signin/password", json={"email": EMAIL, "code": code, "password": PASSWORD})
+    assert r.status_code == 200 and _sign_in(client).status_code == 200
+
+
+def test_a_mail_failure_gives_the_same_answer_and_is_on_record(api, monkeypatch):
+    client, server = api
+    k = server.K()
+    _hire(k)
+    unknown = client.post("/api/auth/first-signin/code", json={"email": "nobody@tbo-synthetic.example"}).json()
+    _real_mail(monkeypatch, [], fail=True)
+    assert client.post("/api/auth/first-signin/code", json={"email": EMAIL}).json() == unknown
+    assert _signin_mail(k)["status"] == "not_delivered"
+
+
+def test_one_person_can_only_ask_for_a_few_codes_an_hour(api):
+    client, server = api
+    k = server.K()
+    _hire(k)
+    limit = k.registry.pack("joiners", k.clock.today()).tables["signin"]["codes_per_hour"]
+    for n in range(limit + 3):
+        k.clock.advance(60) if n else None
+        client.post("/api/auth/first-signin/code", json={"email": EMAIL})
+    assert len([m for m in k.mocks.records("mail", "message") if m["data"]["to"] == EMAIL]) == limit
+
+
+# ── roles and withdrawn offers ────────────────────────────────────────────────
+
+def _staff(client, user_id):
+    assert client.post("/api/auth/login", json={"user_id": user_id, "password": "demo1234"}).status_code == 200
+
+
+def test_only_the_hr_head_gives_a_role_and_it_counts_until_taken_back(api):
+    client, server = api
+    k = server.K()
+    _hire(k)
+    _set_password(client, k)
+    give = {"person": HIRE, "role": "reporting_manager", "give": True, "reason": "leads the new team"}
+    _staff(client, "USR-101")                                                # an HR partner, not the head
+    assert client.post("/api/access/roles", json=give).status_code == 403
+    _staff(client, "USR-103")
+    refused = client.post("/api/access/roles", json={**give, "role": "finance_controller"})
+    assert refused.status_code == 422, refused.text
+    assert client.post("/api/access/roles", json={**give, "person": "USR-103"}).status_code == 403   # not to herself
+    assert client.post("/api/access/roles", json={**give, "reason": ""}).status_code == 422
+    assert client.post("/api/access/roles", json=give).status_code == 200
+    assert client.post("/api/access/roles", json=give).status_code == 409                              # once
+    assert k.principal(HIRE).roles == ["employee", "reporting_manager"]
+    assert client.post("/api/access/roles", json={**give, "give": False}).status_code == 200
+    assert k.principal(HIRE).roles == ["employee"]
+    assert k.principal("USR-111").roles == next(u for u in k.users() if u["id"] == "USR-111")["roles"]
+
+
+def test_a_withdrawn_offer_undoes_the_joining_and_ends_the_sign_in(kernel):
+    from apps.api.routes import _joiner_service as joiners, _recruitment_service as svc
+    from tests.conftest import settle
+    from tests.workflows.test_recruitment import open_job, to_offer_extended
+
+    a = to_offer_extended(kernel, open_job(kernel))
+    svc.candidate_act(kernel, a["application_id"], a["access_code"], "offer_response", {"response": "accept"})
+    settle(kernel)
+    person = "EMP-R" + a["application_id"].split("-")[1]
+    head = next(u for u in kernel.users() if "hr_head" in u["roles"])
+    ops = next(u for u in kernel.users() if "hr_ops" in u["roles"])
+    with pytest.raises(joiners.JoinerError):
+        joiners.withdraw(kernel, ops, person, "they never signed the papers")
+    with pytest.raises(joiners.JoinerError):
+        joiners.withdraw(kernel, head, person, "")
+    out = joiners.withdraw(kernel, head, person, "the post was closed")
+    assert out["failed"] == [] and out["undone"] >= 4
+    directory = kernel.registry.connectors["directory"]
+    assert [x["status"] for x in directory.query("accounts", {}) if x["employee_ref"] == person] == ["suspended"]
+    run = kernel.store.one("SELECT id, status FROM workflow_runs WHERE workflow='onboarding' AND subject=?", (person,))
+    assert run["status"] == "compensated"
+    assert not kernel.store.query("SELECT 1 FROM human_queue WHERE run_id=? AND status='open'", (run["id"],))
+    assert person not in [j["person_id"] for j in joiners.page(kernel, head)["joiners"]]
+    with pytest.raises(joiners.JoinerError):                                 # pressing twice undoes once
+        joiners.withdraw(kernel, head, person, "the post was closed")
+    assert any(e["event"] == "hire.offer_withdrawn" for e in kernel.sor.events(person))
+
+
+def test_the_history_log_names_a_hire(api):
+    client, server = api
+    k = server.K()
+    _hire(k, start="2027-01-04")
+    _set_password(client, k)
+    _staff(client, "USR-103")
+    entry = next(e for e in client.get("/api/audit").json() if e["actor"] == f"human:{HIRE}")
+    assert entry["who"] == "Asha Verma"

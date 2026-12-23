@@ -809,6 +809,7 @@ def status_view(k: Any, app_id: str, code: str | None) -> dict[str, Any]:
             "options": _out(latest, "propose_slots").get("options") or {},
             "bookings": [{k2: b[k2] for k2 in ("name", "start", "end")} for b in current_bookings(k, app_id)],
             "offer": {"offer_ctc_inr": offer.get("offer_ctc_inr"), "start_date": offer.get("start_date")} if offer else None,
+            "withdrawn": any(e["event"] == "hire.offer_withdrawn" for e in k.sor.events("EMP-R" + app_id.split("-")[1])),
             "onboarding_started": bool(k.store.one("SELECT 1 AS x FROM recruitment_handoffs WHERE application_id=? AND onboarding_run_id IS NOT NULL", (app_id,)))}
 
 

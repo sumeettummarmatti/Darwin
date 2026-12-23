@@ -67,6 +67,7 @@ export type ModulePage = {
   order: number;
   component: ComponentType<{ arg: string | null }>;
   roles?: string[];
+  onlyRoles?: boolean;   // even people who see every page need one of these roles
 };
 
 type Icon = ModulePage["icon"];
@@ -131,7 +132,7 @@ export const MODULES: ModulePage[] = [
     roles: ["dept_head", "hr_head", "hr_business_partner", "finance_controller"] },
 
   // Configure
-  { id: "automations", label: "Automations", icon: Zap as Icon, group: "Configure", order: 5, component: Automations, roles: ["hr_head"] },
+  { id: "automations", label: "Automations", icon: Zap as Icon, group: "Configure", order: 5, component: Automations, roles: ["hr_head"], onlyRoles: true },
   { id: "approvals", label: "Approval chains", icon: GitBranch as Icon, group: "Configure", order: 10, component: ApprovalChains,
     roles: ["hr_head", "hr_business_partner"] },
   { id: "state_rules", label: "State rules", icon: Map as Icon, group: "Configure", order: 20, component: StateRules,
