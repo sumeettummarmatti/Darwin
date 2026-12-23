@@ -105,7 +105,7 @@ class DevilsAdvocate:
         leaked = sorted(v for v in raw_pii if len(v) >= 6 and v in flat)
         if leaked:
             objections.append(Objection("pii_overreach", "high",
-                                        f"{len(leaked)} piece(s) of real personal data were about to be sent out. Only hidden placeholders may leave HR Autopilot.",
+                                        f"{len(leaked)} piece(s) of real personal data were about to be sent out. Only hidden placeholders may leave HiRa.",
                                         ["payload"], "replace_with_tokens"))
 
         # entitlement_mismatch — step-declared invariants (YAML, not Python).

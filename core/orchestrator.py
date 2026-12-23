@@ -153,7 +153,7 @@ class SkillContext:
             tried_bigger = " even after trying the bigger model" if result.tier != self._spec.model_tier else ""
             raise NeedsHuman(
                 question,
-                {"summary": f"The AI wasn't sure enough{tried_bigger}, so HR Autopilot stopped instead of guessing.",
+                {"summary": f"The AI wasn't sure enough{tried_bigger}, so HiRa stopped instead of guessing.",
                  "draft": output, "reason": result.reason, "escalations": result.escalations, "model": result.model},
                 kind="low_confidence", title=self._spec.raw.get("needs_human_title") or f"Low confidence · {self._spec.name}")
         return output
@@ -425,7 +425,7 @@ class Orchestrator:
             self.k.audit.append(AuditEntry(actor=agent.label, action=f"skill.{spec.name}", kind="policy", outcome="refused",
                                            run_id=run["id"], step_id=step.id, detail={"error": str(exc), "type": type(exc).__name__}))
             self._to_human(run, step, kind="refused", title=f"Blocked · {REFUSAL_TITLES.get(type(exc).__name__, 'a safety rule')}",
-                           question=f"HR Autopilot blocked this step: {exc}. Stop this step, or complete it by hand?",
+                           question=f"HiRa blocked this step: {exc}. Stop this step, or complete it by hand?",
                            packet={"summary": str(exc), "conflict": type(exc).__name__, "clauses": _clauses(ctx)},
                            roles=["hr_business_partner"], status="refused")
             return
@@ -544,7 +544,7 @@ class Orchestrator:
                     self.k.devils_advocate.resolve(oid, "verified by kernel read-back: " + "; ".join(o.claim for o in blocking), True)
             advisory = len(gate.objections) - len(blocking)
             if blocking:
-                note = "The Devil's Advocate raised a concern. HR Autopilot checked the other system and it was fine."
+                note = "The Devil's Advocate raised a concern. HiRa checked the other system and it was fine."
             elif advisory:
                 note = f"The Devil's Advocate noted {advisory} minor point(s). Nothing serious."
             else:
@@ -558,7 +558,7 @@ class Orchestrator:
         self._set_step(run["id"], step.id, status="running", attempts=attempts, started_at=sr["started_at"] or self.k.clock.now_iso())
         result = self.k.executor.submit(proposal, agent, scope.get("subject") or None)
         if result.done:
-            self._close_system_notice(run, step.id, "the system came back and HR Autopilot finished the step automatically")
+            self._close_system_notice(run, step.id, "the system came back and HiRa finished the step automatically")
             self._add_cost(run["id"], step.id, connector.manifest.cost_inr_per_call, tier=0)
             outputs = {**(result.result or {}), "idempotency_key": key, "outcome": result.outcome}
             return self._finish_step(run, step, outputs)
@@ -660,7 +660,7 @@ class Orchestrator:
         role = self.k.registry.reserved.route_only[step.reserved_action]
         source_ref = render(step.args.get("source_ref", "{{run.id}}"), scope) if step.args else run["id"]
         packet = {
-            "summary": "Passed straight to you. HR Autopilot didn't read, judge or summarise it.",
+            "summary": "Passed straight to you. HiRa didn't read, judge or summarise it.",
             "source_ref": source_ref,
             "route": {"action": step.reserved_action, "to_role": role},
             "platform_did": ["detected a route-only trigger with a deterministic lexicon rule", "stopped", "handed off"],
@@ -871,8 +871,8 @@ class Orchestrator:
         self.k.queue.create(
             kind="system_down", run_id=run["id"], step_id=step.id, title=f"System down · {step.title or step.id}",
             question=f"The {system} system is not responding, so '{step.title or step.id}' is on hold. "
-                     "HR Autopilot will finish it automatically when the system is back. Keep waiting, or undo this process?",
-            packet={"summary": f"HR Autopilot tried {attempts} time(s) and is holding the request safely. Nothing has been done twice.",
+                     "HiRa will finish it automatically when the system is back. Keep waiting, or undo this process?",
+            packet={"summary": f"HiRa tried {attempts} time(s) and is holding the request safely. Nothing has been done twice.",
                     "computed": {"system": system, "step": step.title or step.id, "attempts": attempts,
                                  "last_error": reason, "idempotency_key": key},
                     "workflow": run["workflow"], "subject_id": run["subject"], "clauses": [],

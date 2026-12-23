@@ -249,7 +249,7 @@ def _route_privately(kernel: "Kernel", user_id: str, text: str, channel: str, ac
 def _module_answer(kernel: "Kernel", actor: str, decision: Any, intent: str, screen: str, profile: dict[str, Any],
                    text: str) -> dict[str, Any]:
     """Run the module's reader. Without one (module not loaded), point to the screen rather than guess."""
-    link = {"route": f"#/{screen}", "label": "Open in HR Autopilot"}
+    link = {"route": f"#/{screen}", "label": "Open in HiRa"}
     reader = _RECORD_READERS.get(intent)
     answer = reader(kernel, profile, text) if reader else {
         "reply": "I can't look that up from here yet. The screen linked below has it."}
