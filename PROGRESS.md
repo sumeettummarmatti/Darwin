@@ -9,6 +9,8 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ## 24 December 2026: HiRa, and the submission
 
+- **Fixed:** the chat booked leave on holidays and weekends and used up a day. The chat and the Teams form now read the same calendar as the leave page (`tests/workflows/test_chat_days_off.py`). Small core change: `core/intents.py` asks the leave module through the existing reader hook.
+
 **Shipped (branch `feature/hira-logo`; goes live when the full check passes)**
 - The product is now called **HiRa**, with a logo whose "i" is a person. Older notes and old workflow versions keep the earlier name.
 - Core: a withdrawn hire never signs in, even if the directory was down when HR withdrew the offer. An undo that could not finish is recorded as partial, and the HR head sees **Try again** in New joiners.
