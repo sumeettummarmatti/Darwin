@@ -156,7 +156,7 @@ export default function App() {
     <Ctx.Provider value={ctx}>
       <div className="shell">
         <nav className={`nav ${menuOpen ? "menu-open" : ""}`} aria-label="Main">
-          <div className="brand"><Logo ink="#fff" height={26} />
+          <div className="brand"><Logo ink="#fff" person="#7FB9D6" height={21} />
             <button className="menu-button" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "Close" : "Menu"}</button></div>
           <div className="nav-group nav-items">
             {rail.map((p) => (

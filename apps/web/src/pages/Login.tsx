@@ -62,7 +62,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 16 }}>
       <form className="panel panel-pad stack" style={{ width: "100%", maxWidth: 420 }} onSubmit={submit}>
         <div>
-          <Logo ink="var(--ink)" height={64} />
+          <Logo height={52} />
           <p style={{ margin: "6px 0 14px" }}>HiRa does the paperwork. People make the decisions.</p>
           <h2>Sign in to HiRa</h2>
           <p className="small muted" style={{ margin: 0 }}>Every person here is fictional.</p>
