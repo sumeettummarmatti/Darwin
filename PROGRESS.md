@@ -7,6 +7,23 @@ Running log. Newest session at the top. Update at the end of every working sessi
 ---
 
 
+## 24 December 2026: HiRa, and the submission
+
+**Shipped (branch `feature/hira-logo`; goes live when the full check passes)**
+- The product is now called **HiRa**, with a logo whose "i" is a person. Older notes and old workflow versions keep the earlier name.
+- Core: a withdrawn hire never signs in, even if the directory was down when HR withdrew the offer. An undo that could not finish is recorded as partial, and the HR head sees **Try again** in New joiners.
+- The sentence model loads when the server starts. Before, the first chat message after a restart took about 6 seconds.
+- The website no longer asks for a separate user name and password before the app's own sign-in page.
+
+**Found**
+- The withdrawal fault was found by an outside review, then reproduced with a failing test before the fix.
+- Full checks on 23 December ran without the sentence model, because its libraries were missing from a rebuilt test environment. Checks now set `SETU_MATCH_MODEL`.
+
+**Open**
+- `bench/results/latest.md` was measured with onboarding v3. Run `make bench` again before quoting new numbers.
+- Which punch line to keep: the sign-in page says "HiRa does the paperwork. People make the decisions."; the film and slides say "Leave the paperwork. Keep the say."
+- The competition asks teams to declare AI coding assistants. The README does not do this yet; the team must decide.
+
 ## 23 December: gaps found while preparing the full walkthrough
 Found by opening every page as all 17 people and using each feature, not by reading code.
 - **Resignations sent in chat were never tracked.** They started the exit but did not appear in Exit cases. Every exit run is now a case (`adopt_exits`).
