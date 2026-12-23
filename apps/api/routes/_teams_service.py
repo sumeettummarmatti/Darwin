@@ -331,17 +331,21 @@ def card_to_open(k: Any, user: dict[str, Any], text: str) -> dict[str, Any] | No
     actor = f"human:{user['id']}"
     intent = intents.understood(k, actor, text)
     decision = k.pdp.evaluate(PACK, {"text": text, "intent": intent or "route_only"}, actor=actor, audit=False)
-    kind = next((name.removeprefix("card_") for name, on in decision.outputs.items() if name.startswith("card_") and on), None)
+    values = _leave_values(k, user, text) if intent == "leave.apply" and user.get("person_id") else {}
+    kind = None if values is None else next((name.removeprefix("card_") for name, on in decision.outputs.items() if name.startswith("card_") and on), None)
     k.audit.append(AuditEntry(actor=actor, action="teams.card_offered", kind="policy", outcome=kind or "none",
                               inputs={"channel": CHANNEL, "chars": len(text)}, policy_versions=[decision.pack_ref], rule_ids=decision.rule_ids))
     if kind is None:
         return None
-    return {"kind": kind, "values": _leave_values(k, user, text) if intent == "leave.apply" and user.get("person_id") else {}}
+    return {"kind": kind, "values": values}
 
 
-def _leave_values(k: Any, user: dict[str, Any], text: str) -> dict[str, Any]:
-    """Type, first and last day as the chat understands them. Leave counts working days, so the last day steps over days off."""
-    slots = intents.parse_leave(k, text)
+def _leave_values(k: Any, user: dict[str, Any], text: str) -> dict[str, Any] | None:
+    """Type, first and last day as the chat understands them. Leave counts working days, so the last day steps over days off.
+    None when the first day is already off: the chat then says so instead of opening a form."""
+    slots = intents.parse_leave(k, user, text)
+    if slots["day_off"]:
+        return None
     day, off = date.fromisoformat(slots["start_date"]), holidays_off(k, user["person_id"])
     last, left = day, min(slots["days"], 60)
     for _ in range(120):

@@ -9,6 +9,7 @@ from typing import Any
 
 from core import org
 from core.db import loads
+from core.intents import record_reader
 
 
 def calendar_rules(k: Any) -> Any:
@@ -34,6 +35,17 @@ def holidays_off(k: Any, person_id: str) -> set[str]:
 
 def is_working(k: Any, day: date, off: set[str]) -> bool:
     return day.weekday() not in calendar_rules(k).tables["weekly_off"]["days"] and day.isoformat() not in off
+
+
+@record_reader("leave.calendar")
+def _calendar_for_chat(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
+    """Why a day needs no leave for this person, or None on a working day, so the chat and the leave page agree."""
+    person_id = profile["person_id"]
+    off, names = holidays_off(k, person_id), {h["day"]: h["name"] for h in holidays(k, person_id)}
+
+    def why_off(day: date) -> str | None:
+        return None if is_working(k, day, off) else names.get(day.isoformat(), "given back to you") if day.isoformat() in off else "weekend"
+    return {"why_off": why_off}
 
 
 def leave_bookings(k: Any, person_id: str) -> list[dict[str, Any]]:
