@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from apps.api import access, auth, background, published, workflow_files
+from core import understanding
 from core import config, intents, metrics
 from core.audit import AuditEntry
 from core.connectors_sdk import TransportError
@@ -50,6 +51,14 @@ class Holder:
         if os.environ.get("SETU_WORKER", "1") == "1":
             self.kernel.start_worker()
             self.stop_background = background.start(self.kernel)
+            threading.Thread(target=self._warm_chat, args=(self.kernel,), daemon=True).start()
+
+    @staticmethod
+    def _warm_chat(kernel: Kernel) -> None:
+        """Load the sentence model now, so the first person to type doesn't wait for it."""
+        if kernel.matcher.available:
+            examples = kernel.registry.pack(understanding.PACK, kernel.clock.today()).tables["examples"]
+            kernel.matcher.scores("hello", examples)
 
     def get(self) -> Kernel:
         with self.lock:

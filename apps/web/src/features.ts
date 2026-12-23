@@ -24,7 +24,7 @@ export const FEATURES: Record<string, Feature> = {
   letters: { about: "Proof of employment, salary or address, ready to print", words: "letter document certificate visa bank loan proof embassy verification address" },
   tickets: { about: "Ask a team for help and follow the answer", words: "ticket helpdesk support issue problem laptop access it admin raise" },
   chat: { about: "Ask HR anything, or book leave", words: "leave holiday balance question assistant resign helpdesk" },
-  "teams-preview": { about: "The same assistant inside Microsoft Teams", words: "microsoft teams message card" },
+  "teams-preview": { about: "The same assistant in our own Teams-style window", words: "microsoft teams message card" },
   "hiring-pipeline": { about: "From a hiring request to an accepted offer", words: "recruitment candidate interview offer requisition applicant" },
   talent: { about: "Reach people who never applied, fairly", words: "sourcing candidates outreach consent" },
   careers: { about: "Open jobs, how to apply, and referring a friend", words: "job vacancy apply resume cv refer referral friend" },
