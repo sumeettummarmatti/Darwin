@@ -15,7 +15,7 @@ Done / to do:
 - [x] apps/api auth: per-account password for hires; shared demo password only for seed users behind demo flag;
       `/api/auth/switch` and `/api/auth/accounts` list seed accounts only.
 - [x] Teams link for hires from the store, not the static YAML.
-- [ ] Withdrawn offer: `hire.offer_withdrawn` compensates onboarding → account suspended.
+- [x] Withdrawn offer: `hire.offer_withdrawn` compensates onboarding → account suspended.
 - [x] reserved_decisions v10: `access.grant_role` reserved to hr_head, with tests.
 - [x] Tests: N retries ⇒ one account; withdrawn ⇒ no sign-in; suspended session refused; code single-use;
       hire cannot hold reserved verbs; before start date refused.
@@ -28,7 +28,4 @@ Notes on what shipped:
   mailbox and exists only while demo mode (SETU_DEMO_SWITCH) is on.
 - Lockout after `wrong_tries_before_lock` wrong tries in an hour (joiners v3), counted from the audit log.
 
-Still open:
-- Withdrawn offer: no `hire.offer_withdrawn` event exists yet, so a withdrawn hire's account is not
-  switched off automatically. Until it is, HR suspends the account (exit suspend step / directory).
-- A screen for the HR head to grant a higher role (the reserved entry exists; there is no UI yet).
+Closed on 23 December: withdrawn offers (New joiners, HR head), giving a higher role (Who can see what, HR head), and real email for codes.

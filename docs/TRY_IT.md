@@ -694,3 +694,7 @@ Sign in as Rahul Menon, open **Expenses → New claim**, and attach `tests/fixtu
 4. In demo mode, open the pretend inbox from the link under the form, copy the code, and choose a password of at least 10 characters.
 5. Sign in with **Work email**. Before the joining day you'll see "Your sign-in opens on your joining day". Move the demo clock to that day and sign in again: you are the new joiner, as an employee, and **Teams preview** works for you.
 6. Staff never see the code: it is hidden in the emails list. Five wrong passwords lock the account for an hour.
+
+## Two decisions for the HR head (added 23 December)
+1. **Deepa Krishnan** → **Who can see what** → choose a person → pick a role, say why → **Give this role**. It counts from their next click. **Take it back** undoes it.
+2. **Deepa** → **New joiners** → **Withdraw offer** beside someone who accepted → say why → **Withdraw the offer**. The laptop, card, payroll and account steps are undone, and they can't sign in.

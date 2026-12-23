@@ -6,6 +6,17 @@ Running log. Newest session at the top. Update at the end of every working sessi
 
 ---
 
+
+## 23 December: gaps found while preparing the full walkthrough
+Found by opening every page as all 17 people and using each feature, not by reading code.
+- **Resignations sent in chat were never tracked.** They started the exit but did not appear in Exit cases. Every exit run is now a case (`adopt_exits`).
+- **Withdrawn offers.** The HR head can take back an accepted offer (`hire.withdraw_offer`, reserved v11). Onboarding is undone step by step and the account suspended.
+- **Extra roles.** The HR head can give or take back a role on *Who can see what* (`access.grant_role`, grantable list in rbac v7). HR, finance, legal, privacy and ethics roles are not on the list.
+- **Sign-in codes by real email**, off unless `SETU_SIGNIN_*` is set (`mocks/signin_mail.py`, Python's own SMTP client). This is the one exception to "mail is never really sent": every code goes to one fixed test inbox, and our records never hold it. At most five codes an hour per person (joiners v4).
+- The history log names new hires; Automations is offered only to the HR head, who is the only one who can use it.
+- **Core changed** (own commit): roles granted by the HR head are read at sign-in; undoing a run closes its open questions.
+- **Open:** a resignation sent in chat does not pass on whether the person has a salary loan, so Finance should check for one before signing final pay. Real Microsoft Teams is on hold.
+
 ## 22 December: new hires sign in as themselves; Teams for everyone; anonymous choice; icons
 - **Shipped and live:** a candidate hired through the rounds can sign in on their joining day with their own work email and password. The first sign-in uses a one-time code that the company directory emails itself (expires, works once, stored hashed). Passwords are stored hashed per account. Sign-in opens on the start date (`joiners.v3`, table `signin`), and five wrong tries lock it for an hour.
 - **Fixed:** suspending an account in the directory only wrote a note; the account stayed active. It is now suspended, and an open session stops working at once.
