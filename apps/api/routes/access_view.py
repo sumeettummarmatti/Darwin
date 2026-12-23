@@ -47,7 +47,7 @@ def change_role(k: Any, user: dict[str, Any], user_id: str, role: str, give: boo
         return refuse("This person has no sign-in yet.", 404)
     if user_id == user["id"]:
         return refuse("You can't change your own roles.", 403)
-    if not rules.evaluate({"role": "hr_head", "grant": role}).values.get("role_grantable"):
+    if not rules.evaluate({"role": "hr_head", "grant": role}).outputs.get("role_grantable"):
         return refuse("That role can't be given on screen.", 422)
     if len(reason) < 5:
         return refuse("Say why, in a few words.", 422)
