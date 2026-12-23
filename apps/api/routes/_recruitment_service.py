@@ -17,6 +17,7 @@ from datetime import date
 from typing import Any
 
 from apps.api.routes._money import rupees
+from core.connectors_sdk import TransportError
 from core.audit import AuditEntry
 from core.db import dumps, loads
 from core.queue import QueueError
@@ -790,6 +791,15 @@ def application_detail(k: Any, app_id: str) -> dict[str, Any]:
     }
 
 
+def _work_email(k: Any, app_id: str) -> str | None:
+    """The hire's new work email, once onboarding has made the account. Shown only on their own page."""
+    try:
+        accounts = k.registry.connectors["directory"].query("accounts", {})
+    except TransportError:
+        return None                        # the directory is down: the page works, and the address appears later
+    return next((a["email"] for a in accounts if a["employee_ref"] == "EMP-R" + app_id.split("-")[1] and a["status"] == "active"), None)
+
+
 def status_view(k: Any, app_id: str, code: str | None) -> dict[str, Any]:
     """The candidate's own page: where it stands, what a person decided, and anything waiting for them."""
     row = _app_row(k, app_id)
@@ -802,7 +812,7 @@ def status_view(k: Any, app_id: str, code: str | None) -> dict[str, Any]:
     mine = [_task(k, i) for i in open_items(k, run_ids) if (i["packet"] or {}).get("assignee_person") == app_id]
     offer = _out(steps, "draft_offer") if steps["extend_offer"]["status"] == "done" else {}
     decisions = [{**d, "by": None} for d in stamps(k, run_ids) if d["action"] not in ("publish_job_post",)]
-    return {"application_id": app_id, "name": card["name"], "job_title": run["inputs"]["job_title"],
+    return {"application_id": app_id, "name": card["name"], "job_title": run["inputs"]["job_title"], "work_email": _work_email(k, app_id),
             "stage": card["stage"], "stage_label": card["stage_label"], "status": run["status"],
             "decisions": decisions, "task": mine[0] if mine else None,
             "questions": run["inputs"].get("questions") or [],

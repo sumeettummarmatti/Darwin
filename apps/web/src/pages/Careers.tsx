@@ -177,6 +177,11 @@ function Status({ id, code }: { id: string; code: string }) {
         )}
         {s.withdrawn && <div className="refusal">This offer has been withdrawn. The hiring team will be in touch with you.</div>}
         {s.onboarding_started && !s.withdrawn && <div className="notice">You accepted. Your onboarding has started: IT, Admin and Payroll are getting ready for your first day.</div>}
+        {s.work_email && !s.withdrawn && <section className="panel panel-pad stack" style={{ gap: 8 }}>
+          <h2 style={{ margin: 0 }}>Set up your sign-in</h2>
+          <p style={{ margin: 0 }}>Your work email is <b>{s.work_email}</b>. We'll email you a one-time code, and you choose your own password.</p>
+          <div><button className="btn primary" onClick={async () => { sessionStorage.setItem("first-day-email", s.work_email); await api.post("/api/auth/logout"); location.assign("/"); }}>Set up my sign-in</button></div>
+        </section>}
         <section className="panel panel-pad stack" style={{ gap: 6 }}>
           <h2 style={{ margin: 0 }}>What has happened</h2>
           <div className="row small"><UserCheck size={14} />Application received {s.decisions.length === 0 ? "— nothing decided yet" : ""}</div>

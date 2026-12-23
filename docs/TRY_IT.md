@@ -698,3 +698,11 @@ Sign in as Rahul Menon, open **Expenses → New claim**, and attach `tests/fixtu
 ## Two decisions for the HR head (added 23 December)
 1. **Deepa Krishnan** → **Who can see what** → choose a person → pick a role, say why → **Give this role**. It counts from their next click. **Take it back** undoes it.
 2. **Deepa** → **New joiners** → **Withdraw offer** beside someone who accepted → say why → **Withdraw the offer**. The laptop, card, payroll and account steps are undone, and they can't sign in.
+
+## A new hire's first sign-in, with no help needed
+1. **Ananya Rao** → **Hiring pipeline** → Data Analyst, **12 applicants** → **Aanya Vaid** → **Open the candidate's page** → **Accept the offer**.
+2. When **Set up your sign-in** appears, press **Set up my sign-in**, then **Send me a code**.
+3. **Open the pretend inbox** → **Use this code** → choose a password.
+4. To see her joining day: **Demo staff** → sign in → **Demo** at the top → **+30 days**. Then sign in under **Work email**.
+
+If somebody has already done this, start at **First day here?** with `aanya.vaid@tbo-synthetic.example`: a new code replaces the password.

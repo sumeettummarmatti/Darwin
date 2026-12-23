@@ -14,7 +14,8 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
   const [hint, setHint] = useState<string | null>(null);
   const [realMail, setRealMail] = useState(false);
   const [userId, setUserId] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => sessionStorage.getItem("first-day-email") || "");   // a new hire coming from their offer page
+  const [inbox, setInbox] = useState<any[] | null>(null);
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [password, setPassword] = useState("");
@@ -23,13 +24,14 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (sessionStorage.getItem("first-day-email")) { setMode("first-day"); sessionStorage.removeItem("first-day-email"); }
     api.get("/api/auth/accounts")
       .then((r) => { setAccounts(r.accounts); setHint(r.password_hint); setRealMail(!!r.real_mail); setUserId(r.accounts[0]?.id || ""); })
       .catch(() => setError("HR Autopilot is starting. Refresh in a moment."));
   }, []);
 
   function switchTo(next: Mode) {
-    setMode(next); setError(null); setNote(null); setPassword(""); setCode(""); setCodeSent(false);
+    setMode(next); setError(null); setNote(null); setPassword(""); setCode(""); setCodeSent(false); setInbox(null);
   }
 
   async function run(work: () => Promise<void>) {
@@ -50,6 +52,8 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
     });
   }
 
+  const openInbox = () => run(async () => setInbox((await api.get<any>(`/api/demo/inbox?email=${encodeURIComponent(email)}`)).mails.slice(-1)));
+  const newest = inbox?.[0]?.body.match(/code is ([A-Z0-9]+)/)?.[1];
   const ready = mode === "staff" ? userId && password : mode === "work-email" ? email && password : email && (!codeSent || (code && password));
   const label = mode === "first-day" ? (codeSent ? "Set my password" : "Send me a code") : "Sign in";
 
@@ -87,9 +91,14 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
         {note && <p className="small" style={{ margin: 0 }}>{note}</p>}
         {mode === "first-day" && codeSent && realMail && <p className="small muted" style={{ margin: 0 }}>
           The code was sent by real email. The people here are invented, so it goes to the team's test inbox. Look in spam too.</p>}
-        {mode === "first-day" && codeSent && hint && !realMail && <p className="small muted" style={{ margin: 0 }}>
-          Demo: there is no real email, so <a href={`/api/demo/inbox?email=${encodeURIComponent(email)}`} target="_blank" rel="noreferrer">open the pretend inbox</a> to read the code.</p>}
+        {mode === "first-day" && codeSent && hint && !realMail && <div className="notice stack small" style={{ gap: 8 }}>
+          <span>Demo: these people are invented, so their email is shown here instead of being sent.</span>
+          {inbox?.map((m) => <div key={m.at + m.body}><b>{m.subject}</b><div>{m.body}</div></div>)}
+          {inbox && !inbox.length && <span>No email has arrived for this address. Check the spelling. Only someone who has accepted an offer has an account.</span>}
+          <span className="row" style={{ gap: 6 }}><button type="button" className="btn small" onClick={openInbox}>{inbox ? "Check again" : "Open the pretend inbox"}</button>
+            {!!newest && <button type="button" className="btn small primary" onClick={() => setCode(newest)}>Use this code</button>}</span></div>}
         {error && <div className="refusal">{error}</div>}
+        {error?.includes("joining day") && hint && <p className="small muted" style={{ margin: 0 }}>Demo: to see that day, sign in under <b>Demo staff</b>, open <b>Demo</b> at the top and press <b>+30 days</b>. Then sign in here again.</p>}
         <button className="btn primary" type="submit" disabled={busy || !ready}><LogIn size={15} /> {label}</button>
       </form>
     </div>

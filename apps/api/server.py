@@ -844,7 +844,7 @@ def demo_inbox(email: str) -> JSONResponse:
     mails = [{"subject": r["data"].get("subject"), "body": r["data"].get("body"), "at": r["created_at"]}
              for r in K().mocks.records("mail", "message") if str(r["data"].get("to") or "").lower() == wanted
              and r["data"].get("subject") == SIGNIN_MAIL]
-    return JSONResponse({"note": "Pretend inbox for the demo. A real company sends this to the person's own email.", "mails": mails[-3:]})
+    return JSONResponse({"note": "Pretend inbox for the demo. A real company sends this to the person's own email.", "mails": sorted(mails, key=lambda m: m["at"])[-3:]})
 
 
 @app.get("/api/mocks/chaos")

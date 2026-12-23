@@ -321,3 +321,29 @@ def test_the_email_gives_the_expiry_in_indian_time():
 
     assert _plain_time("2026-12-23T08:55:35+00:00") == "2:25 pm on 23 December, Indian time"
     assert _plain_time("2026-12-23T19:05:00+00:00") == "12:35 am on 24 December, Indian time"
+
+
+def test_the_offer_page_gives_the_new_work_email_to_the_hire_only_after_they_accept(kernel):
+    from tests.conftest import settle
+    from tests.workflows.test_recruitment import open_job, to_offer_extended
+    from apps.api.routes import _recruitment_service as svc
+
+    a = to_offer_extended(kernel, open_job(kernel))
+    assert svc.status_view(kernel, a["application_id"], a["access_code"])["work_email"] is None
+    svc.candidate_act(kernel, a["application_id"], a["access_code"], "offer_response", {"response": "accept"})
+    settle(kernel)
+    assert svc.status_view(kernel, a["application_id"], a["access_code"])["work_email"].endswith("@tbo-synthetic.example")
+
+
+def test_the_pretend_inbox_shows_the_newest_code_and_a_forgotten_password_can_be_replaced(api):
+    client, server = api
+    k = server.K()
+    _hire(k)
+    inbox = lambda: re.search(r"code is ([0-9A-F]{8})", client.get("/api/demo/inbox", params={"email": EMAIL}).json()["mails"][-1]["body"]).group(1)  # noqa: E731
+    for password in ("the-first-password", "the-second-password"):
+        client.post("/api/auth/first-signin/code", json={"email": EMAIL})
+        assert client.post("/api/auth/first-signin/password", json={"email": EMAIL, "code": inbox(), "password": password}).status_code == 200
+        assert _sign_in(client, password).status_code == 200
+        client.post("/api/auth/logout")
+        k.clock.advance(120)
+    assert _sign_in(client, "the-first-password").status_code == 401
