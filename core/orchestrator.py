@@ -314,6 +314,10 @@ class Orchestrator:
     def _close(self, run_id: str, status: str) -> None:
         cost = self.k.store.one("SELECT COALESCE(SUM(cost_inr),0) AS c FROM step_runs WHERE run_id=?", (run_id,))["c"]
         self._set_run(run_id, status=status, closed_at=self.k.clock.now_iso(), cost_inr=cost)
+        if status in ("compensated", "cancelled"):   # nobody should be asked about work that was undone
+            with self.k.store.tx() as conn:
+                conn.execute("UPDATE human_queue SET status='resolved', decided_at=? WHERE run_id=? AND status='open'",
+                             (self.k.clock.now_iso(), run_id))
         run = self.run(run_id)
         self.k.audit.append(AuditEntry(actor="kernel", action=f"run.{status}.{run['workflow']}", kind="step", outcome="ok",
                                        run_id=run_id, inr=0, policy_versions=run["policy_versions"],

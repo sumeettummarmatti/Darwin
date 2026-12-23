@@ -18,7 +18,7 @@ import yaml
 from core import config
 from core.audit import AuditChain, AuditEntry
 from core.clock import Clock
-from core.db import Store
+from core.db import Store, loads
 from core.dpdp import Dpdp
 from core.executor import GovernedExecutor
 from core.killswitch import ConnectorBreaker, KillSwitch
@@ -71,8 +71,26 @@ class Kernel:
         return {u["id"]: u for u in yaml.safe_load(path.read_text())["users"]}
 
     def users(self) -> list[dict[str, Any]]:
-        """Everyone who may sign in: the seeded staff, plus hires whose own directory account is ready."""
-        return list(self._users.values()) + self.hire_accounts()
+        """Everyone who may sign in: the seeded staff, plus hires whose own directory account is ready.
+        Roles the HR head has granted are added, so a change counts from the person's next click."""
+        granted = self.granted_roles()
+        everyone = list(self._users.values()) + self.hire_accounts()
+        return [{**u, "roles": [*u["roles"], *(r for r in granted[u["id"]] if r not in u["roles"])]} if granted.get(u["id"]) else u
+                for u in everyone]
+
+    def granted_roles(self) -> dict[str, list[str]]:
+        """user id → roles granted and not taken back. Only a human decision writes these events
+        (`access.grant_role`, reserved to the HR head); a role the rbac pack no longer lists stops counting."""
+        allowed = self.registry.pack("rbac", self.clock.today()).tables.get("grantable_roles") or {}
+        held: dict[str, list[str]] = {}
+        for row in self.store.query("SELECT person_id, event, payload FROM lifecycle_events "
+                                    "WHERE event IN ('access.role_granted', 'access.role_removed') ORDER BY seq"):
+            role, roles = loads(row["payload"], {}).get("role"), held.setdefault(row["person_id"], [])
+            if role in roles:
+                roles.remove(role)
+            if row["event"] == "access.role_granted" and role in allowed:
+                roles.append(role)
+        return held
 
     def hire_accounts(self) -> list[dict[str, Any]]:
         """Hires the directory holds an active, password-set account for, once the joiners pack says sign-in
@@ -104,7 +122,7 @@ class Kernel:
         return out
 
     def principal(self, user_id: str) -> Principal:
-        user = self._users.get(user_id) or next((u for u in self.hire_accounts() if u["id"] == user_id), None)
+        user = next((u for u in self.users() if u["id"] == user_id), None)
         if user is None:
             raise KeyError(f"unknown user {user_id}")
         from core import org   # staff accounts are linked from the people record, not from users.yaml
