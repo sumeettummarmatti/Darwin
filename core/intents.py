@@ -150,8 +150,10 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send
 
     if intent == "exit.resign":
         hrbp = kernel.principal(subject["attrs"].get("hrbp_id", "USR-101"))
+        facts = _RECORD_READERS.get("exit.facts")       # what other modules know that the exit needs, such as an open loan
         run_id = kernel.orchestrator.start("exit", subject_id=person_id, principal=hrbp, channel=channel,
-                                           inputs={"person_id": person_id, "letter_text": text, "requested_last_day": None})
+                                           inputs={"person_id": person_id, "letter_text": text, "requested_last_day": None,
+                                                   **(facts(kernel, profile, text) if facts else {})})
         return {**base, "run_id": run_id,
                 "reply": "Your resignation has been received. I have prepared the notice-period and settlement details for your manager "
                          "and HR. Nothing is final until they accept it — you will hear back here."}
