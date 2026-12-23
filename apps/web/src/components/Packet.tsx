@@ -154,7 +154,7 @@ export function Packet({ item, onDecided }: { item: any; onDecided?: (result: an
       {p.matter_text && <div className="refusal"><b>In their own words</b><br />{p.matter_text}</div>}
       {p.platform_did_not && (
         <div className="notice small">
-          HR Autopilot only passed this on. It did <b>not</b> {p.platform_did_not.join(", ")}.
+          HiRa only passed this on. It did <b>not</b> {p.platform_did_not.join(", ")}.
         </div>
       )}
 

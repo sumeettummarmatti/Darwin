@@ -1,3 +1,4 @@
+import { Logo } from "../components/Logo";
 import { FormEvent, useEffect, useState } from "react";
 import { LogIn } from "lucide-react";
 import { api } from "../api";
@@ -27,7 +28,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
     if (sessionStorage.getItem("first-day-email")) { setMode("first-day"); sessionStorage.removeItem("first-day-email"); }
     api.get("/api/auth/accounts")
       .then((r) => { setAccounts(r.accounts); setHint(r.password_hint); setRealMail(!!r.real_mail); setUserId(r.accounts[0]?.id || ""); })
-      .catch(() => setError("HR Autopilot is starting. Refresh in a moment."));
+      .catch(() => setError("HiRa is starting. Refresh in a moment."));
   }, []);
 
   function switchTo(next: Mode) {
@@ -61,7 +62,9 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 16 }}>
       <form className="panel panel-pad stack" style={{ width: "100%", maxWidth: 420 }} onSubmit={submit}>
         <div>
-          <h2>Sign in to HR Autopilot</h2>
+          <Logo ink="var(--ink)" height={64} />
+          <p style={{ margin: "6px 0 14px" }}>HiRa does the paperwork. People make the decisions.</p>
+          <h2>Sign in to HiRa</h2>
           <p className="small muted" style={{ margin: 0 }}>Every person here is fictional.</p>
         </div>
         <div className="row" role="tablist" style={{ gap: 6, flexWrap: "wrap" }}>

@@ -5,7 +5,7 @@ import { useApp } from "../context";
 import { Card, ChatCard, PolicyList } from "./ChatCards";
 import { ActivityPanel, CalendarPanel, ChannelsPanel, TeamsSearch } from "./TeamsPanels";
 
-// One conversation with the HR Autopilot assistant. The Chat page shows it plain; the Teams page puts it inside a
+// One conversation with the HiRa assistant. The Chat page shows it plain; the Teams page puts it inside a
 // Microsoft Teams window, the way it looks once the app is pinned there.
 
 /** A button under a reply: it says something for the person, sends their own words to a named team, or opens a page. */
@@ -118,7 +118,7 @@ export function ChatWindow({ name, ask, examples = [], waiting, picker, teams = 
   const tabs: [Tab, string][] = [["chat", "Chat"], ["policies", "HR policies"], ...(waiting ? [["waiting", "Waiting for you"] as [Tab, string]] : []), ["about", "About"]];
 
   return (
-    <section className={`convo ${teams ? "in-teams" : ""}`} aria-label={teams ? "HR Autopilot in Microsoft Teams" : "Chat with HR Autopilot"}>
+    <section className={`convo ${teams ? "in-teams" : ""}`} aria-label={teams ? "HiRa in Microsoft Teams" : "Chat with HiRa"}>
       {teams && <div className="teams-bar"><LayoutGrid size={18} aria-hidden /><b>Microsoft Teams</b>
         <TeamsSearch pages={side?.pages || []} /><span className="teams-me" title={name}>{initials(name)}<i /></span></div>}
       {teams && <nav className="teams-rail" aria-label="Microsoft Teams">
@@ -128,35 +128,35 @@ export function ChatWindow({ name, ask, examples = [], waiting, picker, teams = 
         <button className="last" onClick={() => setTab("about")}><CircleHelp size={20} aria-hidden /><span>Help</span></button>
       </nav>}
       <div className="convo-main">
-        <header className="convo-head"><span className="convo-logo" aria-hidden><Bot size={20} /></span><h2>HR Autopilot</h2>
+        <header className="convo-head"><span className="convo-logo" aria-hidden><Bot size={20} /></span><h2>HiRa</h2>
           <div className="convo-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}{id === "waiting" && !!waiting?.count && <em>{waiting.count}</em>}</button>)}</div>
           {picker}
         </header>
 
         {tab === "chat" && <div className="convo-log" role="log" aria-live="polite"><div ref={lines}>
-          <Message who="HR Autopilot" bot at={opened}>
+          <Message who="HiRa" bot at={opened}>
             <p>Hello {first}. Ask me anything about HR in your own words, or start with one of these.</p>
             <div className="chat-card start"><h3>What would you like to do?</h3><div className="card-actions">{SUGGESTIONS.map((s) => <button key={s.label} onClick={() => open(s)}>{s.label}</button>)}</div>
               {examples.length > 0 && <><div className="card-label">Or try saying</div><div className="card-says">{examples.map((s) => <button key={s} disabled={busy} onClick={() => send(s)}>{s}</button>)}</div></>}</div>
           </Message>
           {log.map((m, i) => (
-            <Message key={i} who={m.from === "bot" ? "HR Autopilot" : name} bot={m.from === "bot"} at={m.at}>
+            <Message key={i} who={m.from === "bot" ? "HiRa" : name} bot={m.from === "bot"} at={m.at}>
               {m.text && <p>{m.text}</p>}
               {m.card?.kind === "menu" ? <div className="chat-card"><div className="card-actions">{SUGGESTIONS.map((s) => <button key={s.label} onClick={() => open(s)}>{s.label}</button>)}</div></div>
                 : m.card && <ChatCard card={m.card} onDone={(said) => add({ from: "bot", text: said })} />}
               {!!m.choices?.length && <div className="chat-card"><div className="card-actions">{m.choices.map((c) => <button key={c.label} disabled={!c.route && (busy || i !== log.length - 1)} onClick={() => choose(c, m.about || "")}>{c.label}</button>)}</div></div>}
               {m.extra}
             </Message>))}
-          {busy && <Message who="HR Autopilot" bot at={clock()}><p className="typing" aria-label="Working on it"><i /><i /><i /></p></Message>}
+          {busy && <Message who="HiRa" bot at={clock()}><p className="typing" aria-label="Working on it"><i /><i /><i /></p></Message>}
         </div></div>}
         {tab === "activity" && <div className="convo-page"><ActivityPanel feed={side?.feed} /></div>}
         {tab === "teams" && <div className="convo-page"><ChannelsPanel /></div>}
         {tab === "calendar" && <div className="convo-page"><CalendarPanel /></div>}
         {tab === "policies" && <div className="convo-page"><h3>HR policies</h3><p>Read them here, and sign the ones that need your name.</p>{policies ? policies.policies.length ? <div className="chat-card wide"><PolicyList data={policies} /></div> : <p className="muted">There are no policies for you yet.</p> : <p className="muted">One moment…</p>}</div>}
         {tab === "waiting" && <div className="convo-page">{waiting?.body}</div>}
-        {tab === "about" && <div className="convo-page about"><h3>About HR Autopilot</h3>
+        {tab === "about" && <div className="convo-page about"><h3>About HiRa</h3>
           <p>An assistant for everyday HR: leave, attendance, thanks, tickets, people and policies. It answers from your own record and the company's written rules, and says which rule it used.</p>
-          <ul><li>It never approves, rejects or rates anybody. Those open in HR Autopilot, where the person deciding sees everything and gets a receipt.</li>
+          <ul><li>It never approves, rejects or rates anybody. Those open in HiRa, where the person deciding sees everything and gets a receipt.</li>
             <li>A complaint goes straight to the right person. It is not read, summarised or judged on the way.</li>
             <li>Names and numbers are hidden before any AI model sees a question.</li>{note && <li>{note}</li>}</ul>{side && <><p>Your messages here are kept so you can come back to them. Anything that could be private is not kept.</p><div className="card-actions"><button onClick={() => { side.clear(); setLog([]); setTab("chat"); }}>Clear my conversation</button></div></>}</div>}
 

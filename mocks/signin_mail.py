@@ -22,10 +22,10 @@ def ready() -> bool:
 
 def deliver(for_address: str, subject: str, body: str) -> None:
     message = EmailMessage()
-    message["From"] = f"HR Autopilot <{os.environ['SETU_SIGNIN_SMTP_USER']}>"
+    message["From"] = f"HiRa <{os.environ['SETU_SIGNIN_SMTP_USER']}>"
     message["To"] = os.environ["SETU_SIGNIN_MAIL_TO"]
     message["Subject"] = f"{subject} ({for_address})"
-    message.set_content(f"{body}\n\nThis was sent for {for_address}, an invented person in the HR Autopilot demo.")
+    message.set_content(f"{body}\n\nThis was sent for {for_address}, an invented person in the HiRa demo.")
     with smtplib.SMTP(os.environ["SETU_SIGNIN_SMTP_HOST"], int(os.environ.get("SETU_SIGNIN_SMTP_PORT", "587")), timeout=20) as smtp:
         smtp.starttls()
         smtp.login(os.environ["SETU_SIGNIN_SMTP_USER"], os.environ["SETU_SIGNIN_SMTP_PASSWORD"])

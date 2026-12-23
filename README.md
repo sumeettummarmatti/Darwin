@@ -1,4 +1,4 @@
-# HR Autopilot
+# HiRa
 
 **An HR platform where the agents do the chasing, the kernel enforces the law, and you can prove what every workflow cost and who decided what.**
 
@@ -35,7 +35,7 @@ Open **Start here** in the console and press the buttons in order — it plays o
 
 The full list (legal, DPO, ethics officer, admin, a new joiner) is in [docs/TRY_IT.md](docs/TRY_IT.md).
 
-**Use real models (optional, one step):** paste a Groq key into **Safety controls → Real AI** on the website (it is checked with Groq first, kept only in the git-ignored `.env`, and never shown again), or put it in `.env` yourself (`cp .env.example .env`). If the key later expires or is revoked, the site asks for a new one and keeps running on the simulator meanwhile. HR Autopilot then runs every model step — including Devil's Advocate's reviewer — on Groq (`openai/gpt-oss-20b`, escalating to `openai/gpt-oss-120b` on a measured trigger; both Apache-2.0). Only tokenised synthetic payloads leave the machine; the Privacy page shows each one. Tests and `make bench` stay on the offline simulator unless you pass `python -m bench.run --profile groq`. The scripted behaviours listed in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) belong to the simulator; with Groq the model behaves as it will.
+**Use real models (optional, one step):** paste a Groq key into **Safety controls → Real AI** on the website (it is checked with Groq first, kept only in the git-ignored `.env`, and never shown again), or put it in `.env` yourself (`cp .env.example .env`). If the key later expires or is revoked, the site asks for a new one and keeps running on the simulator meanwhile. HiRa then runs every model step — including Devil's Advocate's reviewer — on Groq (`openai/gpt-oss-20b`, escalating to `openai/gpt-oss-120b` on a measured trigger; both Apache-2.0). Only tokenised synthetic payloads leave the machine; the Privacy page shows each one. Tests and `make bench` stay on the offline simulator unless you pass `python -m bench.run --profile groq`. The scripted behaviours listed in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) belong to the simulator; with Groq the model behaves as it will.
 
 | Command | What it does |
 |---|---|
@@ -269,4 +269,4 @@ Design: [DESIGN.md](DESIGN.md) · plan: [PLAN.md](PLAN.md) · working rules: [CL
 
 ## Licence
 
-HR Autopilot's code is released under Apache-2.0.
+HiRa's code is released under Apache-2.0.

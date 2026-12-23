@@ -81,7 +81,7 @@ class Holder:
 holder = Holder()
 # Every /api/* route sits behind sign-in (apps/api/auth.py): no session → 401, a user_id that is not
 # the signed-in person → 403, a route the rbac pack keeps from this role → 403 with the rule and pack.
-app = FastAPI(title="HR Autopilot", version="0.3.0", description="Agent-first HR platform with a governance kernel.",
+app = FastAPI(title="HiRa", version="0.3.0", description="Agent-first HR platform with a governance kernel.",
               dependencies=[Depends(auth.guard)])
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -894,7 +894,7 @@ LOADED_MODULES = include_module_routers(app)
 @app.get("/{path:path}", include_in_schema=False)
 def spa(path: str) -> Any:
     if not WEB_DIST.exists():
-        return JSONResponse({"message": "HR Autopilot API is running. Build the console with `make web` (apps/web)."})
+        return JSONResponse({"message": "HiRa API is running. Build the console with `make web` (apps/web)."})
     target = (WEB_DIST / path).resolve()
     if path and target.is_file() and WEB_DIST.resolve() in target.parents:
         return FileResponse(target)

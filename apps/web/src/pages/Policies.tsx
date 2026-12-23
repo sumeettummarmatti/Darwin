@@ -114,7 +114,7 @@ function PackDetail({ pack, versions }: { pack: any; versions: any[] }) {
           </section>
           <section className="panel panel-pad">
             <h2>The rule file</h2>
-            <p className="sub">This is what HR Autopilot follows. No rule is hidden in code or in the AI's instructions.</p>
+            <p className="sub">This is what HiRa follows. No rule is hidden in code or in the AI's instructions.</p>
             <More label="Show the file">
               <pre className="code" style={{ margin: 0, borderRadius: 10, maxHeight: 560 }}>{src?.yaml || "…"}</pre>
             </More>

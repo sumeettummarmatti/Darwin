@@ -450,7 +450,7 @@ to store. (2) Quotes are name-free but can still be recognisable by content. (3)
 
 | File | What it is |
 |---|---|
-| `apps/api/routes/teams.py`, `_teams_service.py` | `POST /api/teams/messages`: a Bot Framework `message` activity in, a reply activity out (text, plus an Adaptive Card with an "Open in HR Autopilot" link when the answer cites a source). Teams user → demo user from `data/seed/teams_users.yaml`; text goes to `core/intents.handle` with `channel="teams"`. Checks `SETU_TEAMS_SECRET` (503 unset, 401 wrong). Redelivered activities return the stored reply. `GET /api/teams/cards/{user_id}`: cards for open items addressed to a person (self, or HR per TM-005). `POST /api/teams/preview`: chat as the signed-in person through the same handler. |
+| `apps/api/routes/teams.py`, `_teams_service.py` | `POST /api/teams/messages`: a Bot Framework `message` activity in, a reply activity out (text, plus an Adaptive Card with an "Open in HiRa" link when the answer cites a source). Teams user → demo user from `data/seed/teams_users.yaml`; text goes to `core/intents.handle` with `channel="teams"`. Checks `SETU_TEAMS_SECRET` (503 unset, 401 wrong). Redelivered activities return the stored reply. `GET /api/teams/cards/{user_id}`: cards for open items addressed to a person (self, or HR per TM-005). `POST /api/teams/preview`: chat as the signed-in person through the same handler. |
 | `policies/teams.v1.yaml` | `channel_may_decide.teams: false`, the decision words, which page an item opens on, who may preview others' cards. 13 pack tests. |
 | `data/seed/teams_users.yaml` | Synthetic Teams object IDs → demo users. |
 | `teams/manifest.json` | Teams app manifest template with placeholders. |

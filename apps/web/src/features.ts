@@ -3,7 +3,7 @@
 export type Feature = { about: string; words: string };
 
 export const FEATURES: Record<string, Feature> = {
-  story: { about: "A short tour of what HR Autopilot does", words: "help guide tour begin demo" },
+  story: { about: "A short tour of what HiRa does", words: "help guide tour begin demo" },
   overview: { about: "What ran, what was blocked and what it cost", words: "numbers cost savings metrics" },
   inbox: { about: "Decisions waiting for you", words: "approve reject pending requests tasks sign off" },
   attendance: { about: "Check in, see your month and fix a missed day", words: "attendance clock punch shift overtime late holiday team hours" },

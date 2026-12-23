@@ -1,6 +1,6 @@
 # Round 2 builder brief (read fully before writing code)
 
-You are building one module of HR Autopilot, an AI-native HRMS for the TBO VoyageHack 4.0 finale.
+You are building one module of HiRa, an AI-native HRMS for the TBO VoyageHack 4.0 finale.
 
 **Judging weights:** governance 20%, extensibility 20%, automation 20%, cost 15%, engineering 15%, experience 10%.
 

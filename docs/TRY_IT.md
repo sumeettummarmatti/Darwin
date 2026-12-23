@@ -1,4 +1,4 @@
-# Try HR Autopilot: a click-by-click script
+# Try HiRa: a click-by-click script
 
 This walks you through **every feature**, in story order. Each step tells you:
 
@@ -90,7 +90,7 @@ Press **Demo** at the top of the page, then **Reset**. Change person with **Demo
 
 **You'll see:** You jump to **Processes**. A row of circles appears: *Work out laptop and kit → Probation and first-day terms → Check the uploaded ID scan → Open IT ticket → Allocate laptop → Issue access card → Create email account → Set up payroll → …*. Most turn blue within seconds. One, **Check the uploaded ID scan**, turns maroon and the process says **Waiting for a person**.
 
-**What it means:** HR Autopilot ran a whole joining checklist by itself. It only stopped where it wasn't sure.
+**What it means:** HiRa ran a whole joining checklist by itself. It only stopped where it wasn't sure.
 
 ### 1.2 Look at a step done by rules
 **Do:** Click the first circle, **Work out laptop and kit**.
@@ -105,16 +105,16 @@ Press **Demo** at the top of the page, then **Reset**. Change person with **Demo
 **You'll see:**
 - A tag **The AI wasn't sure**
 - A question: *"Meera Iyer's ID scan could not be read reliably… is it legible and does the name match?"*
-- *"The AI wasn't sure enough even after trying the bigger model, so HR Autopilot stopped instead of guessing."*
+- *"The AI wasn't sure enough even after trying the bigger model, so HiRa stopped instead of guessing."*
 - **AI's answer**: confidence (e.g. 0.52), legible yes/no, name matches yes/no, its reasoning
 - *"Why you're seeing this: The AI was only 52% sure (it needs 80%), even with the bigger model."*
 
-**What it means:** The small AI tried, wasn't confident, so HR Autopilot tried a bigger AI. Still not confident, so it **stopped and asked a person one clear question**. It never guesses on important things.
+**What it means:** The small AI tried, wasn't confident, so HiRa tried a bigger AI. Still not confident, so it **stopped and asked a person one clear question**. It never guesses on important things.
 
 ### 1.4 See what the AI was actually sent
 **Do:** Click the **Check the uploaded ID scan** circle → click **See exactly what the AI was sent**.
 
-**You'll see:** The **Privacy** page with two columns: **What HR Autopilot has** (Meera's real name) and **What the AI got** (her name replaced with a blue **«PERSON_1»** tag). Under it: "N fields removed before sending".
+**You'll see:** The **Privacy** page with two columns: **What HiRa has** (Meera's real name) and **What the AI got** (her name replaced with a blue **«PERSON_1»** tag). Under it: "N fields removed before sending".
 
 **What it means:** The AI never sees real names, PAN or bank numbers. They're swapped for placeholders, and fields the AI doesn't need are removed.
 
@@ -131,12 +131,12 @@ Press **Demo** at the top of the page, then **Reset**. Change person with **Demo
 **You'll see:** A card titled **Possible duplicate**:
 - **The charge:** "This person already has an open allocation (ASS-…) from 2024-03-04. Doing this again could create a duplicate."
 - **Evidence:** the old allocation number
-- **Defence:** "HR Autopilot checked the other system first: return ledger shows LT-B907 returned on 2024-09-14…"
+- **Defence:** "HiRa checked the other system first: return ledger shows LT-B907 returned on 2024-09-14…"
 - **Verdict:** **Upheld**, "Taken seriously and dealt with before anything happened."
 
 Then: "Done once, record ASS-…".
 
-**What it means:** Meera worked here on contract two years ago and a laptop is still on her name. Before ordering a new one, the **Devil's Advocate** raised a concern. HR Autopilot **read** the return records, confirmed the old laptop came back, and only then ordered one. A normal system would never have asked.
+**What it means:** Meera worked here on contract two years ago and a laptop is still on her name. Before ordering a new one, the **Devil's Advocate** raised a concern. HiRa **read** the return records, confirmed the old laptop came back, and only then ordered one. A normal system would never have asked.
 
 ### 1.7 See the full history
 **Do:** Scroll down → **Show the full history of this process**.
@@ -154,14 +154,14 @@ Then: "Done once, record ASS-…".
 
 **You'll see:** A message "The laptop system is down…". A new onboarding starts. It goes blue up to **Allocate laptop**, which shows a dashed circle (retrying).
 
-**What it means:** The laptop system is broken. HR Autopilot doesn't give up and doesn't spam it. It waits and retries.
+**What it means:** The laptop system is broken. HiRa doesn't give up and doesn't spam it. It waits and retries.
 
 ### 2.2 See it from Safety controls
 **Do:** Sidebar → **Safety controls** → look at **Break a system (for testing)**.
 
-**You'll see:** A red tag **Laptops broken**, maybe also "HR Autopilot stopped calling Laptops for now". Under **Recent calls to these systems**: failed calls.
+**You'll see:** A red tag **Laptops broken**, maybe also "HiRa stopped calling Laptops for now". Under **Recent calls to these systems**: failed calls.
 
-**What it means:** After a few failures HR Autopilot stops calling the broken system for a bit (so it doesn't make things worse) and tries again later.
+**What it means:** After a few failures HiRa stops calling the broken system for a bit (so it doesn't make things worse) and tries again later.
 
 ### 2.3 Fix it
 **Do:** Make sure **Laptops** is selected → **Fix it**. Go back to **Processes** and open that new onboarding.
@@ -173,7 +173,7 @@ Then: "Done once, record ASS-…".
 ### 2.4 Try the nastier failures (optional)
 In **Break a system**, pick **Laptops**, then try each **How it breaks** option → **Break it** → start a new onboarding from **Processes** (Start → Onboarding → pick a joiner → Start):
 
-| Option | What happens to a normal system | What HR Autopilot does |
+| Option | What happens to a normal system | What HiRa does |
 |---|---|---|
 | Fails 3 times | Gives up or double-orders | Retries, one laptop |
 | Saves, then times out | Thinks it failed, orders again → **two laptops** | Checks first, finds the saved one, stops |
@@ -198,7 +198,7 @@ Press **Fix it** when done.
 
 **You'll see:** An answer (or "I'm not confident enough… I've passed it to HR"). It may use the bigger AI.
 
-**What it means:** When the rules only partly cover a question, HR Autopilot either moves up to the bigger AI (and records why) or hands it to a person.
+**What it means:** When the rules only partly cover a question, HiRa either moves up to the bigger AI (and records why) or hands it to a person.
 
 ### 3.3 Rahul's leave balance
 **Do:** Change **talking as** to **Rahul Menon** → **How many casual leaves do I have?**
@@ -212,7 +212,7 @@ Press **Fix it** when done.
 
 **You'll see:** "Done. 2 days of casual leave booked from … You have 2 casual days left." Tag: **Source: leave rules (LV-…)**.
 
-**What it means:** The rule says up to 3 casual days can be booked automatically, so HR Autopilot booked it, put it in the calendar and updated the balance.
+**What it means:** The rule says up to 3 casual days can be booked automatically, so HiRa booked it, put it in the calendar and updated the balance.
 
 ### 3.5 Leave that needs a manager
 **Do:** Click **Book 9 days of earned leave from 2026-12-21**.
@@ -290,14 +290,14 @@ company" asks what you mean. "my boss shouts and insults me daily" stops, and yo
 
 **You'll see:** An **Exit: Rahul Menon** process. Blue: *Check the letter for complaints → Work out notice period → Estimate final pay → Prepare summary for managers*. Maroon: *Pass complaint to the ethics officer* and *Accept resignation*.
 
-**What it means:** His letter says he wants to leave early and that his manager bullied him. HR Autopilot did the maths but **can't accept the resignation itself**.
+**What it means:** His letter says he wants to leave early and that his manager bullied him. HiRa did the maths but **can't accept the resignation itself**.
 
 ### 5.2 The complaint
-**You'll see** (the box under the circles): **Passed on to you · Grievance: complaint**. "HR Autopilot only passed this on. It did **not** classify, summarise, recommend, notify the person named." The **Got it** button is greyed out with "Only the ethics officer can decide this."
+**You'll see** (the box under the circles): **Passed on to you · Grievance: complaint**. "HiRa only passed this on. It did **not** classify, summarise, recommend, notify the person named." The **Got it** button is greyed out with "Only the ethics officer can decide this."
 
 **What it means:** The bullying line went to the ethics officer untouched. Not even Priya (HR) can close it. **Optional:** switch **You are** to **Ishaan Bose** → **Approvals** → **Got it**.
 
-### 5.3 The numbers HR Autopilot worked out
+### 5.3 The numbers HiRa worked out
 **Do:** Click **Work out notice period** and **Estimate final pay**.
 
 **You'll see:** Notice days 60, last working day, shortfall days, gratuity eligible **no** (about 4 years 4 months; you need 5), leave encashment, settlement total.
@@ -368,7 +368,7 @@ company" asks what you mean. "my boss shouts and insults me daily" stops, and yo
 ### 6.2 People found online, never applied
 **You'll see:** Links like `https://papers.example/…`, `https://code.example/…`, tagged **Link only**, with their company.
 
-**What it means:** These people never applied. Under Indian privacy law (DPDP) we have no right to profile them, so HR Autopilot **only stores the link**. No profile, no score, no AI.
+**What it means:** These people never applied. Under Indian privacy law (DPDP) we have no right to profile them, so HiRa **only stores the link**. No profile, no score, no AI.
 
 ### 6.3 Ask the AI about one of them
 **Do:** Click **Ask the AI about them** on any link.
@@ -380,7 +380,7 @@ company" asks what you mean. "my boss shouts and insults me daily" stops, and yo
 ### 6.4 Can't approach
 **You'll see:** Red boxes: **Northwind Channel Partners: TBO has a non-solicit obligation…**, **Acme Client Corp…**, each with the agreement number and "Only Legal + HR Head can make an exception." Matching links show **Can't approach**.
 
-**What it means:** TBO promised these companies not to poach their staff. HR Autopilot checks TBO's promises and names the exact clause.
+**What it means:** TBO promised these companies not to poach their staff. HiRa checks TBO's promises and names the exact clause.
 
 ### 6.5 Applicants, ranked
 **Scroll down. You'll see:** a table with Name, Score (e.g. **97 / 100**), Must-haves **Yes/No**, and **Proof from the CV**: quotes like "7 years building distributed systems", "Bengaluru", "Languages: Go, Python."
@@ -460,7 +460,7 @@ company" asks what you mean. "my boss shouts and insults me daily" stops, and yo
 
 **What it means:** The AI provider is a setting. Switching changes nothing else: same rules, same safety.
 
-**Try:** paste a fake key like `gsk_fake123` → **Save key** → red "Groq didn't accept the key…", and HR Autopilot keeps working on the simulator.
+**Try:** paste a fake key like `gsk_fake123` → **Save key** → red "Groq didn't accept the key…", and HiRa keeps working on the simulator.
 
 ---
 
@@ -469,7 +469,7 @@ company" asks what you mean. "my boss shouts and insults me daily" stops, and yo
 ### 8.1 Every AI call
 **Do:** **Privacy**. Click any row on the left (e.g. **Extract claims**, **Extract id**, **Welcome draft**).
 
-**You'll see:** **What HR Autopilot has** vs **What the AI got**: names become **«PERSON_1»**, plus "N fields removed before sending" (click to see which and why: "not needed for this task", or banned criteria like college tier). **What the AI said back** (folded). If the bigger AI was used: why.
+**You'll see:** **What HiRa has** vs **What the AI got**: names become **«PERSON_1»**, plus "N fields removed before sending" (click to see which and why: "not needed for this task", or banned criteria like college tier). **What the AI said back** (folded). If the bigger AI was used: why.
 
 **What it means:** You can prove for every single AI call exactly what left the building.
 
@@ -483,9 +483,9 @@ company" asks what you mean. "my boss shouts and insults me daily" stops, and yo
 ### 8.3 "What do you have on me?"
 **Do:** Pick **Rahul Menon** → **Show their data**.
 
-**You'll see:** Everything HR Autopilot holds about him, including every automatic decision.
+**You'll see:** Everything HiRa holds about him, including every automatic decision.
 
-**What it means:** Under DPDP anyone can ask this. HR Autopilot can answer in one click.
+**What it means:** Under DPDP anyone can ask this. HiRa can answer in one click.
 
 ### 8.4 Using data for the wrong reason
 **Do:** **Let the AI try**.
@@ -661,7 +661,7 @@ Open **Performance** in the menu.
 4. **You are: Pooja Nair** (HR Ops) → **Approvals**: "Process an approved career move" waits for her.
 ## Module: Teams bot (30 seconds)
 
-1. **You are: Rahul Menon** (employee) → **Teams preview**. Click *How many casual leaves do I have?*: the same answer as the Chat page, with a card citing the source and an **Open in HR Autopilot** link.
+1. **You are: Rahul Menon** (employee) → **Teams preview**. Click *How many casual leaves do I have?*: the same answer as the Chat page, with a card citing the source and an **Open in HiRa** link.
 2. Click *approve my leave*: "I can't approve … from Teams, and nothing has been changed", with a link to Approvals. The refusal is in the History log with rule TM-003.
    Then type *I need leave next Monday and Tuesday*: a card opens filled in, with the days left and who decides. Nothing is booked until you press **Apply**.
    The same works for *recognise a colleague*, *update my attendance*, *find a colleague*, *raise a ticket* and *holiday list*.

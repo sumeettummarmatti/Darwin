@@ -5,7 +5,7 @@ import { useApp } from "../context";
 import { ChatWindow } from "../components/ChatWindow";
 import { More } from "../components/Pretty";
 
-// HR Autopilot inside Microsoft Teams, without Teams. Typed messages take the same path as a real Teams message
+// HiRa inside Microsoft Teams, without Teams. Typed messages take the same path as a real Teams message
 // (POST /api/teams/preview, then the bot's activity handler), as the signed-in person.
 
 const EXAMPLES = ["I need leave next Monday and Tuesday", "Who is my manager?", "approve my leave", "Show my payslip"];
@@ -60,7 +60,7 @@ export default function TeamsPreview({ pages = [] }: { arg?: string | null; page
         waiting={{ count, body: <>
           <div className="row"><h3>Cards waiting in Teams</h3><span className="spacer" />
             {linked?.may_preview_others && <select value={whose} onChange={(e) => setWhose(e.target.value)} aria-label="Whose cards"><option value={user.id}>Mine</option>{people.filter((p) => p.id !== user.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</div>
-          <p>One card for each item waiting for this person. Nothing is approved in Teams: a card opens HR Autopilot, where the decision gets a receipt.</p>
+          <p>One card for each item waiting for this person. Nothing is approved in Teams: a card opens HiRa, where the decision gets a receipt.</p>
           {cardsError && <div className="refusal">{cardsError}</div>}
           {cards && !cards.linked && <p className="muted">{cards.user.name} isn't linked to Teams, so no cards would be sent.</p>}
           {cards?.linked && !count && <p className="muted">Nothing is waiting for {cards.user.name}.</p>}

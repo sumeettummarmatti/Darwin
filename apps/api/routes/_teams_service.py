@@ -8,13 +8,13 @@ there is something to cite or open) out. The kernel cannot tell Teams from the w
 What this adapter deliberately does not do:
 
 * take decisions. No approve, reject, accept or sign-off from a chat message or a card button
-  (rule TM-003 in the `teams` pack). Cards only carry an "Open in HR Autopilot" link, where the
+  (rule TM-003 in the `teams` pack). Cards only carry an "Open in HiRa" link, where the
   full context and the receipt flow live;
 * talk to the outside world. The reply goes back in the HTTP response body. Posting to Teams'
   `serviceUrl` (proactive messages) would be network egress, which only `core/` may do; it would be
   a connector, and is listed as not built in docs/TEAMS.md;
 * put the context packet into a card. A card carries the item's title and its one question; the
-  computed values and clauses stay in HR Autopilot.
+  computed values and clauses stay in HiRa.
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def pack(k: Any) -> Any:
 
 
 def base_url() -> str:
-    """Where the web app is served, for the "Open in HR Autopilot" links."""
+    """Where the web app is served, for the "Open in HiRa" links."""
     return (os.environ.get("SETU_PUBLIC_URL") or "http://localhost:8000").rstrip("/")
 
 
@@ -113,7 +113,7 @@ def _ensure(k: Any) -> None:
 
 
 def _strip_mentions(text: str) -> str:
-    """In a channel, Teams prefixes the bot's name as `<at>HR Autopilot</at>`. It is not part of the question."""
+    """In a channel, Teams prefixes the bot's name as `<at>HiRa</at>`. It is not part of the question."""
     return re.sub(r"<at>.*?</at>", "", text or "").strip()
 
 
@@ -149,9 +149,9 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
     user = linked_user(k, sender)
     if user is None:
         k.audit.append(AuditEntry(actor="teams:unlinked", action="teams.activity", kind="step", outcome="refused",
-                                  inputs={"channel": CHANNEL}, detail={"reason": "Teams user is not linked to an HR Autopilot account"}))
-        return {"text": "Hello! Your Teams account isn't linked to HR Autopilot yet, so I can't look anything up for you. "
-                        "Please ask HR Operations to link it, or use HR Autopilot in your browser."}
+                                  inputs={"channel": CHANNEL}, detail={"reason": "Teams user is not linked to a HiRa account"}))
+        return {"text": "Hello! Your Teams account isn't linked to HiRa yet, so I can't look anything up for you. "
+                        "Please ask HR Operations to link it, or use HiRa in your browser."}
 
     text = _strip_mentions(activity.get("text") or "")
     actor = f"human:{user['id']}"
@@ -168,12 +168,12 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
         waiting = len(items_for(k, user))
         waiting_text = (f" You have {waiting} item{'s' if waiting != 1 else ''} waiting for you there." if waiting else "")
         text_out = ("I can't approve, reject, accept or sign off anything from Teams, and nothing has been changed. "
-                    "Decisions are recorded in HR Autopilot, where you see the full details and get a receipt."
+                    "Decisions are recorded in HiRa, where you see the full details and get a receipt."
                     f"{waiting_text} If you meant to ask for leave, say something like \"book 2 days of casual leave from Monday\".")
         citation = {"clause": f"Teams channel rules ({', '.join(decision.rule_ids)})", "pack": decision.pack_ref}
-        card = adaptive_card(title="Decisions happen in HR Autopilot", text=text_out, facts=[_fact(citation)],
+        card = adaptive_card(title="Decisions happen in HiRa", text=text_out, facts=[_fact(citation)],
                              url=f"{base_url()}/#/inbox",
-                             note="Approving from Teams is not allowed. Open HR Autopilot to decide with a receipt.")
+                             note="Approving from Teams is not allowed. Open HiRa to decide with a receipt.")
         return {"text": text_out, "card": card}
 
     try:
@@ -182,7 +182,7 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:   # an adapter never leaves the chat without an answer
         k.audit.append(AuditEntry(actor=actor, action="teams.activity", kind="step", outcome="failed",
                                   inputs={"channel": CHANNEL}, detail={"error": type(exc).__name__}))
-        return {"text": "Sorry, something went wrong on our side and nothing was changed. Please try again, or use HR Autopilot in your browser."}
+        return {"text": "Sorry, something went wrong on our side and nothing was changed. Please try again, or use HiRa in your browser."}
 
     reply = result.get("reply") or ""
     citations = result.get("citations") or []
@@ -194,7 +194,7 @@ def _answer(k: Any, activity: dict[str, Any]) -> dict[str, Any]:
         url = f"{base_url()}/#/runs/{result['run_id']}"
     else:
         url = f"{base_url()}/#/chat"
-    card = adaptive_card(title="HR Autopilot", text=reply, facts=[_fact(c) for c in citations], url=url)
+    card = adaptive_card(title="HiRa", text=reply, facts=[_fact(c) for c in citations], url=url)
     return {"text": reply, "card": card}
 
 
@@ -215,7 +215,7 @@ def _reply_activity(incoming: dict[str, Any], text: str, card: dict[str, Any] | 
         "channelId": incoming.get("channelId", "msteams"),
         "serviceUrl": incoming.get("serviceUrl"),
         "conversation": incoming.get("conversation"),
-        "from": incoming.get("recipient") or {"id": "hr-autopilot", "name": "HR Autopilot"},
+        "from": incoming.get("recipient") or {"id": "hr-autopilot", "name": "HiRa"},
         "recipient": incoming.get("from"),
         "replyToId": incoming.get("id"),
         "textFormat": "plain",
@@ -246,7 +246,7 @@ def adaptive_card(*, title: str, text: str, url: str, facts: list[dict[str, str]
         "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
         "version": "1.4",
         "body": body,
-        "actions": [{"type": "Action.OpenUrl", "title": "Open in HR Autopilot", "url": url}],
+        "actions": [{"type": "Action.OpenUrl", "title": "Open in HiRa", "url": url}],
     }
 
 
@@ -278,7 +278,7 @@ def card_for_item(k: Any, item: dict[str, Any]) -> dict[str, Any]:
     waiting_for = ", ".join(role_label(r) for r in item["approver_roles"] or [])
     facts = [{"title": "Waiting for", "value": waiting_for}, {"title": "Raised", "value": str(item["created_at"])[:10]}]
     return adaptive_card(title=item["title"], text=item["question"], facts=facts, url=f"{base_url()}/#/{page}",
-                         note="You can't approve from Teams. Open HR Autopilot to see the full details and record "
+                         note="You can't approve from Teams. Open HiRa to see the full details and record "
                               "your decision with a receipt.")
 
 
@@ -317,7 +317,7 @@ def preview_activity(user: dict[str, Any], text: str, activity_id: str, send_to:
         "conversation": {"id": f"preview:{user['id']}"},
         "from": {"id": link.get("teams_id") or f"unlinked:{user['id']}", "aadObjectId": link.get("aad_object_id"),
                  "name": user["name"]},
-        "recipient": {"id": "hr-autopilot", "name": "HR Autopilot"},
+        "recipient": {"id": "hr-autopilot", "name": "HiRa"},
         "text": text, **({"value": {"send_to": send_to, "anonymous": anonymous}} if send_to else {}),
     }
 

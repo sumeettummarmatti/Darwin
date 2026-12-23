@@ -1,3 +1,4 @@
+import { Logo } from "./components/Logo";
 import { chooseLanguage, language, LANGUAGES, t } from "./languages";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Blocks as BlocksIcon, BookOpenText, Clock3, FileCheck2, Gauge, Home as HomeIcon, Inbox as InboxIcon, Landmark, Bell, LayoutGrid, LayoutList, LogOut, MessagesSquare, RotateCcw, ScanEye, ScrollText, UserSearch } from "lucide-react";
@@ -107,13 +108,13 @@ export default function App() {
     [user, users, setUser, session, signOut, boot, reloadBoot, go, toast]);
 
   if (session === undefined) {
-    return <div className="empty" style={{ paddingTop: 120 }}>Loading HR Autopilot…</div>;
+    return <div className="empty" style={{ paddingTop: 120 }}>Loading HiRa…</div>;
   }
   if (session === null) {
     return <Login onSignedIn={(s) => { setSession(s); go(s.home); }} />;
   }
   if (!boot) {
-    return <div className="empty" style={{ paddingTop: 120 }}>Loading HR Autopilot…</div>;
+    return <div className="empty" style={{ paddingTop: 120 }}>Loading HiRa…</div>;
   }
   const current = session;
 
@@ -155,7 +156,7 @@ export default function App() {
     <Ctx.Provider value={ctx}>
       <div className="shell">
         <nav className={`nav ${menuOpen ? "menu-open" : ""}`} aria-label="Main">
-          <div className="brand"><span className="wordmark">HR <span className="nav-label">Autopilot</span></span>
+          <div className="brand"><Logo ink="#fff" height={26} />
             <button className="menu-button" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "Close" : "Menu"}</button></div>
           <div className="nav-group nav-items">
             {rail.map((p) => (

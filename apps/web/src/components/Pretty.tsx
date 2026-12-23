@@ -105,13 +105,13 @@ export function describeEvent(action: string): string {
   }
 }
 
-/** "human:USR-101" → "Priya Sharma"; "agent:exit@v1" → "AI helper"; "kernel" → "HR Autopilot". */
+/** "human:USR-101" → "Priya Sharma"; "agent:exit@v1" → "AI helper"; "kernel" → "HiRa". */
 export function describeActor(actor: string, users: { id: string; name: string }[] = []): string {
   if (actor.startsWith("human:")) return users.find((u) => u.id === actor.slice(6))?.name || "A person";
   if (actor.startsWith("agent:")) return "AI helper";
   if (actor === "devils_advocate") return "Devil's Advocate";
   if (actor.startsWith("system:")) return "Setup";
-  return "HR Autopilot";
+  return "HiRa";
 }
 
 /** Router and kernel reasons, in words: "escalate_when 'confidence < 0.8' fired {'confidence': 0.6}" → "the AI was only 60% sure (it needs 80%)". */

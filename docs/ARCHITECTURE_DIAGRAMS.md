@@ -1,4 +1,4 @@
-# HR Autopilot in six diagrams
+# HiRa in six diagrams
 
 Read them in order. Each one zooms into a part of the one before. Blue boxes are things the agents do; the kernel boxes are the strict checks; red/maroon is where a human decides.
 

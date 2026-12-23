@@ -1,4 +1,4 @@
-// Record every feature of HR Autopilot as video, scenario by scenario.
+// Record every feature of HiRa as video, scenario by scenario.
 //
 // Drives the real console with Playwright (your installed Chrome) against a running
 // server and writes one .webm per scenario, plus checks.json listing every check
@@ -90,7 +90,7 @@ async function s01_onboarding(d) {
   await d.caption("Edge case: a faint ID. The AI is only about 50% sure even with the bigger model, so it STOPS and asks one question.", 3);
   await d.expect("plain reason shown", "only \\d+% sure");
   await d.clickText("See exactly what the AI was sent");
-  await d.caption("Privacy: what HR Autopilot holds vs what the AI got. The name is replaced by «PERSON_1».", 3);
+  await d.caption("Privacy: what HiRa holds vs what the AI got. The name is replaced by «PERSON_1».", 3);
   await d.expect("name masked before the AI call", "PERSON_1");
   await d.page.goBack(); await sleep(2);
   await d.caption("Priya (HR) checks the document and accepts the AI's answer.");
@@ -121,7 +121,7 @@ async function s02_system_down(d) {
   await d.caption("A person is told within seconds, with system, step, attempts and last error. Work is held, nothing is done twice.", 3.5);
   await d.go("governance");
   await d.click("Fix it");
-  await d.caption("System fixed. HR Autopilot retries with the SAME receipt number and finishes by itself.", 3);
+  await d.caption("System fixed. HiRa retries with the SAME receipt number and finishes by itself.", 3);
   await sleep(12);
   await d.go("runs");
   await d.clickRow("Onboarding");
@@ -142,7 +142,7 @@ async function s03_retries(d) {
   await d.caption("A normal system would think it failed and order again, giving two laptops.", 2.5);
   await d.clickText("Allocate laptop");
   await d.expect("one laptop after a timeout-after-save", "Done once");
-  await d.caption("HR Autopilot reads back first, finds the saved order, and stops. Still exactly one laptop.", 3);
+  await d.caption("HiRa reads back first, finds the saved order, and stops. Still exactly one laptop.", 3);
   await d.go("governance");
   await d.click("Fix it");
 }
@@ -190,7 +190,7 @@ async function s06_exit(d) {
   await d.caption("6 · Rahul resigns and asks to leave early. His letter also mentions bullying.");
   await d.click("Rahul resigns");
   await d.expect("complaint routed to the ethics officer", "Passed on to you");
-  await d.caption("The bullying line goes straight to the ethics officer. HR Autopilot does not summarise or judge it.", 3);
+  await d.caption("The bullying line goes straight to the ethics officer. HiRa does not summarise or judge it.", 3);
   await d.clickText("Work out notice period");
   await d.expect("notice from the rules", "Notice days");
   await d.go("inbox"); await d.asUser("USR-101");

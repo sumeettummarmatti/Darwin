@@ -55,7 +55,7 @@ def claims(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
 def my_tickets(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
     page, draft = tickets.page(k, profile), tickets.draft(k, text)
     if draft:
-        return {"reply": "This looks like one for the Helpdesk. Nothing has been sent yet: check it and send it in HR Autopilot.", "draft_ticket": draft,
+        return {"reply": "This looks like one for the Helpdesk. Nothing has been sent yet: check it and send it in HiRa.", "draft_ticket": draft,
                 "citations": _source("Helpdesk topics", page["policy"])}
     live = [t for t in page["mine"] if t["state"] != "closed"]
     said = " ".join(f"{t['id']} is with {t['taken_by'] or 'the team'}." for t in live[:3]) if live else "You have no open tickets."

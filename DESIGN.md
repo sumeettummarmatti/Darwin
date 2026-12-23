@@ -1,7 +1,7 @@
-# HR Autopilot — Design Document
+# HiRa — Design Document
 
 **Hackathon:** Building Software Faster — Challenge 2: an AI-native HR platform (TBO)
-**Working name:** HR Autopilot (the bridge that closes the loop)
+**Working name:** HiRa (the bridge that closes the loop)
 **Governance kernel:** Gatekeeper · **Challenge layer:** Devil's Advocate
 **Status:** Round 1 design · v0.1 · 18 Nov 2026
 
@@ -167,7 +167,7 @@ That sentence is worth more than any demo polish.
 
 ## 3. What we're building
 
-**HR Autopilot** is an agent-first HR services platform. Agents run the routine work end to end; a governance kernel sits between every agent intention and every real-world action; humans own the decisions that carry legal, financial or human weight; and every step is priced, logged and replayable.
+**HiRa** is an agent-first HR services platform. Agents run the routine work end to end; a governance kernel sits between every agent intention and every real-world action; humans own the decisions that carry legal, financial or human weight; and every step is priced, logged and replayable.
 
 ### One-line pitch
 

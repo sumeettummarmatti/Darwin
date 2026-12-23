@@ -40,7 +40,7 @@ export function Hearing({ c }: { c: Charge }) {
   const evidence = Array.isArray(c.evidence) ? c.evidence : c.evidence ? [c.evidence] : [];
   // The kernel's resolution repeats the charge before what it found; show only what it found.
   const defence = c.resolution?.includes("— kernel verified:")
-    ? "HR Autopilot checked the other system first: " + c.resolution.split("— kernel verified:").pop()!.trim()
+    ? "HiRa checked the other system first: " + c.resolution.split("— kernel verified:").pop()!.trim()
     : c.resolution;
   return (
     <article className={`hearing tone-${v.tone}`}>

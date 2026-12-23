@@ -9,7 +9,7 @@ const plusDays = (iso: string, n: number) => { const d = new Date(iso); d.setDat
 const BEATS: Beat[] = [
   {
     title: "Meera joins: onboarding starts",
-    body: "Her laptop, email and access card are worked out from the rules. HR Autopilot notices an old laptop under her name, checks it was returned, and only then orders a new one.",
+    body: "Her laptop, email and access card are worked out from the rules. HiRa notices an old laptop under her name, checks it was returned, and only then orders a new one.",
     action: "Start onboarding",
     run: async ({ setUser, go }) => {
       await setUser("USR-101");
@@ -25,7 +25,7 @@ const BEATS: Beat[] = [
   },
   {
     title: "The laptop system crashes",
-    body: "HR Autopilot keeps retrying safely. When the system comes back, there is still exactly one laptop, not two.",
+    body: "HiRa keeps retrying safely. When the system comes back, there is still exactly one laptop, not two.",
     action: "Crash it and start a joiner",
     run: async ({ setUser, go, toast }) => {
       await setUser("USR-103");
@@ -49,7 +49,7 @@ const BEATS: Beat[] = [
   },
   {
     title: "Rahul resigns",
-    body: "HR Autopilot works out his notice and final pay from the rules, but it can't accept the resignation. His complaint about his manager goes straight to the ethics officer. The AI never summarises it.",
+    body: "HiRa works out his notice and final pay from the rules, but it can't accept the resignation. His complaint about his manager goes straight to the ethics officer. The AI never summarises it.",
     action: "Rahul resigns",
     run: async ({ boot, setUser, go }) => {
       await setUser("USR-101");
@@ -63,7 +63,7 @@ const BEATS: Beat[] = [
   },
   {
     title: "His managers approve",
-    body: "First Rohan, then Priya, then Deepa for the early exit. When the last day moves, HR Autopilot moves the access-card cancellation too.",
+    body: "First Rohan, then Priya, then Deepa for the early exit. When the last day moves, HiRa moves the access-card cancellation too.",
     action: "Decide as Rohan",
     run: async ({ setUser, go }) => { await setUser("USR-111"); go("inbox"); },
   },
@@ -87,7 +87,7 @@ const BEATS: Beat[] = [
   },
   {
     title: "Someone secretly edits the history",
-    body: "Change one old entry and HR Autopilot spots it straight away.",
+    body: "Change one old entry and HiRa spots it straight away.",
     action: "Open the history log",
     run: async ({ setUser, go }) => { await setUser("USR-103"); go("audit"); },
   },

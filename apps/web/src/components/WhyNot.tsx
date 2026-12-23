@@ -10,7 +10,7 @@ export function WhyNot({ access, label, onHome }: { access: PageAccess; label: s
       <h2><ShieldOff size={18} style={{ verticalAlign: -3 }} /> Why can't I see this?</h2>
       <p style={{ margin: 0 }}>
         <b>{label}</b> is for {(access.needs_roles || []).map(pretty).join(", ") || "other roles"}.
-        Your roles are not on that list, so HR Autopilot hides the page and the server refuses its data too.
+        Your roles are not on that list, so HiRa hides the page and the server refuses its data too.
       </p>
       <p className="small muted" style={{ margin: 0 }}>
         {access.rule && access.pack

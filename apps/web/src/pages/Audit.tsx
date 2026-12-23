@@ -23,7 +23,7 @@ export default function Audit() {
     <>
       <div className="page-head">
         <h1>{say("History log")}</h1>
-        <p>Everything HR Autopilot did, in order. Each entry is locked to the one before, so a secret edit gets caught.</p>
+        <p>Everything HiRa did, in order. Each entry is locked to the one before, so a secret edit gets caught.</p>
       </div>
       <Tabs tabs={[["log", "Everything"], ["emails", "Emails sent"]]} at={tab} pick={setTab} />
       {tab === "emails" ? <Emails /> : <>

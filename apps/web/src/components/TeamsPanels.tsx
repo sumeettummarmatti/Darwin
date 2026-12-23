@@ -4,7 +4,7 @@ import { api } from "../api";
 import { useApp } from "../context";
 import { findFeatures } from "../features";
 
-// The other parts of the Teams window. Each one shows records HR Autopilot already has, and opens the page behind it.
+// The other parts of the Teams window. Each one shows records HiRa already has, and opens the page behind it.
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const ICONS: Record<string, any> = { waiting: Bell, ticket: LifeBuoy, decided: CheckCircle2 };
@@ -89,7 +89,7 @@ export function CalendarPanel() {
       <button aria-label="Earlier week" onClick={() => setMonday(plus(monday, -7))}><ChevronLeft size={16} /></button><button aria-label="Later week" onClick={() => setMonday(plus(monday, 7))}><ChevronRight size={16} /></button></div>
       <div className="team-week">{days.map((d) => <section key={d} className={d === today ? "today" : ""}><h4>{show(d, { weekday: "short", day: "numeric" })}</h4>
         {events.filter((e) => e.from <= d && d <= e.to).map((e, i) => <button key={i} className={e.tone} onClick={() => go(e.page)}>{e.time && <small>{e.time}</small>}{e.title}</button>)}</section>)}</div>
-      <p className="muted small"><CalendarDays size={14} aria-hidden /> Your leave, holidays, one-to-ones and interviews. Meetings from Outlook are not part of HR Autopilot.</p></>
+      <p className="muted small"><CalendarDays size={14} aria-hidden /> Your leave, holidays, one-to-ones and interviews. Meetings from Outlook are not part of HiRa.</p></>
   );
 }
 

@@ -52,7 +52,7 @@ export default function Inbox() {
     <>
       <div className="page-head">
         <h1>{say("Approvals")}</h1>
-        <p>Things only a person can decide. Each one shows what HR Autopilot worked out and asks one question.</p>
+        <p>Things only a person can decide. Each one shows what HiRa worked out and asks one question.</p>
       </div>
       <Tabs tabs={[["mine", `For ${user.name.split(" ")[0]}`], ["all", "Everyone's"], ["receipts", "Past decisions"]]} at={tab} pick={setTab} />
 

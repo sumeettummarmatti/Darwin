@@ -592,7 +592,7 @@ def timeline(k: Any, case: dict[str, Any]) -> list[dict[str, Any]]:
     events: list[dict[str, Any]] = []
     for e in k.audit.for_run(run["id"]):
         action, step, actor = e["action"], e["step_id"], e["actor"]
-        who = _user_name(k, actor.split(":", 1)[1]) if actor.startswith("human:") else "HR Autopilot"
+        who = _user_name(k, actor.split(":", 1)[1]) if actor.startswith("human:") else "HiRa"
         if action.startswith("run.start."):
             text = f"{who} opened the case ({case['exit_type']})"
         elif action == "queue.reserved":

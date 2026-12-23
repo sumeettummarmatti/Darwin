@@ -1,4 +1,4 @@
-# HR Autopilot: go-to-market and USP
+# HiRa: go-to-market and USP
 
 ## The one-line USP
 
@@ -19,7 +19,7 @@ From the Round 2 meeting with TBO's HR and technology teams:
 
 ## 2. What we offer instead
 
-Three things together make HR Autopilot different, rather than just a cheaper Darwinbox.
+Three things together make HiRa different, rather than just a cheaper Darwinbox.
 
 **1. One engine, every module.**
 - Onboarding, exit, leave, performance, recruitment, grievance and the rest are all built on the same kernel. Each module is a workflow file, a rules file, an optional AI skill and a screen.

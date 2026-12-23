@@ -160,7 +160,7 @@ def _their_turn(k: Any, item: dict[str, Any], profile: dict[str, Any]) -> bool:
 @record_reader("tasks.mine")
 def my_tasks(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
     items = [i for i in teams.items_for(k, profile) if _their_turn(k, i, profile)]
-    source = [{"source": "your HR Autopilot inbox", "field": "tasks waiting for you"}]
+    source = [{"source": "your HiRa inbox", "field": "tasks waiting for you"}]
     if not items:
         return {"reply": "Nothing is waiting for you right now.", "citations": source}
     count = f"{len(items)} thing{'s are' if len(items) != 1 else ' is'} waiting for you: "
@@ -168,7 +168,7 @@ def my_tasks(k: Any, profile: dict[str, Any], text: str) -> dict[str, Any]:
     lines = [f"{title} ({n} of these)" if n > 1 else title for title, n in titles.items()]
     pages = {teams.pack(k).evaluate({"action": i.get("action")}).outputs.get("open_page") or "inbox" for i in items}
     page = pages.pop() if len(pages) == 1 else "inbox"
-    return {"reply": count + _listed(lines) + " Open HR Autopilot to do this; chat can't decide anything for you.",
+    return {"reply": count + _listed(lines) + " Open HiRa to do this; chat can't decide anything for you.",
             "link": {"route": f"#/{page}", "label": "Open my tasks"}, "citations": source}
 
 

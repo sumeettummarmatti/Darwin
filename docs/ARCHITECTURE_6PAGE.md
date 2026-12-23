@@ -1,4 +1,4 @@
-# HR Autopilot — architecture (Round 1, six pages)
+# HiRa — architecture (Round 1, six pages)
 
 *Challenge 2: an AI-native HR platform for TBO. Every claim below points to code in this repository and, where it is a number, to `make bench`.*
 

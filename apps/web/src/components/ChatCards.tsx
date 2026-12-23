@@ -280,7 +280,7 @@ export function ChatCard({ card, onDone }: { card: Card; onDone: (said: string) 
       <fieldset disabled={sent}>
         {error ? <div className="refusal small">{error}</div> : data ? <Form values={card.values || {}} data={data} done={(said) => { setSent(true); onDone(said); }} /> : <p className="muted">One moment…</p>}
       </fieldset>
-      {sent && <div className="card-sent"><Info size={16} aria-hidden /> Your answer was sent to HR Autopilot</div>}
+      {sent && <div className="card-sent"><Info size={16} aria-hidden /> Your answer was sent to HiRa</div>}
     </div>
   );
 }

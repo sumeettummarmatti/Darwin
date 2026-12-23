@@ -172,7 +172,7 @@ steps:
     action: exit.clearance_it
     needs: [open_clearance]
     question: "Have you collected {{subject.display_name}}'s laptop and accessories (last working day {{facts.last_working_day}})?"
-    summary: "IT clearance. When you confirm, HR Autopilot suspends the email account after the last working day."
+    summary: "IT clearance. When you confirm, HiRa suspends the email account after the last working day."
     packet_from: [check_case]
 
   - id: clearance_admin
@@ -214,7 +214,7 @@ steps:
     args:
       task: confirm_loan
       title: "Confirm what is left of the salary loan"
-      question: "Confirm what {{subject.display_name}} still owes on their salary loan. HR Autopilot fills in the figure from the pay runs."
+      question: "Confirm what {{subject.display_name}} still owes on their salary loan. HiRa fills in the figure from the pay runs."
       summary: "It is taken from the leave payout only, up to the limit in the settlement rules. Gratuity is never used."
       fields: {}
 

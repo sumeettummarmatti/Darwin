@@ -33,7 +33,7 @@ def _login(client, user_id):
 
 def _activity(sender, text, activity_id="act-1", conversation="conv-1"):
     return {"type": "message", "id": activity_id, "channelId": "msteams", "serviceUrl": "https://smba.example/",
-            "conversation": {"id": conversation}, "from": sender, "recipient": {"id": "28:hr-autopilot", "name": "HR Autopilot"},
+            "conversation": {"id": conversation}, "from": sender, "recipient": {"id": "28:hr-autopilot", "name": "HiRa"},
             "text": text}
 
 
@@ -81,7 +81,7 @@ def test_leave_balance_in_teams_matches_the_web_chat(api):
     client, _ = api
     _login(client, "USR-3310")
     web = client.post("/api/intent", json={"text": "How many casual leaves do I have?"}).json()
-    teams = _send(client, _activity(RAHUL, "<at>HR Autopilot</at> How many casual leaves do I have?")).json()
+    teams = _send(client, _activity(RAHUL, "<at>HiRa</at> How many casual leaves do I have?")).json()
     assert web["reply"] and teams["text"] == web["reply"]
     card = teams["attachments"][0]["content"]          # the reply cites its source, so it carries a card
     assert card["type"] == "AdaptiveCard" and card["body"][1]["text"] == web["reply"]
@@ -126,11 +126,11 @@ def test_it_clearance_card_links_to_the_web_app_and_cannot_approve(api):
     assert body["linked"] is True
     mine = next(c for c in body["cards"] if c["queue_id"] == item["id"])
     actions = mine["card"]["actions"]
-    assert actions == [{"type": "Action.OpenUrl", "title": "Open in HR Autopilot", "url": actions[0]["url"]}]
+    assert actions == [{"type": "Action.OpenUrl", "title": "Open in HiRa", "url": actions[0]["url"]}]
     assert actions[0]["url"].endswith("/#/exit-tasks")
     text = json.dumps(mine["card"]).lower()
     assert "action.submit" not in text and "can't approve from teams" in text
-    assert "synthetic test item" not in text and "computed" not in text      # the packet stays in HR Autopilot
+    assert "synthetic test item" not in text and "computed" not in text      # the packet stays in HiRa
 
 
 def test_cards_are_private_to_the_person_unless_hr(api):

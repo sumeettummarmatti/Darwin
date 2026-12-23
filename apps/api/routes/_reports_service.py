@@ -260,7 +260,7 @@ def _leave_usage(k: Any, user: dict[str, Any], spec: dict[str, Any]) -> dict[str
             "chart": "days", "rows": rows,
             "total": {"label": "All", "people": n, "days": total_days if total_shown else TOO_FEW,
                       "days_per_person": (round(total_days / n, 2) if n else 0) if total_shown else TOO_FEW},
-            "note": f"Leave booked through HR Autopilot starting between {start} and {end}."}
+            "note": f"Leave booked through HiRa starting between {start} and {end}."}
 
 
 def _exit_cases(k: Any) -> list[dict[str, Any]]:

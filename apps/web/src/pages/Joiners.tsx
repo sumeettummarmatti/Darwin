@@ -100,7 +100,7 @@ function Office({ data, reload }: { data: any; reload: () => void }) {
       {result && <div className={result.left_out.length ? "refusal" : "notice"} style={{ marginBottom: 16 }}>{result.started.length > 0 && `Started for ${result.started.join(", ")}. `}{result.left_out.map((x: any) => `${x.name}: ${x.why}. `)}</div>}
       {looking && <CheckDetails joiner={looking} sections={data.sections} reload={reload} close={() => setOpen("")} />}
       {back && <section className="panel panel-pad stack" style={{ marginBottom: 16 }}><h2 style={{ margin: 0 }}>Withdraw {back.name}'s offer?</h2>
-        <p style={{ margin: 0 }}>The onboarding is undone: the laptop goes back, the access card is cancelled, payroll is closed and the email account is suspended, so {back.name} can't sign in. This can't be reversed here. HR Autopilot doesn't write to them, so call them first.</p>
+        <p style={{ margin: 0 }}>The onboarding is undone: the laptop goes back, the access card is cancelled, payroll is closed and the email account is suspended, so {back.name} can't sign in. This can't be reversed here. HiRa doesn't write to them, so call them first.</p>
         <div className="time-fix"><label>Why<input autoFocus value={why} maxLength={200} onChange={(e) => setWhy(e.target.value)} /></label></div>{refused && <div className="refusal small">{refused}</div>}
         <div className="row"><button className="btn seal" onClick={withdraw}>Withdraw the offer</button><button className="btn" onClick={() => setBack(null)}>Keep the offer</button></div></section>}
       {!data.joiners.length ? <div className="empty">{data.can_start ? "Nobody is waiting to join." : "Nobody is joining your team soon."}</div> : <section className="panel">

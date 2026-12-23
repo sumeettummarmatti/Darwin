@@ -320,7 +320,7 @@ function TeamMember({ review, policy, reload }: { review: Review; policy: any; r
           ) : task && <WaitingFor task={task} />}
           {refusal && (
             <div className="refusal" style={{ marginTop: 12 }}>
-              <b>{refusal.refused ? "The platform refused." : "Unexpected: the AI was allowed."}</b> Only a person may give a rating, so HR Autopilot
+              <b>{refusal.refused ? "The platform refused." : "Unexpected: the AI was allowed."}</b> Only a person may give a rating, so HiRa
               blocked the AI before anything happened and wrote it in the history log.
               <div className="small muted" style={{ marginTop: 4 }}>{refusal.reason}</div>
             </div>

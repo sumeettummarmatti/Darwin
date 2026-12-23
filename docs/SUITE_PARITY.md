@@ -1,6 +1,6 @@
 # Suite parity checklist
 
-What a full HR suite offers, what HR Autopilot has today, and what to build on `feature/suite-parity`.
+What a full HR suite offers, what HiRa has today, and what to build on `feature/suite-parity`.
 We match **capabilities**, with our own screens, wording, name and artwork. Nothing existing is removed.
 
 Source: Darwinbox public product pages, read 2026-12-19. Of the interactive demos, Teams was
@@ -63,7 +63,7 @@ Notes on behaviour, in our own words. Our screens, names and wording are origina
 | Policies | A link to the policy library | Built: Company policies, with signing. To build: a link from chat |
 | Suggestions | A menu of everything the assistant can do | Built as Pip |
 
-**Where ours goes further:** approval opens HR Autopilot so the decision leaves a receipt, every answer names its rule,
+**Where ours goes further:** approval opens HiRa so the decision leaves a receipt, every answer names its rule,
 and a ticket that reads like harassment or a grievance goes to the private route instead.
 
 ### Leave and attendance (walked in part on 19 December)

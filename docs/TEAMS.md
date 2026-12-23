@@ -1,6 +1,6 @@
-# HR Autopilot in Microsoft Teams
+# HiRa in Microsoft Teams
 
-TBO works in Teams, so HR Autopilot answers there too. The Teams bot is a thin adapter over the same
+TBO works in Teams, so HiRa answers there too. The Teams bot is a thin adapter over the same
 intent API as the web chat (`core/intents.handle`): a question asked in Teams gets exactly the answer
 it gets on the web, and the history log tells them apart only by `channel: teams`.
 
@@ -16,7 +16,7 @@ protocol it needs with FastAPI and the standard library.
 | `apps/web/src/components/TeamsPanels.tsx` | Activity, channels, calendar and search |
 | `data/seed/teams_users.yaml` | Teams identity → demo user. Synthetic object IDs only |
 | `teams/manifest.json` | Teams app manifest template with `{{placeholders}}` |
-| `apps/web/src/pages/TeamsPreview.tsx` | "Teams preview" screen: HR Autopilot inside a Teams window, with the cards a person would get |
+| `apps/web/src/pages/TeamsPreview.tsx` | "Teams preview" screen: HiRa inside a Teams window, with the cards a person would get |
 | `apps/web/src/components/ChatWindow.tsx`, `ChatCards.tsx` | The conversation and its cards, shared with the Chat page |
 | `tests/workflows/test_teams.py` | Secret, not-linked, same answer as web, no approvals, cards, redelivery |
 
@@ -26,7 +26,7 @@ protocol it needs with FastAPI and the standard library.
   `data/seed/teams_users.yaml` (by `from.aadObjectId`, then `from.id`), passes the text to
   `core/intents.handle` as that person with `channel="teams"`, and returns a reply activity: the text,
   plus an Adaptive Card when the answer cites a source. The card's only button is
-  **Open in HR Autopilot**.
+  **Open in HiRa**.
 * **Turns away strangers politely.** A Teams user who is not linked gets "your Teams account isn't
   linked" and nothing runs.
 * **Never takes a decision.** "approve my leave", "reject the candidate", "sign off payroll" match
@@ -38,7 +38,7 @@ protocol it needs with FastAPI and the standard library.
   Teams-linked person (for example the IT clearance on an exit) into an Adaptive Card: the item's
   title, its one question, who it waits for, and a link to the right page (TM-004). The card says
   approving from Teams is not allowed. The context packet (computed values, clauses, names) is not put
-  in the card; it stays in HR Autopilot.
+  in the card; it stays in HiRa.
 * **Runs a redelivered activity once.** Bot Framework resends an activity it thinks was lost. The bot
   stores the reply per `conversation.id` + `activity.id` and returns the stored reply for a repeat,
   without running anything again. A retyped message with a new id still books leave once, because the
@@ -54,18 +54,18 @@ the signed-in web session; a real Teams tenant would need them built as Adaptive
 
 ## The rest of the window
 
-Every part shows records HR Autopilot already has. There is no sample data behind any button.
+Every part shows records HiRa already has. There is no sample data behind any button.
 
 * **Activity**: requests of yours that somebody decided, answers on your tickets, and items waiting for you. New ones
   are counted until you open it, and also arrive in the chat. TM-017 lists what may be told this way: reviews,
   improvement plans, exits and complaints are not, because that news should come from a person.
 * **Teams**: company news and your groups as channels. The same posts and rules as the Together page.
-* **Calendar**: your leave, holidays, one-to-ones and interviews. Outlook meetings are not part of HR Autopilot.
+* **Calendar**: your leave, holidays, one-to-ones and interviews. Outlook meetings are not part of HiRa.
 * **Search**: people, and the pages you may open.
 * **Conversation**: kept for you, and you can clear it (About). Words are kept only when the rules clearly understood
   them as everyday HR. A complaint, or anything unclear, is stored as "Not kept".
 
-Calls is left out: HR Autopilot has nothing to do with calls.
+Calls is left out: HiRa has nothing to do with calls.
 
 ## Security
 
