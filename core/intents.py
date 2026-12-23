@@ -9,7 +9,7 @@ which may offer buttons or a private route but never starts anything.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any, Callable
 
 from core.audit import AuditEntry
@@ -36,10 +36,22 @@ def record_reader(intent: str) -> Callable[[RecordReader], RecordReader]:
     return register
 
 
-def parse_leave(kernel: "Kernel", text: str) -> dict[str, Any]:
-    """The leave a message asks for. Short forms and Hinglish words come from the ``chat_words`` pack."""
+def parse_leave(kernel: "Kernel", profile: dict[str, Any], text: str) -> dict[str, Any]:
+    """The leave a message asks for. Short forms and Hinglish words come from the ``chat_words`` pack.
+
+    The leave module's calendar says which days this person already has off. ``day_off`` is why the first day
+    needs no leave, or None; ``next_day`` is then the first working day after it.
+    """
     today = kernel.clock.today()
-    return read_leave(text, date.fromisoformat(today), kernel.registry.pack("chat_words", today).tables["words"])
+    reader = _RECORD_READERS.get("leave.calendar")
+    why_off = reader(kernel, profile, text)["why_off"] if reader else (lambda day: None)
+    slots = read_leave(text, date.fromisoformat(today), kernel.registry.pack("chat_words", today).tables["words"],
+                       **({"is_off": why_off} if reader else {}))
+    day = date.fromisoformat(slots["start_date"])
+    slots["day_off"] = why_off(day)
+    while why_off(day):
+        day += timedelta(days=1)
+    return {**slots, "next_day": day.isoformat()}
 
 
 def understood(kernel: "Kernel", actor: str, text: str) -> str | None:
@@ -54,10 +66,15 @@ def understood(kernel: "Kernel", actor: str, text: str) -> str | None:
 
 def _confirm_leave(kernel: "Kernel", slots: dict[str, Any]) -> dict[str, Any]:
     """What was understood, as a button. Nothing is booked until the person presses it."""
-    day = date.fromisoformat(slots["start_date"])
+    asked, day = date.fromisoformat(slots["start_date"]), date.fromisoformat(slots["next_day"])
+    off = f"{asked.strftime('%A')} {asked.day} {asked.strftime('%B')} is already a day off ({slots['day_off']})"
+    if slots["day_off"] and slots["days"] == 1:
+        return {"reply": f"{off}, so you don't need leave for it. Nothing was booked.",
+                "link": {"route": "#/leave", "label": "Pick another day"}}
     what = f"{slots['days']} {'day' if slots['days'] == 1 else 'days'} of {slots['leave_type']} leave from"
-    return {"reply": "I want to be sure of the dates before booking anything. Is this right?",
-            "choices": [{"label": f"Yes, {what} {day.strftime('%a')} {day.day} {day.strftime('%b')}", "say": f"Book {what} {slots['start_date']}"}],
+    return {"reply": (f"{off}, so your leave would start on the next working day. Is this right?" if slots["day_off"] else
+                      "I want to be sure of the dates before booking anything. Is this right?"),
+            "choices": [{"label": f"Yes, {what} {day.strftime('%a')} {day.day} {day.strftime('%b')}", "say": f"Book {what} {slots['next_day']}"}],
             "link": {"route": "#/leave", "label": "Pick the days myself"}}
 
 
@@ -117,7 +134,7 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send
     if look["do"] in ("guess", "ask"):
         meaning, answers = look["meanings"][0], look["pack"].tables["answers"]
         if look["do"] == "guess" and meaning == "leave.apply" and person_id:
-            slots = parse_leave(kernel, text)
+            slots = parse_leave(kernel, profile, text)
             return {**base, "intent": "clarify", "tier": 0, **_confirm_leave(kernel, slots)}
         if look["do"] == "ask" or meaning not in answers:
             return {**base, "intent": "clarify", "tier": 0, "choices": buttons(look, 3 if look["do"] == "ask" else 1), "reply": (
@@ -159,9 +176,10 @@ def handle(kernel: "Kernel", user_id: str, text: str, channel: str = "web", send
                          "and HR. Nothing is final until they accept it — you will hear back here."}
 
     if intent == "leave.apply":
-        slots = parse_leave(kernel, text)
-        if not slots.pop("clear"):
+        slots = parse_leave(kernel, profile, text)
+        if not slots["clear"] or slots["day_off"]:
             return {**base, "tier": 0, **_confirm_leave(kernel, slots)}
+        slots = {k: slots[k] for k in ("leave_type", "days", "start_date")}
         already, receipt = _leave_receipt(kernel, person_id, slots)
         if already:
             left = (subject.get("attrs", {}).get("leave_balance") or {}).get(slots["leave_type"])

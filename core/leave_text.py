@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, Callable
 
 WEEKDAYS = {"mon": 0, "monday": 0, "tue": 1, "tues": 1, "tuesday": 1, "wed": 2, "weds": 2, "wednesday": 2, "thu": 3, "thur": 3,
             "thurs": 3, "thursday": 3, "fri": 4, "friday": 4, "sat": 5, "saturday": 5, "sun": 6, "sunday": 6}
@@ -69,8 +69,9 @@ def _written_dates(text: str, today: date) -> tuple[list[date], bool]:
     return found, True
 
 
-def read_leave(text: str, today: date, words: dict[str, str] | None = None) -> dict[str, Any]:
-    """Type, first day and length, and ``clear``: whether the dates were all understood."""
+def read_leave(text: str, today: date, words: dict[str, str] | None = None,
+               is_off: Callable[[date], Any] = lambda d: d.weekday() >= 5) -> dict[str, Any]:
+    """Type, first day and length, and ``clear``: whether the dates were all understood. ``is_off`` says which days need no leave."""
     said = plain(text, words or {})
     leave_type = "sick" if "sick" in said else "earned" if ("earned" in said or "vacation" in said) else "casual"
     count = re.search(r"\b(\d+|" + "|".join(NUMBERS) + r")\s+(?:working\s+)?(?:days?\b|(?:\w+\s+)?leaves?\b)", said)
@@ -84,8 +85,8 @@ def read_leave(text: str, today: date, words: dict[str, str] | None = None) -> d
         start = dates[0]
         if len(dates) == 2 and dates[1] > start and re.search(r"\bto\b|-", said):
             span = [start + timedelta(days=i) for i in range((dates[1] - start).days + 1)]
-            days = sum(1 for d in span if d.weekday() < 5) or 1
-            clear = False       # holidays in between change the count, so the person checks it
+            days = sum(1 for d in span if not is_off(d)) or 1
+            clear = False       # days off in between change the count, so the person checks it
         elif len(dates) > 1:
             clear = False
     elif named:
