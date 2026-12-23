@@ -269,3 +269,14 @@ def test_a_time_in_a_workflow_is_office_time(kernel):
         _done(kernel, case["id"], task)
         settle(kernel)
     assert kernel.orchestrator.steps(case["run_id"])["suspend_email"]["scheduled_for"] == f"{_day(kernel, 2)}T18:00:00+00:00"
+
+
+def test_a_resignation_sent_in_chat_becomes_one_tracked_case(kernel):
+    from core.intents import handle
+
+    out = handle(kernel, "USR-3310", "I want to resign")
+    mine = [c for c in svc.list_cases(kernel) if c["run_id"] == out["run_id"]]
+    assert len(mine) == 1 and mine[0]["exit_type"] == "voluntary" and mine[0]["open"]
+    assert len([c for c in svc.list_cases(kernel) if c["run_id"] == out["run_id"]]) == 1
+    again = svc.start_case(kernel, user_id="USR-101", person_id="EMP-3310", letter_text="I resign.")
+    assert again["already_open"] and again["run_id"] == out["run_id"]              # HR cannot start a second one

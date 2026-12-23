@@ -131,7 +131,7 @@ def start_case(k: Any, *, user_id: str, person_id: str, exit_type: str = "volunt
                evidence_note: str = "", proposed_last_day: str | None = None, letter_text: str = "",
                requested_last_day: str | None = None) -> dict[str, Any]:
     """Open an exit case. One open case per person: a retry or double click returns the case already open."""
-    ensure_tables(k)
+    adopt_exits(k)                                     # so a resignation already sent in chat is found, not repeated
     user = k.principal(user_id)
     may_start = pack(k).tables["may_start_exit"]["roles"]
     if not set(may_start) & set(user.roles):
@@ -271,7 +271,7 @@ def case_view(k: Any, case: dict[str, Any]) -> dict[str, Any]:
         "employee": subject["display_name"], "role_title": subject["attrs"].get("role_title"),
         "org_unit": subject["attrs"].get("org_unit"),
         "exit_type": case["exit_type"], "reason": case["reason"], "reason_label": out.get("reason_label"),
-        "started_by": _user_name(k, case["created_by"]), "started_at": case["created_at"],
+        "started_by": "The employee, in chat" if case["created_by"] == "chat" else _user_name(k, case["created_by"]), "started_at": case["created_at"],
         "last_working_day": lwd, "clearance_opens_on": out.get("clearance_opens_on"),
         "fnf_due_on": out.get("fnf_due_on"), "fnf_signed_on": signed_on, "fnf_done": bool(signed_on),
         "fnf_target_days": out.get("fnf_target_days"), "fnf_rule": fnf_rule,
@@ -337,8 +337,23 @@ def _why(k: Any, view: dict[str, Any], lwd: str | None) -> str:
     return view["stage"]
 
 
-def list_cases(k: Any) -> list[dict[str, Any]]:
+def adopt_exits(k: Any) -> None:
+    """Every exit is a case, however it began. A resignation sent in chat starts the process without this screen,
+    so it is given a case here; run_id is unique, so looking twice makes one case."""
     ensure_tables(k)
+    for run in k.store.query("SELECT id, version, subject, inputs, created_at FROM workflow_runs WHERE workflow=? AND subject IS NOT NULL "
+                             "AND id NOT IN (SELECT run_id FROM exit_v2_cases) ORDER BY created_at", (WORKFLOW,)):
+        if not any(s.id == "open_clearance" for s in k.registry.workflow(WORKFLOW, run["version"]).steps):
+            continue                                   # a run from before clearance cards existed
+        inputs = loads(run["inputs"], {})
+        with k.store.tx() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM exit_v2_cases").fetchone()[0]
+            conn.execute("INSERT OR IGNORE INTO exit_v2_cases (id, run_id, person_id, exit_type, reason, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
+                         (f"EXC-{1001 + count}", run["id"], run["subject"], inputs.get("exit_type") or "voluntary", inputs.get("reason"), "chat", run["created_at"]))
+
+
+def list_cases(k: Any) -> list[dict[str, Any]]:
+    adopt_exits(k)
     return [case_view(k, row) for row in k.store.query("SELECT * FROM exit_v2_cases ORDER BY id")]
 
 
@@ -515,7 +530,7 @@ def sweep(k: Any) -> dict[str, int]:
     The idempotency key is (case, task, kind, day), so a second sweep on the same day, a retry after a mail
     outage, or two sweeps racing all produce one message. Uses the platform clock, so /api/clock/advance moves it.
     """
-    ensure_tables(k)
+    adopt_exits(k)
     sent = skipped = waiting = 0
     with _sweep_lock:
         rules = pack(k)
