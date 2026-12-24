@@ -16,7 +16,7 @@ HiRa is an HR platform where AI does the paperwork, written rules check it, and 
 | [<img src="docs/img/qr-live-demo.png" alt="QR code for the live demo" width="170">](https://hira-hr.indiasouthcentral.cloudapp.azure.com) | [<img src="docs/img/qr-walkthrough.png" alt="QR code for the YouTube walkthrough" width="170">](https://www.youtube.com/watch?v=aiytOYbeiks) |
 | **[hira-hr.indiasouthcentral.cloudapp.azure.com](https://hira-hr.indiasouthcentral.cloudapp.azure.com)** | **[youtube.com/watch?v=aiytOYbeiks](https://www.youtube.com/watch?v=aiytOYbeiks)** |
 
-[Short film and all videos](https://drive.google.com/drive/folders/1KBov0Kgy3OZn6Fdjg0bgInv3d5_TMZsb?usp=sharing) · [Run it on your own computer](#run-it-in-3-steps)
+[Run it on your own computer](#run-it-in-3-steps)
 
 Every person and company in the demo is invented.
 
