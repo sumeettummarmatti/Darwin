@@ -9,12 +9,12 @@
 
 HiRa is an HR platform where AI does the paperwork, written rules check it, and a person makes every important decision. It covers the whole journey: hiring, first day, leave, pay, reviews and goodbye.
 
-[![Watch HiRa](docs/img/film.jpg)](https://www.youtube.com/watch?v=aiytOYbeiks)
+[![Watch HiRa](docs/img/film.jpg)](https://www.youtube.com/watch?v=rmcp0lnfiqw)
 
-| Try HiRa live | Watch the full walkthrough |
-|:---:|:---:|
-| [<img src="docs/img/qr-live-demo.png" alt="QR code for the live demo" width="170">](https://hira-hr.indiasouthcentral.cloudapp.azure.com) | [<img src="docs/img/qr-walkthrough.png" alt="QR code for the YouTube walkthrough" width="170">](https://www.youtube.com/watch?v=aiytOYbeiks) |
-| **[hira-hr.indiasouthcentral.cloudapp.azure.com](https://hira-hr.indiasouthcentral.cloudapp.azure.com)** | **[youtube.com/watch?v=aiytOYbeiks](https://www.youtube.com/watch?v=aiytOYbeiks)** |
+| Try HiRa live | Short film, 5 minutes | Full walkthrough, 24 minutes |
+|:---:|:---:|:---:|
+| [<img src="docs/img/qr-live-demo.png" alt="QR code for the live demo" width="170">](https://hira-hr.indiasouthcentral.cloudapp.azure.com) | [<img src="docs/img/qr-short-film.png" alt="QR code for the short film" width="170">](https://www.youtube.com/watch?v=rmcp0lnfiqw) | [<img src="docs/img/qr-walkthrough.png" alt="QR code for the full walkthrough" width="170">](https://www.youtube.com/watch?v=aiytOYbeiks) |
+| **[Open the live demo](https://hira-hr.indiasouthcentral.cloudapp.azure.com)** | **[Watch on YouTube](https://www.youtube.com/watch?v=rmcp0lnfiqw)** | **[Watch on YouTube](https://www.youtube.com/watch?v=aiytOYbeiks)** |
 
 [Run it on your own computer](#run-it-in-3-steps)
 
@@ -29,7 +29,7 @@ You need [Docker](https://docs.docker.com/get-docker/). Nothing else: no account
 **1. Get the code**
 
 ```bash
-git clone https://github.com/sumeettummarmatti/Darwin.git hira
+git clone https://github.com/sumeettummarmatti/HiRa.git hira
 cd hira
 ```
 

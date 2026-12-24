@@ -7,7 +7,7 @@ HiRa is **one container** that holds the website, the server and its database. A
 ## 1. Get the code
 
 ```bash
-git clone -b deploy https://github.com/sumeettummarmatti/Darwin.git hira
+git clone -b deploy https://github.com/sumeettummarmatti/HiRa.git hira
 cd hira
 ```
 
