@@ -25,7 +25,7 @@ HR Autopilot runs as **one Docker container** (FastAPI kernel + built React cons
 ```bash
 ssh root@139.84.220.87
 sudo mkdir -p /opt/setu/var && sudo chown -R $USER:$USER /opt/setu
-git clone -b deploy https://github.com/sumeettummarmatti/Darwin.git /opt/setu/app
+git clone -b deploy https://github.com/sumeettummarmatti/HiRa.git /opt/setu/app
 touch /opt/setu/.env && chmod 600 /opt/setu/.env      # add GROQ_API_KEY=… here, or paste it in the console later
 ```
 
