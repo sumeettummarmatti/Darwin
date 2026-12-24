@@ -9,9 +9,9 @@
 
 HiRa is an HR platform where AI does the paperwork, written rules check it, and a person makes every important decision. It covers the whole journey: hiring, first day, leave, pay, reviews and goodbye.
 
-[![Watch HiRa](docs/img/film.jpg)](https://drive.google.com/drive/folders/1KBov0Kgy3OZn6Fdjg0bgInv3d5_TMZsb?usp=sharing)
+[![Watch HiRa](docs/img/film.jpg)](https://www.youtube.com/watch?v=aiytOYbeiks)
 
-**[Watch the videos](https://drive.google.com/drive/folders/1KBov0Kgy3OZn6Fdjg0bgInv3d5_TMZsb?usp=sharing)** · **[Open the live demo](https://setu.139-84-220-87.sslip.io)** · **[Run it yourself](#run-it-in-3-steps)** · **[Put it online](DEPLOY.md)**
+**[Watch the full walkthrough](https://www.youtube.com/watch?v=aiytOYbeiks)** · **[All videos](https://drive.google.com/drive/folders/1KBov0Kgy3OZn6Fdjg0bgInv3d5_TMZsb?usp=sharing)** · **[Open the live demo](https://hira-hr.indiasouthcentral.cloudapp.azure.com)** · **[Run it yourself](#run-it-in-3-steps)** · **[Put it online](DEPLOY.md)**
 
 Every person and company in the demo is invented.
 

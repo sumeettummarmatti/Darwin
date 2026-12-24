@@ -11,7 +11,7 @@
 
 ## As built — updated 20 Nov 2026
 
-This document is the design. What follows is what the repository actually does today, checked against the master story (§4.3), so nobody presents a beat that does not exist. Live at `https://setu.139-84-220-87.sslip.io` (see DEPLOY.md).
+This document is the design. What follows is what the repository actually does today, checked against the master story (§4.3), so nobody presents a beat that does not exist. Live at `https://hira-hr.indiasouthcentral.cloudapp.azure.com` (see DEPLOY.md).
 
 ### How it works, end to end
 
