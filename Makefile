@@ -1,12 +1,16 @@
 # HiRa: one command per job. Judges: `make up` then open http://localhost:8000
 PY ?= .venv/bin/python
 
-.PHONY: setup web up dev seed test validate hrx-test bench licenses demo-reset clean docker
+.PHONY: setup chat-model web up dev seed test validate hrx-test bench licenses demo-reset clean docker
 
 setup:            ## create the virtualenv and install backend + frontend dependencies
 	uv venv -p 3.12 .venv 2>/dev/null || python3.12 -m venv .venv
 	uv pip install -e '.[dev]' 2>/dev/null || .venv/bin/pip install -e '.[dev]'
 	cd apps/web && npm install
+
+chat-model:       ## optional, without Docker: lets the chat understand very informal messages
+	uv pip install -e '.[match]' 2>/dev/null || .venv/bin/pip install -e '.[match]'
+	$(PY) -m tools.fetch_match_model
 
 web:              ## build the console into apps/web/dist (served by the API)
 	cd apps/web && npm run build

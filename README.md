@@ -55,11 +55,10 @@ make setup     # installs everything
 make up        # builds the website and starts it on http://localhost:8000
 ```
 
-This way, two extras are off until you add them. Reading bills from a photo needs [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html). Understanding very informal chat messages needs the small language model:
+This way, two extras are off until you add them. Reading bills from a photo needs [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html). Understanding very informal chat messages needs the small language model (then start HiRa again):
 
 ```bash
-.venv/bin/pip install -e '.[match]'
-.venv/bin/python -m tools.fetch_match_model
+make chat-model
 ```
 </details>
 
