@@ -177,7 +177,7 @@ bench/         make bench + the Devil's Advocate fault corpus runner
 docs/          DEVGUIDE · GOVERNANCE · COST · DEMO_SCRIPT · TRY_IT (click-by-click script)
 ```
 
-Design: [DESIGN.md](../DESIGN.md) · plan: [PLAN.md](../PLAN.md) · working rules: [CLAUDE.md](../CLAUDE.md) · log: [PROGRESS.md](../PROGRESS.md)
+Design: [DESIGN.md](../DESIGN.md) · plan: [PLAN.md](../PLAN.md) · log: [PROGRESS.md](../PROGRESS.md)
 
 ---
 
