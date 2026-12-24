@@ -126,7 +126,7 @@ git show --stat ccac514                          # FairHire: workflows, skills, 
 git log --stat --format='%h %s' -- workflows/leave_encashment.v1.yaml workflows/probation_confirmation.v1.yaml
 ```
 
-Two kernel additions were needed before FairHire (fan-out steps and system-of-record operations for people who are not employees). They were made as separate `core:` commits *before* the line, and building it also surfaced one kernel bug (a crashing skill could stall a run), fixed in its own commit. All three are recorded in [PROGRESS.md](../PROGRESS.md): a differently-shaped line is supposed to find gaps. The line itself, and the two rehearsal lines after it (leave encashment, probation confirmation), land on extension points only. CI fails any PR labelled `service-line` that touches `core/` (`tools/ci/core_freeze.sh`).
+Two kernel additions were needed before FairHire (fan-out steps and system-of-record operations for people who are not employees). They were made as separate `core:` commits *before* the line, and building it also surfaced one kernel bug (a crashing skill could stall a run), fixed in its own commit. All three are recorded in [PROGRESS.md](../PROGRESS.md): a differently-shaped line is supposed to find gaps. The line itself, and the two rehearsal lines after it (leave encashment, probation confirmation), land on extension points only. A check script fails any `service-line` change that touches `core/` (`tools/ci/core_freeze.sh`).
 
 **Round 2 did change `core/`.** Twelve modules landed mostly on extension points, but the org model and approval chains are things every module needs, so they went into the kernel as scoped `core:` commits, separate from module commits (`git log --oneline --grep='^core:' 83fe9cc..`):
 

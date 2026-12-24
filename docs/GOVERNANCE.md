@@ -65,7 +65,7 @@ Four scopes — global, one workflow, one skill, one connector — each a row in
 
 ## 8. Labour law as rules
 
-Notice periods, gratuity (five years' continuous service, one year for a fixed term, 15/26 of monthly wages per completed year with part years over six months counted, statutory ceiling), leave encashment, EPF on final wages and the F&F timeline live in tested packs (`notice_period.in.v4`, `settlement.in.v2`, `leave_encashment.v1`). Values marked *illustrative* (state notice floors, retention periods) are placeholders for counsel. A pack change that breaks a statutory floor fails its tests, fails CI and is blocked by Devil's Advocate gate B.
+Notice periods, gratuity (five years' continuous service, one year for a fixed term, 15/26 of monthly wages per completed year with part years over six months counted, statutory ceiling), leave encashment, EPF on final wages and the F&F timeline live in tested packs (`notice_period.in.v4`, `settlement.in.v2`, `leave_encashment.v1`). Values marked *illustrative* (state notice floors, retention periods) are placeholders for counsel. A pack change that breaks a statutory floor fails its tests and is blocked by Devil's Advocate gate B.
 
 ## 9. Fair hiring
 

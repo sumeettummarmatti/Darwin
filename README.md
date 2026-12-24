@@ -184,7 +184,7 @@ The people, the companies and the outside systems (laptops, access cards, payrol
 | Schibsted Grotesk, JetBrains Mono, Noto Sans Devanagari (Google Fonts) | SIL OFL 1.1 |
 | **Models** | `BAAI/bge-small-en-v1.5` (MIT; ONNX export by Qdrant, Apache-2.0) is fetched at build time and runs on our own server, to recognise informal chat messages. No other model is included. The `sim` profile is our own code. Any model configured under `openai_compatible` must carry a commercial-use licence (Apache-2.0 / MIT class). |
 
-`make licenses` audits every installed Python package and fails on non-commercial licences; CI runs it on every push.
+`make licenses` audits every installed Python package and fails on non-commercial licences.
 
 ## Licence
 

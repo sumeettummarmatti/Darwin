@@ -51,5 +51,5 @@ With a real provider, the kernel's behaviour is the same: the model's text never
 - *What personal data reached the model?* Privacy page: the exact outbound payload next to what the kernel held.
 - *Is this cost real?* `make bench`, and every rupee drills to its audit entry. On the simulated provider the rate card is declared, not invoiced, and we say so.
 - *What if we change provider?* `sim_alt` swap, suite green. `openai_compatible` is a config block.
-- *What if the policy is wrong?* Pack tests, compliance CI, gate B, and the version in every audit entry.
+- *What if the policy is wrong?* Pack tests, gate B, and the version in every audit entry.
 - *How do we know Devil's Advocate is worth it?* We measured it. Rules catch 88% of planted defects with no false alarms. The model layer added nothing, on the simulator or on real Groq models, so we cut it to a measured trigger. No normal run in our bench fires it, so there it costs nothing.

@@ -43,7 +43,7 @@ This document is the design. What follows is what the repository actually does t
 | Tier 1 → tier 2 escalation, logged | **Built** | Measured trigger; seen live on Groq (gpt-oss-20b → 120b) |
 | Faint ID scan → human with context packet | **Built** | |
 | Policy edit blocked by gate B, test proposed | **Built** | Policy packs → *Draft a change* |
-| Broken rule fails compliance CI | **Built** | GitHub Actions runs every pack's tests |
+| Broken rule fails its tests | **Built** | `./hrx validate` and `make test` run every pack's tests |
 | Policy simulator: replay open exits under v5 | **Not built** | §16.2 |
 | Exit prepared, not accepted; buyout reserved | **Built** | |
 | Card revocation rescheduled after buyout (date_ordering) | **Built** | |
@@ -1321,7 +1321,7 @@ Design rule: every tile is **drillable to the audit entries that produced it**. 
 Beyond the brief. Ranked by score-per-hour, because hackathon time is the real constraint.
 
 ### 16.1 Compliance CI *(highest value, lowest cost)*
-Policy packs ship with `tests:`. GitHub Actions runs them on every commit, plus statutory-floor assertions and cross-pack contradiction checks. **A commit that breaks a DPDP or labour-law rule fails the build.** Turns "versioned, testable and auditable" from a claim into a green tick a judge can see in the repo.
+Policy packs ship with `tests:`. `./hrx validate` and `make test` run them, plus statutory-floor assertions and cross-pack contradiction checks. **A change that breaks a DPDP or labour-law rule fails the tests.** Turns "versioned, testable and auditable" from a claim into something a judge can run.
 
 ### 16.2 Policy simulator and time-travel replay
 Replay any historical run under a **proposed** policy pack and see what would change before activating it: "Under notice-period v5, these 14 open exits get a different last working day — 3 of them now need a reserved approval." Shadow-mode diffs, computed from the audit chain, no production risk. This is a real HRMS gap, not a hackathon trick, and it falls out of §7.4 almost free.
@@ -1376,7 +1376,7 @@ Every choice carries a reason, because "engineering quality" is 15% and licence 
 | Chat surface | Slack Bolt (and a Teams adapter behind the same intent API) | Slack is quicker to demo; Teams parity is an adapter, not a rewrite |
 | Observability | OpenTelemetry → Grafana/Tempo; cost as a first-class span attribute | Cost and latency per step come from the same traces |
 | Tests | pytest, schemathesis (contract), Hypothesis (idempotency properties), Playwright (demo path) | "No duplicate actions on retry" is a property test, not a hope |
-| CI | GitHub Actions: lint, types, unit, contract, **policy tests**, chaos drill, licence audit | §16.1; licence audit also satisfies the open-source rule |
+| Checks | Run locally with `make` and `hrx`: lint, types, unit, contract, **policy tests**, chaos drill, licence audit | §16.1; licence audit also satisfies the open-source rule |
 | Infra | Docker Compose for the demo; one `make up` | Judges must be able to run it from the README |
 
 **Licence discipline:** `pip-licenses` + a model-licence table in the README, failing CI on any non-commercial licence. The rules require listing each library and model — we automate the list so it cannot go stale.

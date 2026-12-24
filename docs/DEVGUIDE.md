@@ -195,7 +195,7 @@ Then add `collect_materials` to `mark_exited`'s `needs:`.
 ## Checklist before you open a PR
 
 - [ ] `./hrx validate` green, `./hrx test --workflow <name>` green, `make test` green
-- [ ] No file in `core/` changed (label the PR `service-line`; CI enforces it)
+- [ ] No file in `core/` changed (check with `tools/ci/core_freeze.sh`)
 - [ ] Pack has tests; no rule in a prompt; no model in a deterministic step
 - [ ] Reserved actions in the registry; idempotency keys on every side effect
 - [ ] Synthetic data only, fixtures included
