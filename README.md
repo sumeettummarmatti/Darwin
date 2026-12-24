@@ -11,7 +11,12 @@ HiRa is an HR platform where AI does the paperwork, written rules check it, and 
 
 [![Watch HiRa](docs/img/film.jpg)](https://www.youtube.com/watch?v=aiytOYbeiks)
 
-**[Watch the full walkthrough](https://www.youtube.com/watch?v=aiytOYbeiks)** · **[All videos](https://drive.google.com/drive/folders/1KBov0Kgy3OZn6Fdjg0bgInv3d5_TMZsb?usp=sharing)** · **[Open the live demo](https://hira-hr.indiasouthcentral.cloudapp.azure.com)** · **[Run it yourself](#run-it-in-3-steps)** · **[Put it online](DEPLOY.md)**
+| Try HiRa live | Watch the full walkthrough |
+|:---:|:---:|
+| [<img src="docs/img/qr-live-demo.png" alt="QR code for the live demo" width="170">](https://hira-hr.indiasouthcentral.cloudapp.azure.com) | [<img src="docs/img/qr-walkthrough.png" alt="QR code for the YouTube walkthrough" width="170">](https://www.youtube.com/watch?v=aiytOYbeiks) |
+| **[hira-hr.indiasouthcentral.cloudapp.azure.com](https://hira-hr.indiasouthcentral.cloudapp.azure.com)** | **[youtube.com/watch?v=aiytOYbeiks](https://www.youtube.com/watch?v=aiytOYbeiks)** |
+
+[Short film and all videos](https://drive.google.com/drive/folders/1KBov0Kgy3OZn6Fdjg0bgInv3d5_TMZsb?usp=sharing) · [Run it on your own computer](#run-it-in-3-steps)
 
 Every person and company in the demo is invented.
 
@@ -129,16 +134,6 @@ flowchart LR
 - **Adding a new HR process** means adding a few files, not changing the core. See the [developer guide](docs/DEVGUIDE.md).
 
 ![An onboarding, step by step](docs/img/process.jpg)
-
-## Put it online
-
-HiRa is one container, so it runs on any server with Docker. With your own web address, HTTPS is set up for you:
-
-```bash
-HIRA_DOMAIN=hr.example.com docker compose --profile https up -d --build
-```
-
-[DEPLOY.md](DEPLOY.md) has the full steps, including updates and backups. Use the **`deploy`** branch for servers: it only gets versions that passed every check.
 
 ## Optional settings
 
