@@ -7,6 +7,14 @@ Running log. Newest session at the top. Update at the end of every working sessi
 ---
 
 
+## 2026-12-24 (evening): runs anywhere, and an easier README
+
+- **One command to run:** `docker compose up -d --build`. `HIRA_DOMAIN` with `--profile https` adds automatic HTTPS through Caddy. The container now also follows `PORT`, for hosts that choose it. `.env` is kept out of the image.
+- **README** is short, with pictures and steps. The technical detail moved to `docs/DETAILS.md`. `DEPLOY.md` is now for any server; our own server's notes moved to `docs/DEPLOY_OUR_SERVER.md`.
+- **Checked from a fresh clone:** the Docker route, the no-Docker route, a custom `PORT`, HTTPS on localhost, back up and restore (same record counts after), and the README's five steps in a browser.
+- **Not tried:** Render, Railway and Fly.io, and a real certificate for a real domain.
+- `core/` was not changed.
+
 ## 24 December 2026: HiRa, and the submission
 
 - **Fixed:** the chat booked leave on holidays and weekends and used up a day. The chat and the Teams form now read the same calendar as the leave page (`tests/workflows/test_chat_days_off.py`). Small core change: `core/intents.py` asks the leave module through the existing reader hook.

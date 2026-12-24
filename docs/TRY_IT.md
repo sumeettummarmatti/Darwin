@@ -14,7 +14,7 @@ The side menu holds the everyday pages; **All apps** holds the rest. The yellow 
 
 ## Before you start
 
-**Open:** http://localhost:8000 (on your Mac), or the live site once it's redeployed.
+**Open:** http://localhost:8000 on your own computer, or the [live demo](https://setu.139-84-220-87.sslip.io).
 If a page looks old, press **Cmd+Shift+R**.
 
 ## The 3-minute demo

@@ -1,4 +1,8 @@
-# Deploying HR Autopilot to a shared server (Vultr)
+# Our own server (Vultr)
+
+> This is how the live demo runs, next to another project on the same server. To put HiRa on any other machine, use [DEPLOY.md](../DEPLOY.md).
+>
+> The extra website password described below was removed on 23 December 2026, so judges can open the site directly. HiRa's own sign-in stays.
 
 HR Autopilot runs as **one Docker container** (FastAPI kernel + built React console + SQLite) bound to `127.0.0.1`, behind the server's existing reverse proxy on its own hostname. Nothing belonging to the project already on the server is modified: we add a directory, a container, and one new proxy server block.
 
