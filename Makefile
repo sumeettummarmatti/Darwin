@@ -1,4 +1,4 @@
-# HR Autopilot — one command per job. Judges: `make up` then open http://localhost:8000
+# HiRa: one command per job. Judges: `make up` then open http://localhost:8000
 PY ?= .venv/bin/python
 
 .PHONY: setup web up dev seed test validate hrx-test bench licenses demo-reset clean docker
@@ -38,8 +38,8 @@ licenses:         ## licence audit: fails on any non-commercial licence
 demo-reset:
 	rm -rf var
 
-docker:
-	docker build -t setu . && docker run --rm -p 8000:8000 setu
+docker:           ## run it in Docker on :8000 and keep its data
+	docker compose up -d --build
 
 clean:
 	rm -rf var apps/web/dist .pytest_cache .hypothesis

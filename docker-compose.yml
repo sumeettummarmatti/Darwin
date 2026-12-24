@@ -1,0 +1,33 @@
+# Runs HiRa on any machine with Docker:   docker compose up -d --build
+# With your own web address and automatic HTTPS:   HIRA_DOMAIN=hr.example.com docker compose --profile https up -d --build
+services:
+  hira:
+    build: .
+    image: hira:latest
+    restart: unless-stopped
+    ports:
+      - "${HIRA_BIND:-127.0.0.1}:${HIRA_PORT:-8000}:8000"   # only this machine can open it, unless HIRA_BIND is changed
+    env_file:
+      - path: .env          # optional settings, see .env.example
+        required: false
+    volumes:
+      - hira-data:/app/var  # everything people do is kept here, across restarts and updates
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 6s
+      start_period: 60s
+
+  web:                      # Caddy gets and renews the HTTPS certificate by itself
+    profiles: ["https"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [hira]
+    command: caddy reverse-proxy --from "${HIRA_DOMAIN:-localhost}" --to hira:8000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  hira-data:
+  caddy-data:

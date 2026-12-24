@@ -1,4 +1,4 @@
-# HR Autopilot — single container: API + kernel + built console + SQLite. Synthetic data only.
+# HiRa: single container: API + kernel + built console + SQLite. Synthetic data only.
 FROM node:22-alpine AS web
 WORKDIR /web
 COPY apps/web/package.json apps/web/package-lock.json ./
@@ -23,4 +23,5 @@ COPY . .
 COPY --from=web /web/dist apps/web/dist
 ENV SETU_VAR=/app/var
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "apps.api.server:app", "--host", "0.0.0.0", "--port", "8000"]
+# Some hosts choose the port and pass it as PORT; otherwise it is 8000.
+CMD ["sh", "-c", "exec python -m uvicorn apps.api.server:app --host 0.0.0.0 --port ${PORT:-8000}"]

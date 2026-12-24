@@ -6,3 +6,6 @@ apps/web/dist
 *.pdf
 .pytest_cache
 .hypothesis
+.env
+.env.*
+!.env.example
